@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/history"
+
+import {
+  "fluxionlab/delta/core",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct HistoryStack {
+  // private fields
+}
+pub fn HistoryStack::can_redo(Self) -> @core.Atom[Bool]
+pub fn HistoryStack::can_undo(Self) -> @core.Atom[Bool]
+pub fn HistoryStack::clear(Self) -> Unit
+pub fn HistoryStack::new(@core.Runtime) -> Self
+pub fn HistoryStack::record(Self, UndoCommand) -> Unit
+pub fn HistoryStack::redo(Self) -> Bool
+pub fn HistoryStack::undo(Self) -> Bool
+
+pub struct UndoCommand {
+  // private fields
+}
+pub fn UndoCommand::new(undo~ : () -> Unit, redo~ : () -> Unit) -> Self
+
+// Type aliases
+
+// Traits

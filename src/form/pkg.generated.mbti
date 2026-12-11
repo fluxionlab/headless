@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/form"
+
+import {
+  "fluxionlab/delta/core",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct FieldState[T] {
+  value : @core.Atom[T]
+  touched : @core.Atom[Bool]
+  dirty : @core.Computed[Bool]
+  error : @core.Computed[String?]
+}
+pub fn[T : Eq] FieldState::new(@core.Runtime, T, (T) -> String?) -> Self[T]
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/virtualizer"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compute_fixed_virtual_range(Int32, Double, Double, Double, overscan? : Int32) -> VirtualRange
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct VirtualItem[T] {
+  index : Int32
+  start_px : Double
+  size_px : Double
+  item : T
+}
+pub fn[T] VirtualItem::new(Int32, Double, Double, T) -> Self[T]
+
+#derive(Eq, @debug.Debug)
+pub struct VirtualRange {
+  start_index : Int32
+  end_index : Int32
+  offset_px : Double
+  total_size_px : Double
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,43 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/headless/form",
+  "fluxionlab/headless/history",
+  "fluxionlab/headless/table",
+  "fluxionlab/headless/tree_view",
+  "fluxionlab/headless/virtualizer",
+}
+
+// Values
+pub fn compute_fixed_virtual_range(Int32, Double, Double, Double, overscan? : Int32) -> @virtualizer.VirtualRange
+
+pub fn[T : Eq] new_field(@core.Runtime, T, (T) -> String?) -> @form.FieldState[T]
+
+pub fn new_history(@core.Runtime) -> @history.HistoryStack
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+pub using @table {type ColumnPin}
+
+pub using @table {type ColumnSpec}
+
+pub using @form {type FieldState}
+
+pub using @tree_view {type FlatTreeNode}
+
+pub using @history {type HistoryStack}
+
+pub using @history {type UndoCommand}
+
+pub using @virtualizer {type VirtualItem}
+
+pub using @virtualizer {type VirtualRange}
+
+// Traits

@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/table"
+
+import {
+  "fluxionlab/delta/core",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum ColumnPin {
+  Unpinned
+  PinLeft
+  PinRight
+}
+
+pub struct ColumnSpec[K] {
+  key : K
+  pin : ColumnPin
+  width : @core.Atom[Double]
+  visible : @core.Atom[Bool]
+}
+pub fn[K] ColumnSpec::new(@core.Runtime, K, Double, pin? : ColumnPin, initial_visible? : Bool) -> Self[K]
+
+// Type aliases
+
+// Traits
