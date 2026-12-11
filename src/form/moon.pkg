@@ -1,5 +1,0 @@
-import {
-  "fluxionlab/delta",
-  "fluxionlab/delta/core",
-  "fluxionlab/headless/diag",
-}

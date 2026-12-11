@@ -1,29 +1,7 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "fluxionlab/headless"
 
-import {
-  "fluxionlab/delta/core",
-  "fluxionlab/headless/diag",
-  "fluxionlab/headless/form",
-  "fluxionlab/headless/history",
-  "fluxionlab/headless/table",
-  "fluxionlab/headless/tree_view",
-  "fluxionlab/headless/virtualizer",
-}
-
 // Values
-pub fn compute_fixed_virtual_range(Int32, Double, Double, Double, overscan? : Int32) -> @virtualizer.VirtualRange
-
-pub fn[K] new_column(@core.Runtime, K, Double, pin? : @table.ColumnPin, initial_visible? : Bool, tracker? : @diag.HeadlessTracker) -> @table.ColumnSpec[K]
-
-pub fn[T : Eq] new_field(@core.Runtime, T, (T) -> String?, tracker? : @diag.HeadlessTracker) -> @form.FieldState[T]
-
-pub fn new_history(@core.Runtime, max_entries? : Int32, tracker? : @diag.HeadlessTracker) -> @history.HistoryStack
-
-pub fn new_tracker() -> @diag.HeadlessTracker
-
-pub fn new_undo_command(undo~ : () -> Unit, redo~ : () -> Unit) -> @history.UndoCommand
-
 pub fn version() -> String
 
 // Errors
@@ -31,24 +9,5 @@ pub fn version() -> String
 // Types and methods
 
 // Type aliases
-pub using @table {type ColumnPin}
-
-pub using @table {type ColumnSpec}
-
-pub using @form {type FieldState}
-
-pub using @tree_view {type FlatTreeNode}
-
-pub using @diag {type HeadlessTracker}
-
-pub using @history {type HistoryStack}
-
-pub using @diag {type RetainedDiagnostics}
-
-pub using @history {type UndoCommand}
-
-pub using @virtualizer {type VirtualItem}
-
-pub using @virtualizer {type VirtualRange}
 
 // Traits
