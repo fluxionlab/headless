@@ -48,12 +48,12 @@
 1. **根因修复原则**：遇到多余的 `ReplaceAll` / `SetAt` Patch、重复订阅或边界下标偏移时，必须在增量 Patch 状态转移层面定位根因，不得退回全量快照重算。
 2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/delta`。
 3. **只读状态保护**：对外暴露的派生状态信号不得泄露可被调用方直接 `.set()` 篡改从而破坏容器内部不变量的底层私有缓存句柄。
-4. **外部仓库只读纪律**：上游 `../delta`（`.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
+4. **外部仓库只读纪律**：上游 `fluxionlab/delta`（工作区软链 `.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
 
 ## 6. 调研入口
 
 - **本仓与跨仓权威规范**：`docs/agent-project-profile.md`、`docs/l2-architecture-and-seam-contract.md`、`AGENTS.md`、`scripts/ci.sh`。
-- **上游 `@delta` 接口契约（严格只读）**：`../delta/src/pkg.generated.mbti` 及 `../delta/src/{core,patch,list,list_ops,map,set,selection}/pkg.generated.mbti`（立项设计时注意核对 `RxList::derived` 与 `PatchTrackContext` 各追踪方法的全量回退 vs 增量路由差异、`track_channel` 的作用域绑定生命周期、`Selection` 的 `Hash + Eq` 类型约束，以及 `RxMap`/`RxSet` 插入序与删除 Patch 的信息边界）。
+- **上游 `@delta` 接口契约（严格只读）**：`.deps/delta/src/pkg.generated.mbti` 及 `.deps/delta/src/{core,patch,list,list_ops,map,set,selection}/pkg.generated.mbti`（运行 `bash scripts/ensure-deps.sh` 后自动就绪；立项设计时注意核对 `RxList::derived` 与 `PatchTrackContext` 各追踪方法的全量回退 vs 增量路由差异、`track_channel` 的作用域绑定生命周期、`Selection` 的 `Hash + Eq` 类型约束，以及 `RxMap`/`RxSet` 插入序与删除 Patch 的信息边界）。
 
 ## 7. 测试与运行环境
 

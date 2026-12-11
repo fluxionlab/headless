@@ -17,19 +17,32 @@ if [[ -d "$TARGET_ROOT/.deps/delta" && -f "$TARGET_ROOT/.deps/delta/moon.mod" ]]
   exit 0
 fi
 
-DELTA_SRC=""
-if [[ -f "$TARGET_ROOT/../delta/moon.mod" ]]; then
-  DELTA_SRC="$(cd "$TARGET_ROOT/../delta" && pwd)"
-elif git -C "$TARGET_ROOT" rev-parse --git-common-dir >/dev/null 2>&1; then
+CANDIDATES=(
+  "$TARGET_ROOT/../delta"
+  "$TARGET_ROOT/../delta/main"
+  "$TARGET_ROOT/../../delta"
+  "$TARGET_ROOT/../../delta/main"
+)
+
+if git -C "$TARGET_ROOT" rev-parse --git-common-dir >/dev/null 2>&1; then
   COMMON_GIT_DIR="$(cd "$TARGET_ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)"
-  MAIN_REPO_PARENT="$(cd "$COMMON_GIT_DIR/../.." && pwd)"
-  if [[ -f "$MAIN_REPO_PARENT/delta/moon.mod" ]]; then
-    DELTA_SRC="$MAIN_REPO_PARENT/delta"
-  fi
+  HUB_OR_REPO_PARENT="$(cd "$COMMON_GIT_DIR/../.." && pwd)"
+  CANDIDATES+=(
+    "$HUB_OR_REPO_PARENT/delta"
+    "$HUB_OR_REPO_PARENT/delta/main"
+  )
 fi
 
+DELTA_SRC=""
+for candidate in "${CANDIDATES[@]}"; do
+  if [[ -f "$candidate/moon.mod" ]]; then
+    DELTA_SRC="$(cd "$candidate" && pwd)"
+    break
+  fi
+done
+
 if [[ -z "$DELTA_SRC" ]]; then
-  echo "error: cannot locate fluxionlab/delta checkout (set DELTA_DIR or clone fluxionlab/delta as ../delta)" >&2
+  echo "error: cannot locate fluxionlab/delta checkout (set DELTA_DIR or place delta as sibling in workspace/hub)" >&2
   exit 1
 fi
 
