@@ -3,6 +3,7 @@ package "fluxionlab/headless/form"
 
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/headless/diag",
 }
 
 // Values
@@ -12,11 +13,18 @@ import {
 // Types and methods
 pub struct FieldState[T] {
   value : @core.Atom[T]
+  initial : @core.Atom[T]
   touched : @core.Atom[Bool]
   dirty : @core.Computed[Bool]
   error : @core.Computed[String?]
+  // private fields
 }
-pub fn[T : Eq] FieldState::new(@core.Runtime, T, (T) -> String?) -> Self[T]
+pub fn[T] FieldState::commit_initial(Self[T]) -> Unit
+pub fn[T] FieldState::dispose(Self[T]) -> Unit
+pub fn[T] FieldState::is_alive(Self[T]) -> Bool
+pub fn[T : Eq] FieldState::new(@core.Runtime, T, (T) -> String?, tracker? : @diag.HeadlessTracker) -> Self[T]
+pub fn[T] FieldState::new_with_eq(@core.Runtime, T, (T, T) -> Bool, (T) -> String?, tracker? : @diag.HeadlessTracker) -> Self[T]
+pub fn[T] FieldState::reset(Self[T]) -> Unit
 
 // Type aliases
 

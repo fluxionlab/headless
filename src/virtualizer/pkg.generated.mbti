@@ -2,6 +2,7 @@
 package "fluxionlab/headless/virtualizer"
 
 import {
+  "fluxionlab/delta/core",
   "moonbitlang/core/debug",
 }
 
@@ -11,17 +12,16 @@ pub fn compute_fixed_virtual_range(Int32, Double, Double, Double, overscan? : In
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
 pub struct VirtualItem[T] {
-  index : Int32
-  start_px : Double
-  size_px : Double
   item : T
+  index : @core.Computed[Int32]
+  start_px : @core.Computed[Double]
+  size_px : @core.Computed[Double]
 }
-pub fn[T] VirtualItem::new(Int32, Double, Double, T) -> Self[T]
+pub fn[T] VirtualItem::new(@core.Runtime, T, @core.Atom[Int32], @core.Atom[Double], @core.Atom[Double]) -> Self[T]
 
 #derive(Eq, @debug.Debug)
-pub struct VirtualRange {
+pub(all) struct VirtualRange {
   start_index : Int32
   end_index : Int32
   offset_px : Double

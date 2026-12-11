@@ -3,6 +3,7 @@ package "fluxionlab/headless/history"
 
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/headless/diag",
 }
 
 // Values
@@ -13,10 +14,13 @@ import {
 pub struct HistoryStack {
   // private fields
 }
-pub fn HistoryStack::can_redo(Self) -> @core.Atom[Bool]
-pub fn HistoryStack::can_undo(Self) -> @core.Atom[Bool]
+pub fn HistoryStack::can_redo(Self) -> @core.Computed[Bool]
+pub fn HistoryStack::can_undo(Self) -> @core.Computed[Bool]
 pub fn HistoryStack::clear(Self) -> Unit
-pub fn HistoryStack::new(@core.Runtime) -> Self
+pub fn HistoryStack::dispose(Self) -> Unit
+pub fn HistoryStack::is_alive(Self) -> Bool
+pub fn HistoryStack::is_replaying(Self) -> Bool
+pub fn HistoryStack::new(@core.Runtime, max_entries? : Int32, tracker? : @diag.HeadlessTracker) -> Self
 pub fn HistoryStack::record(Self, UndoCommand) -> Unit
 pub fn HistoryStack::redo(Self) -> Bool
 pub fn HistoryStack::undo(Self) -> Bool

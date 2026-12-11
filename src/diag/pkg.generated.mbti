@@ -1,0 +1,32 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/diag"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct HeadlessTracker {
+  // private fields
+}
+pub fn HeadlessTracker::adjust_history_commands(Self, Int32) -> Unit
+pub fn HeadlessTracker::diagnostics(Self) -> RetainedDiagnostics
+pub fn HeadlessTracker::new() -> Self
+pub fn HeadlessTracker::on_instance_created(Self) -> Unit
+pub fn HeadlessTracker::on_instance_disposed(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct RetainedDiagnostics {
+  active_instances : Int32
+  retained_history_commands : Int32
+  created_instances : Int32
+}
+pub fn RetainedDiagnostics::is_clean(Self) -> Bool
+
+// Type aliases
+
+// Traits

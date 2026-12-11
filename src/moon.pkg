@@ -1,5 +1,6 @@
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/headless/diag",
   "fluxionlab/headless/virtualizer",
   "fluxionlab/headless/tree_view",
   "fluxionlab/headless/table",
