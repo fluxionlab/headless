@@ -176,7 +176,7 @@ next-step: M-03-S1：合并最新 origin/main（git fetch origin && git merge --
 |---|---|---|---|---|---|---|
 | `M-01` | `已完成` | 无 | `REQ-01`, `REQ-02`, `REQ-05(a,b,e)`, `REQ-06(本地边界与CI)` | `R-01`, `R-02` | `remaining-milestones(down)` | 1 |
 | `M-02` | `已完成` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
-| `M-03` | `开放` | `M-02` | `REQ-06(合入main与干净克隆验收)` | 无 | `remaining-milestones(down)` | 1 |
+| `M-03` | `待审` | `M-02` | `REQ-06(合入main与干净克隆终验)` | 无 | `remaining-milestones(down)` | 1 |
 
 ### M-01（竖切：`FenwickHeights` + `validate_reorder_info` + 100k / `1e7 px` 验证）
 - **可观察结果**：`src/fenwick/` 可独立编译并被 `scripts/ci.sh` 自动纳管；`FenwickHeights` 与 `validate_reorder_info` 实现全部 API 与净化规则；`100,000` 行随机更新与 `index_at_offset` 白盒步数 `<= 18` 且与朴素前缀和 100% 一致；`1e7 px` 大坐标精度与三后端行为一致；非法 `splice`/`ReorderInfo` 全部被拒。

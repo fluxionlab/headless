@@ -53,4 +53,24 @@
 
 ## 工作者提案
 
-（待 `M-03-S1` 工作者填写）
+- **本步做了什么（`M-03-S1`）**：
+  1. 提交 Cycle 2 验收文档变更（`ef7da2e`），随后执行 `git fetch origin && git merge --no-edit origin/main`（无 rebase、无冲突）合入最新 `origin/main`（`2b3ecdd`），产生分支合并提交 `64dade3e12f28c15ebf5cdaf06330fc8169eba5d`。
+  2. 本地核验目录边界（`git diff --name-only 2b3ecdd..64dade3` 共 0 条越界文件，全部位于 `src/fenwick/` 与 `docs/headless-fenwick-and-span/`）、`.deps/delta` 零修改以及 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 19/19 全绿。
+  3. 推送分支至 `origin headless-fenwick-and-span`，执行 `gh pr create --base main --head headless-fenwick-and-span --fill` 创建 PR #1（`https://github.com/fluxionlab/headless/pull/1`）。
+  4. 轮询确认 checks 注册后运行 `gh pr checks headless-fenwick-and-span --watch`：GitHub Actions `CI/check (ubuntu-latest)`（31s）与 `CI/check (macos-latest)`（38s）100% 通过。
+  5. 执行 `gh pr merge headless-fenwick-and-span --merge`（未传 `--delete-branch`）合入 `main`，验证 `gh pr view headless-fenwick-and-span --json state,mergedAt,mergeCommit,url` 返回 `state == "MERGED"`、`mergeCommit.oid == "2e3444e74e591d9516dd37319a25b465b574c968"`、`mergedAt == "2026-12-16T05:33:22Z"`。
+  6. 执行 `git fetch origin` 核验 `origin/main`（`2e3444e`）包含完整 8 个 `src/fenwick/` 文件且与分支字节级一致、相对合入前 `main`（`2b3ecdd`）的 PR diff 0 越界文件（`src/moon.pkg`、`src/headless.mbt`、`README.mbt.md`、`docs/headless/headless.md` 均 0 改动）、本地 `bash scripts/ci.sh` 复检 19/19 全绿。
+  7. 将上述完整证据归档至 `docs/headless-fenwick-and-span/evidence/cycle-3/`（`ci-local.txt`、`boundary-check.txt`、`pr-checks-and-merge.txt`），并在设计文档将 `M-03` 标为 `待审`。
+- **实际投入**：约 3 分钟（含 GitHub Actions `ubuntu-latest` 与 `macos-latest` 远端 CI 57 秒等待）；费用 0 美元。
+- **对照预期的完成情况**：
+  - 预期 1（PR 合入 `main`、GitHub Actions 双平台 100% 通过且 PR diff 0 越界文件）：已自检并归档证据（`evidence/cycle-3/pr-checks-and-merge.txt`、`evidence/cycle-3/boundary-check.txt`），留待 Cycle 3 验收者独立判定。
+  - 预期 2（`origin/main` 干净克隆运行 `ensure-deps.sh && ci.sh` 全绿）：`origin/main` 已推进至 `2e3444e` 且 `src/fenwick/` 8 文件完整、本地 CI 全绿，留待 Cycle 3 验收者在独立临时目录干净克隆 `origin/main` 复验。
+  - 预期 3（核心目标 1–3 与 `REQ-01..REQ-06` 全部达成）：`M-03` 已标为 `待审`，留待 Cycle 3 验收者做最终裁决。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 仍由验收者独立更新（当前记录为 `1`；若 Cycle 3 验收通过 `M-03`，将归零为 `0`）。
+- **检查点提交标识**：
+  - 分支合入最新 `origin/main` 检查点提交：`64dade3e12f28c15ebf5cdaf06330fc8169eba5d`（已推 `origin headless-fenwick-and-span`）
+  - PR #1 合入 `origin/main` 提交：`2e3444e74e591d9516dd37319a25b465b574c968`
+  - 本步证据、`M-03 待审` 标记与提案文档提交：随后提交并推送至 `origin headless-fenwick-and-span`（不推 `main`）。
+- **下一步提案及理由**：由 Cycle 3 验收者在独立临时目录干净克隆 `origin/main`（`2e3444e`），复验 `gh pr view` / `gh pr checks` / PR 目录边界及 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`；若全绿则将 `M-03` 标为 `已完成`、任务状态置为 `已完成`，并由主 agent 按任务特定说明 §2/§3 同步终态文档到 `main` 与触发队列接力。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无（本步按设计文档、验收记录与任务特定说明 §2 无歧义完成）。

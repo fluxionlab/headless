@@ -1,0 +1,50 @@
+# Cycle 3 (M-03-S1) Directory Boundary Evidence
+
+## 1. Branch Diff vs merge-base(origin/main, HEAD) before PR merge
+- `HEAD`: `64dade3e12f28c15ebf5cdaf06330fc8169eba5d`
+- `MERGE_BASE`: `2b3ecddcb6d914aa74fb910772789f1790c5e45d`
+- `OUT_OF_BOUNDARY_COUNT`: `0`
+
+Files changed (`git diff --name-only 2b3ecdd..64dade3`):
+```text
+docs/headless-fenwick-and-span/evidence/cycle-1/boundary-check.txt
+docs/headless-fenwick-and-span/evidence/cycle-1/ci-m01-s1.txt
+docs/headless-fenwick-and-span/evidence/cycle-1/r01-r02-tests.txt
+docs/headless-fenwick-and-span/evidence/cycle-1/verifier-clean-clone.txt
+docs/headless-fenwick-and-span/evidence/cycle-2/boundary-check.txt
+docs/headless-fenwick-and-span/evidence/cycle-2/ci-m02-s1.txt
+docs/headless-fenwick-and-span/evidence/cycle-2/span-anchor-tests.txt
+docs/headless-fenwick-and-span/evidence/cycle-2/verifier-clean-clone.txt
+docs/headless-fenwick-and-span/evidence/d0/baseline.txt
+docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span-review.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span-task.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span.md
+docs/headless-fenwick-and-span/retro.md
+src/fenwick/fenwick.mbt
+src/fenwick/fenwick_test.mbt
+src/fenwick/fenwick_wbtest.mbt
+src/fenwick/moon.pkg
+src/fenwick/pkg.generated.mbti
+src/fenwick/sanitize.mbt
+src/fenwick/scroll_anchor.mbt
+src/fenwick/span_max_tree.mbt
+```
+
+## 2. Merged PR Diff vs Pre-Merge main on origin/main
+- `MERGE_OID`: `2e3444e74e591d9516dd37319a25b465b574c968`
+- `ORIGIN_MAIN`: `2e3444e74e591d9516dd37319a25b465b574c968`
+- `PR_OUT_OF_BOUNDARY_COUNT`: `0`
+- Protected files (`src/moon.pkg`, `src/headless.mbt`, `README.mbt.md`, `docs/headless/headless.md`) diff `2b3ecdd..origin/main`: empty (0 changes)
+
+## 3. Complete `src/fenwick/` File Inventory on `origin/main` (8 files)
+```text
+src/fenwick/fenwick.mbt
+src/fenwick/fenwick_test.mbt
+src/fenwick/fenwick_wbtest.mbt
+src/fenwick/moon.pkg
+src/fenwick/pkg.generated.mbti
+src/fenwick/sanitize.mbt
+src/fenwick/scroll_anchor.mbt
+src/fenwick/span_max_tree.mbt
+```
