@@ -1,0 +1,37 @@
+=== gh pr view headless-overlay-geom --json number,url,state,mergeCommit,mergedAt,baseRefName,headRefName,files ===
+{"baseRefName":"main","files":[{"path":"docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt","additions":47,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/cycle-1/m01-s1-verification.txt","additions":75,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt","additions":52,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/cycle-2/m02-s1-verification.txt","additions":115,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/cycle-3/boundary-check.txt","additions":31,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/cycle-3/ci-local.txt","additions":16,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/evidence/d0/baseline.txt","additions":74,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/headless-overlay-geom-acceptance.md","additions":52,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/headless-overlay-geom-review.md","additions":24,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/headless-overlay-geom-task.md","additions":439,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/headless-overlay-geom.md","additions":254,"deletions":0,"changeType":"ADDED"},{"path":"docs/headless-overlay-geom/retro.md","additions":183,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/layout.mbt","additions":414,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/moon.pkg","additions":1,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/overlay_test.mbt","additions":2292,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/overlay_wbtest.mbt","additions":344,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/pkg.generated.mbti","additions":114,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/sanitize.mbt","additions":103,"deletions":0,"changeType":"ADDED"},{"path":"src/overlay/types.mbt","additions":402,"deletions":0,"changeType":"ADDED"}],"headRefName":"headless-overlay-geom","mergeCommit":{"oid":"82818231218858984d0900da19354c9e134935b7"},"mergedAt":"2026-12-16T06:12:38Z","number":4,"state":"MERGED","url":"https://github.com/fluxionlab/headless/pull/4"}
+
+=== gh pr checks headless-overlay-geom ===
+check (macos-latest)	pass	25s	https://github.com/fluxionlab/headless/actions/runs/49732717505/job/153202389299	
+check (ubuntu-latest)	pass	23s	https://github.com/fluxionlab/headless/actions/runs/49732717505/job/153202388952	
+
+=== mergeCommit SHA ===
+82818231218858984d0900da19354c9e134935b7
+origin/main SHA: 82818231218858984d0900da19354c9e134935b7
+
+=== git diff --name-only 82818231218858984d0900da19354c9e134935b7^1..82818231218858984d0900da19354c9e134935b7 ===
+docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt
+docs/headless-overlay-geom/evidence/cycle-1/m01-s1-verification.txt
+docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt
+docs/headless-overlay-geom/evidence/cycle-2/m02-s1-verification.txt
+docs/headless-overlay-geom/evidence/cycle-3/boundary-check.txt
+docs/headless-overlay-geom/evidence/cycle-3/ci-local.txt
+docs/headless-overlay-geom/evidence/d0/baseline.txt
+docs/headless-overlay-geom/headless-overlay-geom-acceptance.md
+docs/headless-overlay-geom/headless-overlay-geom-review.md
+docs/headless-overlay-geom/headless-overlay-geom-task.md
+docs/headless-overlay-geom/headless-overlay-geom.md
+docs/headless-overlay-geom/retro.md
+src/overlay/layout.mbt
+src/overlay/moon.pkg
+src/overlay/overlay_test.mbt
+src/overlay/overlay_wbtest.mbt
+src/overlay/pkg.generated.mbti
+src/overlay/sanitize.mbt
+src/overlay/types.mbt
+
+=== mergeCommit out-of-bounds files (must be empty) ===
+(empty - 0 out-of-bounds)
+
+=== origin/main src/overlay zero dependency & zero extern check ===
+(0 matches - clean)

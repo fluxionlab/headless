@@ -210,7 +210,7 @@ next-step: M-03-S1：合并最新 origin/main、PR+CI 双平台全绿并合入 m
 |---|---|---|---|---|---|---|
 | `M-01` | 已完成 | 无 | `REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`（竖切核心） | `R-01`、`R-02` | `remaining-milestones(down)` | 1 圈（参考前序同仓任务 `headless-fenwick-and-span` 实测每步 ~4 分钟、验收 ~2 分钟） |
 | `M-02` | 已完成 | `M-01` | `REQ-05`（全量 12 方位矩阵、随机模糊不变量与极端数值防御） | 无 | `remaining-milestones(down)` | 1 圈（同上实测基准） |
-| `M-03` | 开放 | `M-02` | `REQ-06`（合并 `origin/main`、PR+GitHub Actions 双平台全绿合入 `main` 与干净克隆终验） | 无 | `remaining-milestones(down)` | 1 圈（含远端 CI 约 1–2 分钟，参考 `headless-fenwick-and-span` M-03 实测 3 分钟） |
+| `M-03` | 待审 | `M-02` | `REQ-06`（合并 `origin/main`、PR+GitHub Actions 双平台全绿合入 `main` 与干净克隆终验） | 无 | `remaining-milestones(down)` | 1 圈（含远端 CI 约 1–2 分钟，参考 `headless-fenwick-and-span` M-03 实测 3 分钟） |
 
 ### M-01：竖切核心（零依赖值类型 + 12 方位翻转/最大空间择优/负坐标钳制/箭头定位核心实现与单测）
 - **可观察结果**：`src/overlay/` 建立零依赖纯 MoonBit 包，导出 `OverlayRect`、`OverlaySize`、`OverlayEdges`、`OverlayPlacement`、`FlipAxisPolicy`、`OverlayLayoutResult`、`sanitize_finite`、`sanitize_non_negative`、`compute_overlay_layout`、`compute_overlay_layout_for_point`；通过 `bash scripts/update-mbti.sh` 生成并跟踪 `src/overlay/pkg.generated.mbti`；核心单测覆盖全部值类型净化、12 方位基础与四角翻转、两侧溢出最大空间择优与 `max_size`、负坐标副屏与超量非对称边距、箭头投影区间与 `arrow_padding` 边界，三后端 `bash scripts/ci.sh` 全绿并退休 `R-01`、`R-02`。

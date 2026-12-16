@@ -49,4 +49,18 @@
 
 ## 工作者提案
 
-（待 `M-03-S1` 工作者填写）
+- **本步做了什么（`M-03-S1`）**：
+  1. 先将 Cycle 2 验收与 Cycle 3 派发记录落盘提交（`9c5dfce`），随后执行常规合并 `git fetch origin && git merge --no-edit origin/main`（`91e8c53`，合并 `origin/main` 最新提交 `e975878`，无冲突、未 rebase）。
+  2. 在合并后的分支运行全量 `bash scripts/ci.sh`（`native`/`js`/`wasm-gc` 三后端 `82/82` 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染）与包边界/零依赖/零 FFI 检查（0 越界、0 匹配），将合入前证据归档至 `docs/headless-overlay-geom/evidence/cycle-3/ci-local.txt` 与 `docs/headless-overlay-geom/evidence/cycle-3/boundary-check.txt` 并提交（`4747e2e`）。
+  3. 推送 `origin headless-overlay-geom` 并创建 PR #4（`https://github.com/fluxionlab/headless/pull/4`）；轮询等待 GitHub Actions 双平台 checks 全绿：`check (ubuntu-latest)` `pass`（23s）、`check (macos-latest)` `pass`（25s）。
+  4. 执行 `gh pr merge headless-overlay-geom --merge`（未传 `--delete-branch`）将 PR #4 合入 `main`，生成合并提交 `82818231218858984d0900da19354c9e134935b7`（与当前 `origin/main` 一致）；将 `gh pr view`、`gh pr checks` 及 `git diff --name-only 82818231218858984d0900da19354c9e134935b7^1..82818231218858984d0900da19354c9e134935b7`（19 个文件全部位于 `src/overlay/` 与 `docs/headless-overlay-geom/`，0 越界）归档于 `docs/headless-overlay-geom/evidence/cycle-3/pr-and-merge.txt`。
+  5. 交验前在临时目录 `/tmp/self-check-overlay-m03` 对 `origin/main`（`82818231218858984d0900da19354c9e134935b7`）干净克隆执行自查 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`，三后端 `82/82` 全绿退出码 `0`（已清理临时目录），并在设计文档将 `M-03` 标为 `待审`。
+- **实际投入**：约 `2.5 分钟`（含 GitHub Actions 双平台 CI ~30s，命中预计 `2–4 分钟`）。
+- **对照预期的完成情况**：
+  - 预期 1（PR #4 状态 `MERGED`、双平台 CI 全绿、`mergeCommit` 变更严格限定在 `src/overlay/` 与 `docs/headless-overlay-geom/` 0 越界）：已达成（`mergeCommit = 82818231218858984d0900da19354c9e134935b7`，见 `docs/headless-overlay-geom/evidence/cycle-3/pr-and-merge.txt`）。
+  - 预期 2（`origin/main` 干净克隆运行 `ensure-deps.sh && ci.sh` 退出码 `0`、零外部依赖与零 `extern` FFI）：自查已达成（`82/82 × 3 后端` 退出码 `0`，待 Cycle 3 验收者独立干净克隆复验）。
+  - 预期 3（全部核心目标、契约 `C-01..C-03`、`REQ-01..REQ-06` 与风险 `R-01..R-02` 终验全过）：交由 Cycle 3 独立验收者最终判定。
+- **进度量的本步值及来源**：`remaining-milestones(down)` 当前仍为 `1`（`M-03` 已标为 `待审`，待 Cycle 3 验收者在 `origin/main` 干净克隆独立复验通过后推进至 `0`）。
+- **下一步提案及理由**：建议立即派发 Cycle 3 独立验收者，在 `origin/main`（`82818231218858984d0900da19354c9e134935b7`）全新干净克隆上执行 `M-03` 终验（`C-01`、`C-02`、`C-03`、边界核验与三后端全量 CI）；通过后可将 `M-03` 标为 `已完成` 并进入终态 `已完成`。
+- **复评或换量提案**：无（无决定被证伪、无进度量失真、无未闭合缺陷）。
+- **向主 agent 提过的问题及得到的回答**：无。
