@@ -51,3 +51,50 @@
 - 用量：无
 - 活动墙钟：~6 分钟
 - 下一步：交由验收者对 `M-01.1`（检查点 `d39f63d`）执行独立验收。
+
+## [c=1 · 验收派发] 主 agent
+- 模型与强度：Gemini 4 Neon / High
+- 结论：已核对 `M-01.1` 工作者留下检查点提交（代码 `d39f63d`、提案与证据 `ae21227`，已推送至 `origin headless-keyed-reconcile`）及「工作者提案」，现派发独立验收者执行圈 `c=1` 复验。
+- 预期核对：等待验收者独立核验。
+- 本轮预期与预计投入：派发验收者（Gemini 4 Neon / High）执行圈 `1` 独立核验，预计投入 `2–4 分钟`。
+- 偏离说明：无。
+- 证据位置：`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`docs/headless-keyed-reconcile/evidence/cycle-1/m01-1-ci.txt`。
+- 用量：无
+- 活动墙钟：<1 分钟
+- 下一步：等待圈 `1` 验收者返回结论。
+
+## [c=1 · 验收] 验收者
+- 模型与强度：Gemini 4 Neon / High
+- 结论：`接受`（`M-01.1` 验收通过，零阻塞实现缺陷；`M-01` 保持 `开放`，`m01_checks_passed` 实测核定为 `4/7`，接受提案进入 `M-01.2`；估算核对点 `C = 5` 仍合理可信）。
+- 预期核对：
+  - 预期 1（干净检出三后端 `bash scripts/ci.sh` 退出 0，覆盖 5 类 `ListPatch`、同批删插保活 `ScopeId`、重复 key/非法补丁/父作用域销毁拒绝与双 `is_clean()`，`m01_checks_passed >= 4`）：**命中**（在提交 `ae21227` / `d39f63d` 的独立 `/tmp` 干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 退出 0，三后端 7/7 通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染；独立核定 `m01_checks_passed = 4/7`，完整通过 ①、③、④、⑦，校正了工作者自报的 `5` 因 ② 尚缺 `Clear`/`ReplaceAll` 复活与先插后删保活用例；证据：`docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt`）。
+  - 预期 2（`git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`）：**命中**（零改动根包、其它子包与 `.deps/delta`；证据：`docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt`）。
+  - 投入与估算核对（设计 §7 核对点）：工作者实测 `~6 分钟`（预计 `3–8 分钟`），验收者实测 `~3 分钟`（预计 `2–4 分钟`），零阻塞缺陷，`C = 5` 估算继续有效。
+- 本轮预期与预计投入：预期下一圈 `M-01.2` 在干净克隆上 `bash scripts/ci.sh` 三后端全绿、契约 `C-01` 全部 `7/7` 获独立确认通过、`R-02` 与 `R-03(KeyedReconciler)` 可满足并推 `M-01` 至 `已完成`，且边界 diff 严格零越界；预计 `M-01.2` 工作者墙钟 `3–8 分钟`、验收者墙钟 `2–4 分钟`。
+- 偏离说明：无（工作者与此前独立评审均无偏离）。
+- 证据位置：`docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt`、`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`src/reconcile/`。
+- 用量：无
+- 活动墙钟：~3 分钟
+- 下一步：主 agent 按 `next-step: M-01.2` 派发新工作者执行 `M-01.2`。
+
+## [c=1 -> M-01.2 派发] 主 agent
+- 模型与强度：Gemini 4 Neon / High
+- 结论：圈 1 验收者结论为 `接受`（`m01_checks_passed` 校准为 `4/7`，0 阻塞缺陷，`next-step: M-01.2`）；已核对状态头与验收记录一致，现派发新工作者执行 `M-01.2`。
+- 预期核对：命中（圈 1 验收者 1 轮接受，干净克隆三后端全绿、边界零越界；证据：`docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt`）。
+- 本轮预期与预计投入：派发工作者（Gemini 4 Neon / High）执行 `M-01.2`，预计投入 `3–8 分钟`。
+- 偏离说明：无。
+- 证据位置：`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt`。
+- 用量：无
+- 活动墙钟：<1 分钟
+- 下一步：等待 `M-01.2` 工作者完成并交付检查点提交与「工作者提案」。
+
+## [c=2 · M-01.2] 工作者
+- 模型与强度：Gemini 4 Neon / High
+- 结论：已完成 `M-01.2` 全部 5 组高阶对抗测试（`src/reconcile/keyed_reconciler_adversarial_test.mbt`），补齐 `C-01` 全部 `7/7` 检查组并提供 `R-02` 与 `R-03(KeyedReconciler)` 消除证据；`bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 12/12 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染且边界 diff 零越界；已将 `M-01` 标为 `待审`，提交代码检查点 `af1877c5b8803ea46cb80f3bd95634dbd0772460` 并写入「工作者提案」交由验收者判定。
+- 预期核对：本角色不核对上一轮预期（由验收者独立核对）。
+- 本轮预期与预计投入：提案 `M-01` 验收通过后进入 `M-02.1`（实现 `TreeProjection[T, K]` 核心显式栈拍平与局部 `Splice` 展开/折叠），预计 `M-02.1` 工作者墙钟 `4–8 分钟`。
+- 偏离说明：无。
+- 证据位置：`src/reconcile/keyed_reconciler_adversarial_test.mbt`、`docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt`、`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`（「工作者提案」段）。
+- 用量：无
+- 活动墙钟：~5 分钟
+- 下一步：交由验收者对 `M-01.2`（代码检查点 `af1877c`，`M-01` 标 `待审`）执行独立验收。

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/5
+cycle: 1/5
 current-milestone: M-01
 milestones: 0/3
 risks: 1/4
-progress: m01_checks_passed(up): 0
+progress: m01_checks_passed(up): 0, 4
 reentries: 0
-next-step: M-01.1
+next-step: M-01.2
 ```
 
 # 设计文档：键控 RxList 批处理作用域对账器与非递归层级树增量拍平投影
@@ -154,7 +154,7 @@ next-step: M-01.1
 
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 |
 |---|---|---|---|---|---|---|
-| M-01 | 开放 | 无 | R-01, R-02, R-03, R-04, R-05, R-08, R-09 | R-02, R-03(KeyedReconciler) | `m01_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
+| M-01 | 待审 | 无 | R-01, R-02, R-03, R-04, R-05, R-08, R-09 | R-02, R-03(KeyedReconciler) | `m01_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
 | M-02 | 开放 | M-01 | R-01, R-06, R-07, R-08, R-09 | R-03(TreeProjection), R-04 | `m02_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
 | M-03 | 开放 | M-02 | R-01, R-10 | 无（终态合入收口） | `m03_gates_passed(up)`（目标 `4` 项合入与干净克隆门禁全绿） | 1 |
 
