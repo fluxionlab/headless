@@ -1214,6 +1214,48 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
     return Ok(())
   }
 
+  // Pre-check target writability before committing any partial leaf state changes
+  // when at least one visible node in this batch requires a target splice.
+  if !self.target.is_alive() || self.target.is_readonly() {
+    let mut needs_target_splice = false
+    for i = 0; i < to_collapse.length(); i = i + 1 {
+      let (k, _) = to_collapse[i]
+      match (self.visible_entries.get(k), self.nodes.get(k)) {
+        (Some(vis), Some(rec)) =>
+          if vis.rendered_expanded && !rec.children.is_empty() {
+            needs_target_splice = true
+            break
+          }
+        _ => ()
+      }
+    }
+    if !needs_target_splice {
+      for i = 0; i < to_expand.length(); i = i + 1 {
+        let (k, _) = to_expand[i]
+        match (self.visible_entries.get(k), self.nodes.get(k)) {
+          (Some(vis), Some(rec)) =>
+            if !vis.rendered_expanded && !rec.children.is_empty() {
+              needs_target_splice = true
+              break
+            }
+          _ => ()
+        }
+      }
+    }
+    if needs_target_splice {
+      for i = 0; i < changed_prev.length(); i = i + 1 {
+        let (k, prev) = changed_prev[i]
+        match self.nodes.get(k) {
+          Some(rec) => rec.expanded = prev
+          None => ()
+        }
+      }
+      return self.record_error(
+        InvalidPatch("target RxList is disposed or readonly"),
+      )
+    }
+  }
+
   // Sort shallow-to-deep so ancestor collapses prune descendants once and
   // ancestor expansions splice entire visible subtrees in a single pass.
   if to_collapse.length() > 1 {
@@ -1272,7 +1314,21 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
           }
         }
       } else {
-        // Restore any not-yet-rendered expansion flags to keep visible state coherent.
+        // Symmetrically restore any not-yet-rendered collapse and expansion flags
+        // so `nodes[k].expanded == visible_entries[k].rendered_expanded` holds.
+        for i = 0; i < to_collapse.length(); i = i + 1 {
+          let (k, _) = to_collapse[i]
+          match self.visible_entries.get(k) {
+            Some(vis) =>
+              if vis.rendered_expanded {
+                match self.nodes.get(k) {
+                  Some(rec) => rec.expanded = true
+                  None => ()
+                }
+              }
+            None => ()
+          }
+        }
         for i = 0; i < to_expand.length(); i = i + 1 {
           let (k, _) = to_expand[i]
           match self.visible_entries.get(k) {
