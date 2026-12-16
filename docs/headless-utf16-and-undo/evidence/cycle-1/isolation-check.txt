@@ -1,0 +1,11 @@
+=== Isolation & moon.pkg check ===
+// Zero external dependencies (pure MoonBit UTF-16 boundary & EGC algebra).
+--- Changed/untracked files ---
+A  src/utf16/pkg.generated.mbti
+?? docs/headless-utf16-and-undo/
+?? src/utf16/grapheme.mbt
+?? src/utf16/moon.pkg
+?? src/utf16/offset.mbt
+?? src/utf16/utf16_test.mbt
+?? src/utf16/utf16_wbtest.mbt
+?? src/utf16/word.mbt

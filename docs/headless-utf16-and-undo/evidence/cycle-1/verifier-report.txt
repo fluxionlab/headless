@@ -1,0 +1,37 @@
+=== c1 Verifier Independent Clean-Clone Verification ===
+Commit verified: 2b87448a366f07e3b433883605c012a7b3c4fed1
+Baseline commit: 2b3ecddcb6d914aa74fb910772789f1790c5e45d
+Clean clone path: /tmp/headless-utf16-and-undo-verify-c1 (cleaned after run)
+
+1. Isolation & Dependency Checks:
+- git diff --name-only 2b3ecdd..2b87448:
+  src/utf16/grapheme.mbt
+  src/utf16/moon.pkg
+  src/utf16/offset.mbt
+  src/utf16/pkg.generated.mbti
+  src/utf16/utf16_test.mbt
+  src/utf16/utf16_wbtest.mbt
+  src/utf16/word.mbt
+- Zero out-of-scope edits (src/moon.pkg, src/headless.mbt, README.mbt.md untouched)
+- src/utf16/moon.pkg: zero external imports
+- src/utf16/pkg.generated.mbti: 21 exported functions, all Int32 offsets/lengths, zero drift
+- /Users/draco/Work/fluxionlab/delta git status --short: empty (zero pollution)
+
+2. Clean-Clone Full CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh):
+- Exit code: 0
+- moon fmt --check ./src: passed
+- .mbti verification: passed (zero drift)
+- Typechecking all packages & README doctests across targets (native, js, wasm-gc, --deny-warn): passed
+- native backend: Total tests: 11, passed: 11, failed: 0
+- js backend: Total tests: 11, passed: 11, failed: 0
+- wasm-gc backend: Total tests: 11, passed: 11, failed: 0
+
+3. Independent Adversarial Test Suite (run inside clean clone across native/js/wasm-gc):
+- Unicode Emoji 15/16 ZWJ sequences (👩🏽‍❤️‍💋‍👨🏿, 🧑‍🧑‍🧒‍🧒, 🐈‍⬛, 🐻‍❄️, 🐦‍🔥, 🍋‍🟩, 🍄‍🟫, 🙂‍↔️, 🙂‍↕️, 🏃‍♀️, 🙋‍♂️, 🕵️‍♀️, 🏴‍☠️, 👁️‍🗨️, 🧑‍🦯‍➡️), keycaps (#️⃣/*️⃣/0️⃣), combining-only & space+combining (" \u{0301}"): all 1 grapheme cluster
+- Extreme Int32 offsets (-2147483648, 2147483647) across all public APIs: safe clamping, zero overflow/panic
+- RI + Extend + RI + RI, RI + ZWJ + RI, 11 consecutive RIs: exact UAX #29 GB12/13 parity
+- Space + combining mark word navigation ("a \u{0301}b"): valid EGC boundaries
+- Non-BMP CJK Ext G/H (𰀀, U+323AF) + lone surrogates word boundaries: exact symmetry
+- CR + lone low surrogate + LF: no CRLF coalescing, consistent line boundaries
+- saturating_range_end additional extrema: zero wrap-around
+- Result across native / js / wasm-gc: Total tests: 11, passed: 11, failed: 0 (each target)

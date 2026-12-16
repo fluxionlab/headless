@@ -1,0 +1,10 @@
+=== merge-base ===
+5330cb4d2877aa77361cbd47a67f2b063afb6b5f
+=== changed files vs merge-base(origin/main, HEAD) ===
+src/fenwick/fenwick.mbt
+src/fenwick/fenwick_test.mbt
+src/fenwick/fenwick_wbtest.mbt
+src/fenwick/moon.pkg
+src/fenwick/pkg.generated.mbti
+src/fenwick/sanitize.mbt
+=== out-of-bounds files (must be empty) ===

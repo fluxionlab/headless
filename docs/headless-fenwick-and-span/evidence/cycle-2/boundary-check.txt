@@ -1,0 +1,29 @@
+# M-02-S1 Boundary & Dependency Check
+commit: ce5247a6aad84042ef11295afa93ff669e9b871a
+merge-base: 5330cb4d2877aa77361cbd47a67f2b063afb6b5f
+=== changed files (merge-base..HEAD) ===
+docs/headless-fenwick-and-span/evidence/cycle-1/boundary-check.txt
+docs/headless-fenwick-and-span/evidence/cycle-1/ci-m01-s1.txt
+docs/headless-fenwick-and-span/evidence/cycle-1/r01-r02-tests.txt
+docs/headless-fenwick-and-span/evidence/d0/baseline.txt
+docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span-review.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span-task.md
+docs/headless-fenwick-and-span/headless-fenwick-and-span.md
+docs/headless-fenwick-and-span/retro.md
+src/fenwick/fenwick.mbt
+src/fenwick/fenwick_test.mbt
+src/fenwick/fenwick_wbtest.mbt
+src/fenwick/moon.pkg
+src/fenwick/pkg.generated.mbti
+src/fenwick/sanitize.mbt
+src/fenwick/scroll_anchor.mbt
+src/fenwick/span_max_tree.mbt
+=== out-of-scope file count ===
+0
+=== src/fenwick/moon.pkg ===
+import {
+  "fluxionlab/delta",
+}
+=== .deps/delta status ===
+## main...origin/main

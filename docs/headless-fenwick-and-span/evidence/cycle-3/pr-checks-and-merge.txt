@@ -1,0 +1,60 @@
+# Cycle 3 (M-03-S1) GitHub PR Checks & Merge Evidence
+
+## 1. PR Creation
+Command: `gh pr create --base main --head headless-fenwick-and-span --fill`
+Result: `https://github.com/fluxionlab/headless/pull/1`
+
+## 2. GitHub Actions Checks (`gh pr checks headless-fenwick-and-span --watch`)
+```text
+All checks were successful
+0 cancelled, 0 failing, 2 successful, 0 skipped, and 0 pending checks
+
+   NAME                         DESCRIPTION  ELAPSED  URL
+✓  CI/check (macos-latest)                   38s      https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184463387
+✓  CI/check (ubuntu-latest)                  31s      https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184462818
+```
+
+JSON (`gh pr checks headless-fenwick-and-span --json name,state,bucket,workflow,link,startedAt,completedAt`):
+```json
+[
+  {
+    "bucket": "pass",
+    "completedAt": "2026-12-16T05:32:52Z",
+    "link": "https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184463387",
+    "name": "check (macos-latest)",
+    "startedAt": "2026-12-16T05:32:14Z",
+    "state": "SUCCESS",
+    "workflow": "CI"
+  },
+  {
+    "bucket": "pass",
+    "completedAt": "2026-12-16T05:32:31Z",
+    "link": "https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184462818",
+    "name": "check (ubuntu-latest)",
+    "startedAt": "2026-12-16T05:32:00Z",
+    "state": "SUCCESS",
+    "workflow": "CI"
+  }
+]
+```
+
+## 3. PR Merge (`gh pr merge headless-fenwick-and-span --merge`, without `--delete-branch`)
+```text
+✓ Merged pull request fluxionlab/headless#1 (headless fenwick and span)
+```
+
+## 4. PR View Verification (`gh pr view headless-fenwick-and-span --json state,mergedAt,mergeCommit,url,number,title,baseRefName,headRefName`)
+```json
+{
+  "baseRefName": "main",
+  "headRefName": "headless-fenwick-and-span",
+  "mergeCommit": {
+    "oid": "2e3444e74e591d9516dd37319a25b465b574c968"
+  },
+  "mergedAt": "2026-12-16T05:33:22Z",
+  "number": 1,
+  "state": "MERGED",
+  "title": "headless fenwick and span",
+  "url": "https://github.com/fluxionlab/headless/pull/1"
+}
+```

@@ -1,0 +1,20 @@
+=== Isolation & moon.pkg check ===
+import {
+  "fluxionlab/delta",
+}
+--- Changed/untracked files ---
+A  src/undo/diagnostics.mbt
+A  src/undo/moon.pkg
+A  src/undo/pkg.generated.mbti
+A  src/undo/undo_stack.mbt
+A  src/undo/undo_test.mbt
+A  src/undo/undo_wbtest.mbt
+?? docs/headless-utf16-and-undo/
+--- Staged files (diff vs HEAD) ---
+src/undo/diagnostics.mbt
+src/undo/moon.pkg
+src/undo/pkg.generated.mbti
+src/undo/undo_stack.mbt
+src/undo/undo_test.mbt
+src/undo/undo_wbtest.mbt
+--- .deps/delta status ---
