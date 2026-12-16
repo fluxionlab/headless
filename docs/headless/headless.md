@@ -1,6 +1,6 @@
 # 任务
 
-status: 已完成
+status: 进行中
 
 会话后端：Antigravity（独立顶层会话；编排任务内部子角色使用 Antigravity 原生 `invoke_subagent` 隔离执行）
 会话启动：`/Users/draco/Work/fluxionlab/headless/main/prompt/skill/new-antigravity-session.md`（派发多行模板时必须经 `--stdin <<'PROMPT_EOF'` 传入 `bash /Users/draco/Work/fluxionlab/headless/main/prompt/skill/new_antigravity_session.sh -w <执行目录> --model gemini-4-neon-high --stdin <<'PROMPT_EOF'`，严禁将含反引号的多行模板置于双引号参数内）
@@ -121,6 +121,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-03 | P1 | 已修复 | 编排 | headless-utf16-and-undo | 无 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P1 | 已修复 | 编排 | headless-overlay-geom | 无 | worktree | 阅读本文 Q-04 正文 |
 | Q-05 | P2 | 已修复 | 编排 | headless-facade-and-acceptance | Q-01, Q-02, Q-03, Q-04 | main | 阅读本文 Q-05 正文 |
+| Q-06 | P1 | 修复中 | 编排 | headless-v1-hardening | Q-05 | worktree | 阅读本文 Q-06 正文 |
 
 ### 各项共同约定
 
@@ -186,4 +187,29 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 1. 根包 `fluxionlab/headless` 通过 `pub using` / 门面构造函数清晰重导出 `fenwick`、`reconcile`、`utf16`、`undo`、`overlay` 五大子包核心公开类型。
 2. 编写跨子包综合场景回归测试（`100,000` 项键控虚拟列表 + 可折叠树拍平 + UTF-16 编辑撤销栈 + 右键浮层翻转定位联合演练），连续挂载/操作/销毁 200 轮断言各层 `is_clean()` 与 `@delta.Runtime::diagnostics().is_clean()` 100% 归零。
 3. 本机 `bash scripts/ci.sh` 与独立干净克隆复验全绿，推送 `origin main` 并按当前 `HEAD_SHA` 轮询 `RUN_ID` 执行 `gh run watch "$RUN_ID" --exit-status` 确认 GitHub Actions `ubuntu-latest` 与 `macos-latest` 全绿。
+**价值判断**：遵循「各项共同约定」。
+
+### Q-06 正文
+
+**目标**：一次性闭合 `fluxionlab/headless` 完工后独立对抗性代码审计检出的全部生命周期边界、复杂度与一致性打磨项（`P1-1`、`P1-3`、`P2-1`、`P2-2`、`P2-3`、`P2-5`），升级对接 `@delta` 最新主干（`7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`）的 `ScopedAction` / `ScopedCell` 严格 `DISPOSING` 作用域活性原语。
+
+**边界**：更新 `.github/workflows/ci.yml`、`moon.mod`、`src/fenwick/`、`src/reconcile/`、`src/undo/`、`src/utf16/`、`src/`（仅当门面或集成测试需要时）及 `docs/headless-v1-hardening/`（注：本机在并行的 `basis` 任务未结束前，本 worktree 与干净克隆复验统一使用 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta-scoped-rc bash scripts/ensure-deps.sh` 绑定只读 `@delta` `7a803b7`）。
+- 具体实现：
+  1. **闭合 `[P2-5]` 上游 `@delta` CI 版本升级与模块元数据清理**：
+     - 将 `.github/workflows/ci.yml` 中 `fluxionlab/delta` 的默认 `ref` 从 `fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03` 更新为 `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`。
+     - 更新 `moon.mod` 的 `description`，移除已不再属于项目范围的 `TableModel`/`FormModel` 字样，准确描述 `fenwick`、`reconcile`、`utf16`、`undo`、`overlay` 五大纯算法与增量状态结构包。
+  2. **闭合 `[P1-1]` 兄弟作用域 `SCOPE_FLAG_DISPOSING` 拆卸窗口期的命令式调用 `O(1)` 拦截**：
+     - 在 `src/undo/undo_stack.mbt`（`UndoStack`）、`src/reconcile/keyed_reconciler.mbt`（`KeyedReconciler`）与 `src/reconcile/tree_projection.mbt`（`TreeProjection`）内部绑定 `@delta.ScopedAction`（或 `@delta.ScopedCell`）活性哨兵，使所有公开命令式写入/回放/变更方法（含 `UndoStack::push/undo/redo/break_coalescing`、`TreeProjection::expand/collapse/toggle/set_expanded/update_data/insert_subtree/remove_subtree` 等）通过 `is_alive()` 在 `O(1)` 识别并拒绝祖父作用域销毁预标记阶段（`SCOPE_FLAG_DISPOSING`）来自兄弟 `on_cleanup` 钩子的晚到调用（不产生幽灵写入或副作用）。
+     - 为 `UndoStack`、`KeyedReconciler`、`TreeProjection` 分别补充「父作用域 `dispose()` 期间由后注册兄弟子作用域 `on_cleanup` 跨兄弟发起命令式调用被严格拒绝且最终 `is_clean()` 100% 为真」的回归测试。
+  3. **闭合 `[P1-3]` `TreeProjection::visible_index_of` 与多节点批量展开/折叠索引定位加速**：
+     - 在 `src/reconcile/tree_projection.mbt` 中维护与 `visible_keys` 同步的可见索引缓存（支持按局部 `Splice` 起始位置记录 `dirty_index_from` 惰性后缀重标或局部同步），使无拓扑变动下的连续 `visible_index_of(k)` 查询严格 `O(1)`，并消除同批次 `M` 个节点切换展开态（`apply_expanded_patches`）时的冗余全表扫描（如按位置单趟处理或复用缓存索引）；补充大规模展开树连续查询与多节点同批切换回归测试。
+  4. **闭合 `[P2-1]` 与 `[P2-3]` 极值与退化重排校验一致性**：
+     - 修复 `src/fenwick/fenwick.mbt` 中 `FenwickHeights::visible_range(+Infinity, viewport_size)` 将 `+Infinity` 误重置为 `0.0`（返回列表头部窗口）的不对称问题，使其与 `index_at_offset(+Infinity)` 及 `clamp_scroll_offset(+Infinity)` 一致地钳制至列表末尾有效最大滚动偏移（`-Infinity` 与 `NaN` 仍钳制为 `0.0`）。
+     - 对齐 `src/fenwick/fenwick.mbt` 与 `src/reconcile/reorder.mbt` 中 `validate_reorder_info` 在空移动越界退化输入（如长度为 `3` 时 `ReorderInfo::from_swap(99, 99, 1)`）上的校验语义，对越界起始索引统一返回 `Err(...)` 并补齐双包对照单测。
+  5. **闭合 `[P2-2]` `src/utf16` UAX #29 边界文档精确化**：
+     - 在 `src/utf16/grapheme.mbt` 的 `is_grapheme_boundary` 及相关公开函数文档注释中准确说明已实现的 UAX #29 规则覆盖面（代理对、`CRLF`、韩文音节、组合变音符、Emoji ZWJ、肤色修饰符、VS16、键帽与国旗区域指示符配对），并注明不含婆罗米系间距标记 `GB9a`/`GB9b` 与辅音连字 `GB9c` 数据表。
+
+**验收约束**：
+1. 本机 `bash scripts/update-mbti.sh` 零未提交漂移、`bash scripts/ci.sh` 在 `native`、`js`、`wasm-gc` 三后端零警告全绿（含既有 200 轮十万行联合压测与新增回归单测）。
+2. 通过 `PR+CI`（`ubuntu-latest` 与 `macos-latest` 全绿）合入 `main`，验收者在 `origin/main` 干净克隆上（`DELTA_DIR=/Users/draco/Work/fluxionlab/delta-scoped-rc bash scripts/ensure-deps.sh && bash scripts/ci.sh`）独立复验全绿。
 **价值判断**：遵循「各项共同约定」。
