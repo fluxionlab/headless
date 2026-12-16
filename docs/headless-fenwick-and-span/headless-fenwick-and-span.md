@@ -3,13 +3,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/3
-current-milestone: M-02
-milestones: 1/3
+cycle: 2/3
+current-milestone: M-03
+milestones: 2/3
 risks: 2/2
-progress: remaining-milestones(down): 3, 2
+progress: remaining-milestones(down): 3, 2, 1
 reentries: 0
-next-step: M-02-S1：在 src/fenwick/ 新增 span_max_tree.mbt 与 scroll_anchor.mbt，补齐 fenwick_wbtest.mbt 与 fenwick_test.mbt 的 SpanMaxTree 与 compute_anchor_scroll_adjustment 全量三后端测试矩阵，更新 pkg.generated.mbti 并通过 bash scripts/ci.sh 与目录边界检查后提交检查点并推送 origin headless-fenwick-and-span
+next-step: M-03-S1：合并最新 origin/main（git fetch origin && git merge --no-edit origin/main，不用 rebase），确认本地 bash scripts/ci.sh 与目录边界全绿后推送 origin headless-fenwick-and-span，创建 PR 并轮询等待 gh pr checks headless-fenwick-and-span --watch 全绿后执行 gh pr merge headless-fenwick-and-span --merge 合入 main
 ```
 
 ## 1. 背景与基线
@@ -175,7 +175,7 @@ next-step: M-02-S1：在 src/fenwick/ 新增 span_max_tree.mbt 与 scroll_anchor
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 |
 |---|---|---|---|---|---|---|
 | `M-01` | `已完成` | 无 | `REQ-01`, `REQ-02`, `REQ-05(a,b,e)`, `REQ-06(本地边界与CI)` | `R-01`, `R-02` | `remaining-milestones(down)` | 1 |
-| `M-02` | `待审` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
+| `M-02` | `已完成` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
 | `M-03` | `开放` | `M-02` | `REQ-06(合入main与干净克隆验收)` | 无 | `remaining-milestones(down)` | 1 |
 
 ### M-01（竖切：`FenwickHeights` + `validate_reorder_info` + 100k / `1e7 px` 验证）

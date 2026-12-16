@@ -1,0 +1,46 @@
+=== Cycle 2 Verifier Independent Clean-Clone Audit ===
+Verified code commit: ce5247a6aad84042ef11295afa93ff669e9b871a
+Verified docs commit: ecbb610 (HEAD)
+git diff ce5247a..ecbb610 -- src/: (empty)
+git diff fcff966..ce5247a -- src/fenwick/fenwick.mbt src/fenwick/sanitize.mbt src/fenwick/moon.pkg: (empty)
+
+1. Branch boundary check:
+git diff --name-only "$(git merge-base origin/main HEAD)"..HEAD
+- Only paths under src/fenwick/ (8 files) and docs/headless-fenwick-and-span/ (13 files).
+- 0 out-of-bounds files; src/moon.pkg, src/headless.mbt, README.mbt.md, .deps/delta untouched.
+- src/fenwick/moon.pkg imports ONLY "fluxionlab/delta".
+- 0 extern / FFI declarations in src/fenwick/.
+- src/fenwick/pkg.generated.mbti matches D-02 public API completely and exposes no internal last_op_steps.
+
+2. Clean clone CI execution (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh):
+- [0/6] ensure-deps: OK
+- [1/6] moon fmt --check ./src: OK
+- [2/6] moon info & .mbti zero-drift check: OK
+- [3/6] moon check --deny-warn (native, js, wasm-gc): OK (0 warnings)
+- [4/6] moon test --target native: 19/19 passed (1 root + 10 M-01 fenwick + 8 M-02 span/anchor)
+- [5/6] moon test --target js: 19/19 passed (1 root + 10 M-01 fenwick + 8 M-02 span/anchor)
+- [6/6] moon test --target wasm-gc: 19/19 passed (1 root + 10 M-01 fenwick + 8 M-02 span/anchor)
+- .deps/delta git status: clean
+- Total wall time: 2.403s
+
+3. Adversarial & Negative Qualification (isolated temp clone):
+- Additional adversarial test cases (SpanMaxTree reverse-order canonical swap start>new_start, canonical swap limit=64 fast-path & limit=65 rebuild boundaries, partial prefix permutation with tail max, reposition limit>dist forward/backward, splice non-aliasing & shrinking across power-of-two boundaries 5->4->2->1->0, -0.0 normalization to +0.0, subnormal 5e-324 & Double::max_value; compute_anchor_scroll_adjustment subnormal max_scroll, -1e308/+1e308 pre-subtraction clamp, non-finite current_scroll_offset with preserve_at_top, 100k x 1e7 px zero-jump integration):
+  - native: 20/20 passed
+  - js: 20/20 passed
+  - wasm-gc: 20/20 passed
+- Negative qualification mutant 1 (degraded SpanMaxTree::set_span step count simulating O(N)):
+  - native: REJECTED (failed as expected)
+  - js: REJECTED (failed as expected)
+  - wasm-gc: REJECTED (failed as expected)
+- Negative qualification mutant 2 (monotonic-max bug forgetting fallback when unique max shrinks):
+  - native: REJECTED (failed as expected)
+  - js: REJECTED (failed as expected)
+  - wasm-gc: REJECTED (failed as expected)
+- Negative qualification mutant 3 (bypass non-finite anchor guard in compute_anchor_scroll_adjustment by zeroing NaN/Inf):
+  - native: REJECTED (failed as expected)
+  - js: REJECTED (failed as expected)
+  - wasm-gc: REJECTED (failed as expected)
+
+4. Deviation audit (D-05):
+- Worker placed SpanMaxTree::last_op_steps getter in src/fenwick/fenwick_wbtest.mbt reading priv mut last_op_steps directly from span_max_tree.mbt to satisfy moon check --deny-warn (no unused_value warning).
+- Verified production loops in span_max_tree.mbt directly update priv mut last_op_steps, no shadow copy exists, and pkg.generated.mbti exposes no internal step counter. Deviation satisfies D-05 purpose -> ACCEPTED.

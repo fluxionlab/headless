@@ -128,3 +128,52 @@
 - **用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 4 分钟。
 - **下一步**：交由主 agent 派发 Cycle 2 验收者独立核验 `M-02`。
+
+---
+
+## Cycle 2 派发验收者 — 主 agent
+
+- **轮次与角色**：Cycle 2 验收派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对 `M-02-S1` 工作者已留下代码检查点提交 `ce5247a`、文档/证据提交 `ecbb610`（已推送至 `origin headless-fenwick-and-span`，工作树干净）与完整「工作者提案」，`M-02` 已标为 `待审`。派发全新验收者（Gemini 4 Neon / High）执行 Cycle 2 独立复验。
+- **上一轮预期核对**：命中 — 工作者按期交付 `M-02-S1` 代码检查点、证据与提案（活动墙钟约 4 分钟）。
+- **本轮预期与预计投入**：独立验收者在干净克隆上复验 `M-02` 全部验收命令、契约、对抗输入与 `M-01` 回归，更新验收记录、进度量、里程碑状态与状态头；预计投入 1–3 分钟。
+- **偏离说明**：无。
+- **证据位置**：提交 `ce5247a`、`ecbb610`、`docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 Cycle 2 验收者结束并按其结论执行。
+
+
+## Cycle 2 验收 — 验收者（M-02）
+
+- **轮次与角色**：Cycle 2 · 验收者（`M-02`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 标为 `已完成`；状态头推进至 `cycle: 2/3`、`current-milestone: M-03`、`milestones: 2/3`、`risks: 2/2`、`progress: remaining-milestones(down): 3, 2, 1`、`next-step: M-03-S1...`）。
+- **上一轮预期核对**（核对 `headless-fenwick-and-span-acceptance.md` Cycle 2 三条预期）：
+  1. 干净克隆 `bash scripts/ci.sh` 全绿（三后端零警告、`.mbti` 零漂移、`.deps/delta` 零修改、`M-01` 既有 10 组单测 + 根包 1 组单测全绿）且目录边界仅限 `src/fenwick/` 与 `docs/headless-fenwick-and-span/`：**命中**（在独立临时目录干净克隆代码检查点 `ce5247a`，`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 退出码 `0`，19/19 × 3 后端总耗时 `2.403s`，0 警告、`.mbti` 零漂移、`.deps/delta` 零污染、目录边界 0 越界、`M-01` 核心文件未改动；证据：`evidence/cycle-2/verifier-clean-clone.txt`）。
+  2. `SpanMaxTree` 在 `100,000` 规模白盒测试实测 `set_span` 步数 `<= 17`、`max_span()` `O(1)` 准确回退与固定种子随机交错对照 100% 一致，三后端全绿：**命中**（干净克隆三后端全绿，补充对抗测试覆盖反向 `Swap`、`limit=64/65` 边界、前缀 `PERM`、`limit>dist` 双向 `Reposition`、幂次收缩 `splice`、`-0.0` 归零与亚正规数/极值全部 20/20 × 3 后端通过；负向资格化 Mutant 1（`set_span` 步数退化 `O(N)`）与 Mutant 2（最大值缩小不回退）均在三后端被拒绝；证据：`evidence/cycle-2/verifier-clean-clone.txt`）。
+  3. `compute_anchor_scroll_adjustment` 在头插/上方删除/上方变高/下方变高/`preserve_at_top`/`[0.0, max_scroll]` 钳制与非有限/负值输入上三后端 100% 通过且视觉零跳变：**命中**（干净克隆三后端全绿，补充对抗测试覆盖亚正规 `max_scroll`、`-1e308/+1e308` 防溢出、`preserve_at_top` 与非有限组合、`100k` × `1e7 px` 端到端零跳变全部通过；负向资格化 Mutant 3（非有限锚点盲目归零）在三后端被拒绝；证据：`evidence/cycle-2/verifier-clean-clone.txt`）。
+- **偏离核对与本轮偏离**：
+  - 核对工作者关于 `D-05` 的偏离（将 `fn SpanMaxTree::last_op_steps` 访问器放在 `fenwick_wbtest.mbt` 中直接读取 `span_max_tree.mbt` 的 `priv mut last_op_steps` 以避免 `moon check --deny-warn` 的 `unused_value` 警告）：已验证生产循环直接更新 `priv mut last_op_steps`、无影子副本且不进入 `pkg.generated.mbti`，完全满足 `D-05` 目的，**接受**。
+  - 本轮验收无偏离。
+- **本轮预期与预计投入**：见 `docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`「下一步要达成的结果」（Cycle 3 针对 `M-03-S1` 的 3 条可二元判定预期；预计工作者 2–5 分钟、验收者 1–3 分钟）。
+- **证据位置**：`docs/headless-fenwick-and-span/evidence/cycle-2/verifier-clean-clone.txt`、`docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`、`docs/headless-fenwick-and-span/headless-fenwick-and-span.md`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 2 分钟。
+- **下一步**：主 agent 派发新工作者执行 `M-03-S1`（合并最新 `origin/main`、本地全检、推分支、开 PR、等待 GitHub Actions 全绿并经 `--merge` 合入 `main`）。
+
+---
+
+## Cycle 3 派发前 — 主 agent（处理 Cycle 2 验收结论并派发 M-03-S1 工作者）
+
+- **轮次与角色**：Cycle 3 派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 2 独立验收结论 `接受`（0 缺陷、0 缺口；`M-02` 标为 `已完成`，`milestones: 2/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2, 1`）。核对状态头 `next-step` 与验收记录「下一步要达成的结果」完全一致（均为 `M-03-S1`）。派发新工作者（Gemini 4 Neon / High）执行 `M-03-S1`。
+- **上一轮预期核对**：命中 — 独立验收者在干净克隆上完成全部复验、对抗测试与 3 项负向资格化检验并给出 `接受`（活动墙钟约 3 分钟；证据：`docs/headless-fenwick-and-span/evidence/cycle-2/verifier-clean-clone.txt`）。
+- **本轮预期与预计投入**：工作者完成 `M-03-S1`（合并最新 `origin/main`、本地全检、推分支、创建 PR、等待 GitHub Actions 全绿并通过 `--merge` 合入 `main`、归档证据与提案）；预计投入 2–5 分钟（含远端 CI 等待）。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`、`docs/headless-fenwick-and-span/evidence/cycle-2/verifier-clean-clone.txt`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 `M-03-S1` 工作者结束，核对检查点提交与「工作者提案」后派发 Cycle 3 验收者进行 `origin/main` 干净克隆终验。
