@@ -1,0 +1,114 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/overlay"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compute_overlay_layout(OverlayRect, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double) -> OverlayLayoutResult
+
+pub fn compute_overlay_layout_for_point(Double, Double, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double) -> OverlayLayoutResult
+
+pub fn sanitize_finite(Double, fallback? : Double) -> Double
+
+pub fn sanitize_non_negative(Double) -> Double
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FlipAxisPolicy {
+  None
+  MainOnly
+  CrossOnly
+  Both
+}
+pub fn FlipAxisPolicy::allows_cross(Self) -> Bool
+pub fn FlipAxisPolicy::allows_main(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct OverlayEdges {
+  // private fields
+}
+pub fn OverlayEdges::all(Double) -> Self
+pub fn OverlayEdges::bottom(Self) -> Double
+pub fn OverlayEdges::horizontal(Self) -> Double
+pub fn OverlayEdges::left(Self) -> Double
+pub fn OverlayEdges::new(top? : Double, right? : Double, bottom? : Double, left? : Double) -> Self
+pub fn OverlayEdges::right(Self) -> Double
+pub fn OverlayEdges::symmetric(horizontal? : Double, vertical? : Double) -> Self
+pub fn OverlayEdges::top(Self) -> Double
+pub fn OverlayEdges::vertical(Self) -> Double
+pub fn OverlayEdges::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct OverlayLayoutResult {
+  resolved_placement : OverlayPlacement
+  x : Double
+  y : Double
+  rect : OverlayRect
+  max_size : OverlaySize
+  flipped_main : Bool
+  flipped_cross : Bool
+  clamped_x : Bool
+  clamped_y : Bool
+  arrow_offset : Double
+  arrow_in_overlap : Bool
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum OverlayPlacement {
+  TopStart
+  TopCenter
+  TopEnd
+  BottomStart
+  BottomCenter
+  BottomEnd
+  LeftStart
+  LeftCenter
+  LeftEnd
+  RightStart
+  RightCenter
+  RightEnd
+}
+pub fn OverlayPlacement::all() -> Array[Self]
+pub fn OverlayPlacement::flip_cross(Self) -> Self
+pub fn OverlayPlacement::flip_main(Self) -> Self
+pub fn OverlayPlacement::is_horizontal_main(Self) -> Bool
+pub fn OverlayPlacement::is_vertical_main(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub struct OverlayRect {
+  // private fields
+}
+pub fn OverlayRect::center_x(Self) -> Double
+pub fn OverlayRect::center_y(Self) -> Double
+pub fn OverlayRect::from_origin_size(Double, Double, OverlaySize) -> Self
+pub fn OverlayRect::from_point(Double, Double) -> Self
+pub fn OverlayRect::height(Self) -> Double
+pub fn OverlayRect::is_empty(Self) -> Bool
+pub fn OverlayRect::max_x(Self) -> Double
+pub fn OverlayRect::max_y(Self) -> Double
+pub fn OverlayRect::min_x(Self) -> Double
+pub fn OverlayRect::min_y(Self) -> Double
+pub fn OverlayRect::new(Double, Double, Double, Double) -> Self
+pub fn OverlayRect::size(Self) -> OverlaySize
+pub fn OverlayRect::width(Self) -> Double
+pub fn OverlayRect::x(Self) -> Double
+pub fn OverlayRect::y(Self) -> Double
+pub fn OverlayRect::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct OverlaySize {
+  // private fields
+}
+pub fn OverlaySize::height(Self) -> Double
+pub fn OverlaySize::is_empty(Self) -> Bool
+pub fn OverlaySize::new(Double, Double) -> Self
+pub fn OverlaySize::width(Self) -> Double
+pub fn OverlaySize::zero() -> Self
+
+// Type aliases
+
+// Traits
