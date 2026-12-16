@@ -1,0 +1,52 @@
+=== Cycle 3 Independent Final Acceptance Verification (M-03 / M-03-S1) ===
+Date: 2026-12-16
+Verifier: Cycle 3 Independent Verifier (Gemini 4 Neon / High)
+
+1. PR & Merge Verification (gh pr view / gh pr checks / git lineage)
+- PR: #4 (https://github.com/fluxionlab/headless/pull/4)
+- baseRefName: main, headRefName: headless-overlay-geom
+- state: MERGED
+- mergedAt: 2026-12-16T06:12:38Z
+- mergeCommit: 82818231218858984d0900da19354c9e134935b7
+- mergeCommit parents: e975878976528fac3e679e687793307a51522979 4747e2ef23817cae2eeff0274e75ed02b3524713 (confirmed --merge, 2 parents, no rebase/squash)
+- GitHub Actions checks (gh pr checks headless-overlay-geom):
+  - CI/check (ubuntu-latest): pass (23s)
+  - CI/check (macos-latest): pass (25s)
+  - Summary: 2 successful, 0 failing, 0 cancelled, 0 skipped, 0 pending
+
+2. Boundary & Immutability Verification
+- git diff --name-only 82818231218858984d0900da19354c9e134935b7^1..82818231218858984d0900da19354c9e134935b7:
+  19 files total (7 in src/overlay/, 12 in docs/headless-overlay-geom/), 0 out-of-bounds files.
+- gh pr view --json files: matches exact same 19 files, 0 out-of-bounds files.
+- git diff --stat 1f482c3 origin/main -- src/overlay/: empty (byte-for-byte identical to Cycle 2 verified code).
+- git diff --stat 82818231218858984d0900da19354c9e134935b7 origin/main -- src/overlay/: empty.
+- git merge-base --is-ancestor 82818231218858984d0900da19354c9e134935b7 origin/main: YES_ANCESTOR.
+
+3. Clean Clone Verification on origin/main
+- Clean clone directory: /tmp/verify-overlay-c3-89132 (cloned fresh from origin main, deleted after verification)
+- Clone HEAD: 209ff0b72b80b91b08291dcb336384ab9e3a58ea (includes mergeCommit 82818231218858984d0900da19354c9e134935b7)
+- src/overlay/moon.pkg:
+  "// Zero package dependencies (pure MoonBit 12-placement overlay geometry)."
+- grep -nE '\b(import|extern)\b' src/overlay/moon.pkg src/overlay/*.mbt: 0 matches
+- Command: DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh
+  - Exit code: 0
+  - Elapsed: 3772 ms
+  - [1/6] moon fmt --check ./src: passed
+  - [2/6] .mbti update & drift check: passed (0 drift)
+  - [3/6] Typecheck all packages & README doctests across native/js/wasm-gc (--deny-warn): passed (0 warnings)
+  - [4/6] native test suite: Total tests: 82, passed: 82, failed: 0
+  - [5/6] js test suite: Total tests: 82, passed: 82, failed: 0
+  - [6/6] wasm-gc test suite: Total tests: 82, passed: 82, failed: 0
+- Explicit src/overlay 3-backend test run (moon test --target <t> --deny-warn src/overlay):
+  - native: Total tests: 22, passed: 22, failed: 0
+  - js: Total tests: 22, passed: 22, failed: 0
+  - wasm-gc: Total tests: 22, passed: 22, failed: 0
+- Clean clone git status --porcelain after CI: empty
+- Upstream /Users/draco/Work/fluxionlab/delta git status --porcelain: empty
+
+4. Final Requirements & Contracts Sign-off
+- Core Goal 1 / C-01 / REQ-01: PASS (all 6 types + sanitize helpers in pkg.generated.mbti, private fields enforce NaN-free invariants, 0 external deps, 3-backend --deny-warn green)
+- Core Goal 2 / C-02 / REQ-02..REQ-05: PASS (code on origin/main identical to Cycle 2 verified 1f482c3, 22/22 tests pass across 3 backends on clean clone; R-01 & R-02 retired in Cycle 1)
+- Core Goal 3 / C-03 / REQ-06: PASS (PR #4 MERGED via --merge, GitHub Actions ubuntu-latest & macos-latest 2/2 pass, 0 out-of-bounds files, 0 import/extern, origin/main clean clone CI exit 0)
+- Hard Budget: $0 / $0 spent.
+- Final Verdict: 已完成

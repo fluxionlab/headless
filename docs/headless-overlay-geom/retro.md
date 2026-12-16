@@ -196,3 +196,71 @@
 - **用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 2.5 分钟。
 - **下一步**：主 agent 核对检查点提交与「工作者提案」后派发 Cycle 3 独立验收者。
+
+---
+
+## Cycle 3 派发验收者 — 主 agent
+
+- **轮次与角色**：Cycle 3 验收派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对 `M-03-S1` 工作者已留下常规合并提交 `91e8c53`、PR #4 双平台全绿合入 `origin/main`（`82818231218858984d0900da19354c9e134935b7`）与证据/提案检查点提交 `2e35c37`（已推送至 `origin headless-overlay-geom`，工作树干净）及完整「工作者提案」，`M-03` 已标为 `待审`。派发全新验收者（Gemini 4 Neon / High）执行 Cycle 3 独立终验（含 `origin/main` 干净克隆复验）。
+- **上一轮预期核对**：命中 — 工作者完成合并最新 `origin/main`、PR #4 双平台 CI 全绿合入与证据归档（活动墙钟约 2.5 分钟）。
+- **本轮预期与预计投入**：独立验收者在 `origin/main` 干净克隆上复验 PR 状态、边界、三后端全量 CI 与核心目标 1–3 全量达成情况并作出最终裁决；预计投入 2 分钟。
+- **偏离说明**：无。
+- **证据位置**：PR #4、`origin/main` 提交 `82818231218858984d0900da19354c9e134935b7`、分支提交 `2e35c37`、`docs/headless-overlay-geom/evidence/cycle-3/`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 Cycle 3 验收者结束并按其结论执行。
+
+
+---
+
+## Cycle 3 — 验收者（`M-03` / `M-03-S1` 终验）
+
+- **轮次与角色**：Cycle 3 · 验收者（`M-03` / `M-03-S1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-03` 由 `待审` 标为 `已完成`，`milestones: 3/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2, 1, 0`，`cycle: 3/3`，`status: 已完成`，`next-step: 无（全部里程碑已完成）`；0 项实现缺陷、0 项验证缺口）。
+- **上一轮预期核对**：
+  1. 预期 1（`gh pr view headless-overlay-geom --json state,mergeCommit,files` 返回 `state == "MERGED"`，`gh pr checks headless-overlay-geom` 双平台 CI 均绿，`git diff --name-only <mergeCommit>^1..<mergeCommit>` 严格限定在 `src/overlay/` 与 `docs/headless-overlay-geom/` 0 越界）：**命中**（PR #4 `MERGED`，`mergeCommit = 82818231218858984d0900da19354c9e134935b7` 双父提交 `--merge`，`CI/check (ubuntu-latest)` 23s pass、`CI/check (macos-latest)` 25s pass，变更 19 个文件 0 越界；证据：`docs/headless-overlay-geom/evidence/cycle-3/acceptance-c3.txt`）。
+  2. 预期 2（`origin/main` 干净克隆执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 退出码 `0`、三后端 `--deny-warn` 全绿、`.mbti` 零漂移、`.deps/delta` 零污染、零外部依赖与零 `extern` FFI）：**命中**（干净克隆 `origin/main` `209ff0b72b80b91b08291dcb336384ab9e3a58ea` 含 `8281823` 祖先，`ensure-deps.sh && ci.sh` 耗时 `3772 ms` 退出码 `0`，全仓 `82/82` × 3 后端与 `src/overlay` `22/22` × 3 后端全绿，`src/overlay/moon.pkg` 零依赖，`\b(import|extern)\b` 0 匹配，`git diff 1f482c3 origin/main -- src/overlay/` 为空，克隆与上游 `.deps/delta` 均干净；证据：`docs/headless-overlay-geom/evidence/cycle-3/acceptance-c3.txt`）。
+  3. 预期 3（核心目标 1–3、契约 `C-01..C-03`、`REQ-01..REQ-06` 与风险 `R-01..R-02` 终验全过并进入 `已完成`）：**命中**（全部核心目标、契约、编号要求与风险逐项核验通过，硬预算已用 `0 美元 / 0 美元`；证据：`docs/headless-overlay-geom/evidence/cycle-3/acceptance-c3.txt`）。
+  - 偏离核对：Cycle 3 工作者无偏离；实际墙钟约 2.5 分钟，命中预计 `2–4 分钟`。
+- **本轮预期与预计投入**：无（任务已进入终态 `已完成`，交由主 agent 完成终态总结、文档落盘合入 `main` 与队列接力）。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-overlay-geom/evidence/cycle-3/acceptance-c3.txt`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、`docs/headless-overlay-geom/headless-overlay-geom.md`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 2 分钟。
+- **下一步**：主 agent 补充终态总结并向用户报告，提交 `docs/headless-overlay-geom/` 终态记录、合入推送至 `main` 并启动队列接力会话。
+
+---
+
+## 终态总结 — 主 agent
+
+- **终止状态与原因**：`已完成` — 全部 3 条核心目标验收契约（`C-01`、`C-02`、`C-03`）、`REQ-01..REQ-06`、风险 `R-01..R-02` 及里程碑 `M-01..M-03` 均经独立验收者在干净克隆与 `origin/main`（PR #4 `82818231218858984d0900da19354c9e134935b7`，全仓 82/82 × 3 后端与 `src/overlay` 22/22 × 3 后端全绿）上独立复验通过。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`0/3`（D0 首次独立评审直接通过）
+  - 执行圈数：`3/3`（实际 `3` 圈，与初始估算 `C = 3` 完全一致）
+  - 里程碑最终状态：`M-01: 已完成`、`M-02: 已完成`、`M-03: 已完成`（`3/3`）；风险：`R-01: 已退休（Cycle 1）`、`R-02: 已退休（Cycle 1）`（`2/2`）
+- **预期核对命中情况**：
+  - 立项评审预期：1/1 命中（D0 评审）
+  - 实现与验收阶段预期：9/9 命中（Cycle 1: 3/3 命中；Cycle 2: 3/3 命中；Cycle 3: 3/3 命中；0 未命中、0 无法判断）
+  - 主 agent 派发预期：6/6 命中
+- **评审账本统计**：阻塞问题 `0` 项、注意事项（`note`）`3` 项（`N-01..N-03`，均在 `M-01`–`M-03` 落地执行）、驳回 `0` 项、转换为风险 `0` 项、范围外发现 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 实现缺陷：`0` 项；验证缺口：`0` 项；契约定义缺陷：`0` 项
+  - 逃逸类别分布：A 类 `0`、B 类 `0`、C 类 `0`
+  - 「机制·模块」分布与结构性修改：无（0 缺陷）
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`（无换量）。
+- **主干既有缺陷及登记**：无（基线与终验 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端均 0 失败）。
+- **对编号要求的全部取舍、理由与证据位置**：无任何取舍或降级（`REQ-01..REQ-06` 100% 原样达成）。仅在门禁正则表达上有 1 处经评审与验收核验的无害细化：按账本 `N-01` 将零依赖/零 FFI 扫描改为词边界 `\b(import|extern)\b` 避免注释词 `external` 误报，完全保持原目的（证据：`docs/headless-overlay-geom/headless-overlay-geom-review.md`、`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`）。
+- **各角色用量合计与实测单位成本**（供下一个任务估算引用）：
+  - 用量（token/费用）：执行环境未上报 token；付费验证费用 `0 美元`（硬预算 `0 美元`）。
+  - 独立评审：1 次（D0 首次立项评审约 2 分钟）；运行期复评 `0` 次，复评次数与圈数之比 `0/3 = 0.0`。
+  - 工作者：3 步（`M-01-S1` 约 4 分钟、`M-02-S1` 约 3 分钟、`M-03-S1` 约 2.5 分钟含远端 CI ~30s），平均每步墙钟 **3.2 分钟**。
+  - 验收者：3 圈（Cycle 1 约 2 分钟、Cycle 2 约 2 分钟、Cycle 3 约 2 分钟；干净克隆 `ensure-deps.sh && ci.sh` 实测 `2.76s / 3.77s`），平均每圈验收墙钟 **2.0 分钟**。
+  - 主 agent：立项约 3 分钟 + 6 次派发与终态收口约 4 分钟，合计约 7 分钟。
+- **人工介入次数**：`0` 次（全程无人值守自动完成）。
+- **对协议的改进建议**：
+  1. 在隔离 worktree 经 PR 合入 `main` 的最终里程碑契约（如 `C-03`）中，建议直接将目录边界验收命令写为 `git diff --name-only <mergeCommit>^1..<mergeCommit>` 或 `gh pr view --json files`，避免合入并 fetch 后 `merge-base(origin/main, HEAD)...HEAD` 为空导致歧义（证据：账本 `N-03`、`docs/headless-overlay-geom/evidence/cycle-3/acceptance-c3.txt`）。
+  2. 在零外部依赖包的 `import|extern` 静态门禁中统一采用词边界 `\b(import|extern)\b`，避免注释里的英文词 `external` 产生误报（证据：账本 `N-01`）。
