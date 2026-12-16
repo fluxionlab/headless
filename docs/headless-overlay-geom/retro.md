@@ -68,3 +68,67 @@
 - **用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 4 分钟。
 - **下一步**：主 agent 核对检查点提交与「工作者提案」后派发 Cycle 1 验收者。
+
+---
+
+## Cycle 1 派发验收者 — 主 agent
+
+- **轮次与角色**：Cycle 1 验收派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对 `M-01-S1` 工作者已留下代码检查点提交 `1ab9203`、文档/证据提交 `0b01c21`（已推 `origin headless-overlay-geom`，工作树干净）与完整「工作者提案」，`M-01` 已标 `待审`。派发全新验收者（Gemini 4 Neon / High）执行 Cycle 1 独立复验。
+- **上一轮预期核对**：命中 — 工作者按期交付 `M-01-S1` 代码检查点、三后端证据与提案（活动墙钟约 4 分钟）。
+- **本轮预期与预计投入**：独立验收者在 `1ab9203` 干净克隆上复验 `M-01` 全部验收命令、契约、对抗输入、负向资格化与 `R-01`/`R-02` 证据，更新验收记录、进度量、里程碑状态与状态头；预计投入 2–3 分钟。
+- **偏离说明**：无。
+- **证据位置**：提交 `1ab9203`、`0b01c21`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 Cycle 1 验收者结束并按其结论执行。
+
+---
+
+## Cycle 1 — 验收者（`M-01` / `M-01-S1`）
+
+- **轮次与角色**：Cycle 1 · 验收者（`M-01` / `M-01-S1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-01` 由 `待审` 标为 `已完成`，`R-01`/`R-02` 均标为 `已退休（Cycle 1）`，`milestones: 1/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2`，`cycle: 1/3`，`current-milestone: M-02`，`next-step` 推进至 `M-02-S1`；0 项实现缺陷、0 项验证缺口）。
+- **上一轮预期核对**：
+  1. 预期 1（代码检查点 `1ab9203` 干净克隆运行 `ensure-deps.sh && ci.sh` 退出码 `0`、三后端 `--deny-warn` 全绿、`.mbti` 零漂移、`.deps/delta` 零污染、目录 0 越界、零外部依赖与零 FFI）：**命中**（干净克隆 `/tmp/verify-overlay-c1` 50/50 × 3 后端退出码 `0`，目录越界 `0`，`import|extern` `0` 匹配；证据：`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`）。
+  2. 预期 2（`M-01` 三后端单测 100% 通过并覆盖 `R-01` 与 `R-02`，具备退休实测证据）：**命中**（`src/overlay` 11/11 × 3 后端通过，且独立 43,200 组极端对抗探测在三后端 0 违反；证据：`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`）。
+  3. 预期 3（负向资格化检验能被 `src/overlay` 单测或门禁在三后端拒绝）：**命中**（在干净克隆依次注入 5 项变异：`NaN` 漏净化、额外包依赖、负坐标归零、双侧溢出未选较大侧、箭头越出重叠区间，单测在 `native`/`js`/`wasm-gc` 3/3 全部拒绝、依赖门禁拒绝额外依赖；证据：`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`）。
+  - 偏离核对：D0 评审（词边界门禁 `N-01`）与 Cycle 1 工作者（`N-02` ULP 边界与安全区间倒置保护）均满足原目的且无副作用；工作者实际投入 ~4 分钟（命中预计 `4–5 分钟`）。
+- **本轮预期与预计投入**：见 `docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`「下一步要达成的结果」（Cycle 2 针对 `M-02-S1` 的 3 条可二元判定预期；预计工作者 `3–4 分钟`、验收者 `2 分钟`）。
+- **偏离说明**：无（`M-01` 与 `M-02` 共用同一进度量 `remaining-milestones(down)`，因此使用 `progress append 2` 连续记录 `3, 2` 而不破坏口径序列）。
+- **证据位置**：`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、`docs/headless-overlay-geom/headless-overlay-geom.md`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 2 分钟。
+- **下一步**：主 agent 派发新工作者执行 `M-02-S1`（全量测试矩阵、固定种子随机模糊不变量与极端对抗防御）。
+
+---
+
+## Cycle 2 派发前 — 主 agent（处理 Cycle 1 验收结论并派发 M-02-S1 工作者）
+
+- **轮次与角色**：Cycle 2 派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 1 独立验收结论 `接受`（0 实现缺陷、0 验证缺口；`M-01` 标为 `已完成`，`R-01`、`R-02` 标为 `已退休`，`milestones: 1/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2`）。核对状态头 `next-step` 与验收记录「下一步要达成的结果」完全一致（均为 `M-02-S1`）。派发全新工作者（Gemini 4 Neon / High）执行 `M-02-S1`。
+- **上一轮预期核对**：命中 — 独立验收者在 `1ab9203` 干净克隆上完成全部复验、43,200 组极端对抗探测及 5 项负向资格化变异检验并给出 `接受`（证据：`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`）。
+- **本轮预期与预计投入**：工作者完成 `M-02-S1`（补齐 `REQ-05` 全量测试矩阵、2,000+ 组固定种子确定性随机模糊不变量与极端浮点防御、三后端 CI 全绿、证据归档、检查点提交推送与提案）；预计投入 3–4 分钟。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、`docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 `M-02-S1` 工作者结束，核对检查点提交与「工作者提案」后派发 Cycle 2 验收者。
+
+---
+
+## Cycle 2 — 工作者（`M-02-S1`）
+
+- **轮次与角色**：Cycle 2 · 工作者（`M-02-S1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-02-S1` 全量测试矩阵（`REQ-05`），在 `src/overlay/overlay_test.mbt` 新增 7 组黑盒测试（含 216 组 12 方位×四角/四边/中心正负屏矩阵与 3,000 组固定种子确定性随机模糊不变量）并在 `src/overlay/overlay_wbtest.mbt` 新增 4 组白盒测试；提交代码检查点 `1f482c3`、归档验证证据、将 `M-02` 标为 `待审` 并提交「工作者提案」，推送至 `origin headless-overlay-geom`。
+- **上一轮预期核对**：本轮为工作者执行，预期核对由 Cycle 2 验收者独立作出（自查：`bash scripts/ci.sh` 三后端 61/61 全绿、`src/overlay` 22/22 全绿、`.mbti` 0 行变更、0 依赖/0 FFI、0 越界，并在临时副本验证 3 项定向变异均被新增 `REQ-05` 与模糊测试拒绝）。
+- **本轮预期与预计投入**：预期 Cycle 2 验收者在 `1f482c3` 干净克隆复验与抽样负向检验后接受并标 `M-02` 为 `已完成`，推进至 `M-03-S1`；预计下步 `M-03-S1` 工作者投入 2–4 分钟（含远端 CI）。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-overlay-geom/evidence/cycle-2/m02-s1-verification.txt`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、代码提交 `1f482c3c10a6c8a89387ee89560bb0748da78144`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 3 分钟。
+- **下一步**：主 agent 核对检查点提交与「工作者提案」后派发 Cycle 2 验收者。

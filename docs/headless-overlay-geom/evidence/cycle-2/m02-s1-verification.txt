@@ -1,0 +1,115 @@
+=== M-02-S1 Verification Evidence ===
+Date: 2026-12-16T06:05:17Z
+Code Checkpoint Commit: 1f482c3c10a6c8a89387ee89560bb0748da78144
+Branch: headless-overlay-geom
+
+=== [1] bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 61, passed: 61, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 61, passed: 61, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 61, passed: 61, failed: 0.
+==> All CI gates passed.
+CI_EXIT=0
+
+=== [2] Verbose src/overlay tests across native / js / wasm-gc ===
+--- native ---
+[fluxionlab/headless] test overlay/overlay_test.mbt:89 ("REQ-01: sanitize functions and value types reject NaN, Inf, negatives, and -0.0") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:187 ("REQ-01: OverlayPlacement 12 variants and FlipAxisPolicy 4 variants") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:217 ("REQ-02: all 12 placements in open viewport with offsets and arrow centering") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:358 ("REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selection, and tie-breaking") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:472 ("REQ-03 / R-01: negative multi-monitor viewport, cross-zero viewport, asymmetric & excessive padding, and extreme floats") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:588 ("REQ-04 / R-02: arrow_offset overlap interval, arrow_padding > overlap, point anchor, wide anchor, and no-overlap") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:692 ("REQ-02 / REQ-03: cross_offset symmetry, horizontal corner flips, and zero-size degeneracies") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:940 ("REQ-05: exhaustive 12 placements x 4 corners x 4 edges x center (positive & negative multi-monitor)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1078 ("REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horizontal overflow regimes") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1256 ("REQ-05: both-sides main overflow best-space selection, tie-breaking, asymmetric padding, and signed main_offset") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1447 ("REQ-05: negative multi-monitor, cross-zero viewport, asymmetric/excessive padding, point anchors, and signed offsets") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1606 ("REQ-05: arrow_offset exhaustive branches (vertical/horizontal, padding regimes, partial overlap, point, disjoint, zero-size)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1808 ("REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,000 scenarios, 0 violations)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:2124 ("REQ-05: exhaustive adversarial extreme floats across all constructors, accessors, and solvers") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:12 ("wb: sanitize and clamp_finite_span prevent MAX_FINITE_DOUBLE overflow") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:41 ("wb: compute_safe_interval handles negative, excessive, overflow, and large-coord ULP") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:79 ("wb: overflow_1d handles finite and infinite positions without NaN") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:93 ("wb: compute_arrow_offset enforces exact overlap interval bounds") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:124 ("wb: sanitize helpers, saturating arithmetic, and ULP span boundaries") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:178 ("wb: compute_safe_interval exact fit, single-side excessive, asymmetric overflow, and ULP regimes") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:226 ("wb: solve_cross_axis handles alignments, strict tie-breaking, and extreme cross_offset") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:300 ("wb: compute_arrow_offset covers right-side narrow overlap, exact edge points, and extremes") ok
+Total tests: 22, passed: 22, failed: 0.
+--- js ---
+[fluxionlab/headless] test overlay/overlay_test.mbt:89 ("REQ-01: sanitize functions and value types reject NaN, Inf, negatives, and -0.0") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:187 ("REQ-01: OverlayPlacement 12 variants and FlipAxisPolicy 4 variants") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:217 ("REQ-02: all 12 placements in open viewport with offsets and arrow centering") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:358 ("REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selection, and tie-breaking") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:472 ("REQ-03 / R-01: negative multi-monitor viewport, cross-zero viewport, asymmetric & excessive padding, and extreme floats") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:588 ("REQ-04 / R-02: arrow_offset overlap interval, arrow_padding > overlap, point anchor, wide anchor, and no-overlap") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:692 ("REQ-02 / REQ-03: cross_offset symmetry, horizontal corner flips, and zero-size degeneracies") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:940 ("REQ-05: exhaustive 12 placements x 4 corners x 4 edges x center (positive & negative multi-monitor)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1078 ("REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horizontal overflow regimes") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1256 ("REQ-05: both-sides main overflow best-space selection, tie-breaking, asymmetric padding, and signed main_offset") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1447 ("REQ-05: negative multi-monitor, cross-zero viewport, asymmetric/excessive padding, point anchors, and signed offsets") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1606 ("REQ-05: arrow_offset exhaustive branches (vertical/horizontal, padding regimes, partial overlap, point, disjoint, zero-size)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1808 ("REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,000 scenarios, 0 violations)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:2124 ("REQ-05: exhaustive adversarial extreme floats across all constructors, accessors, and solvers") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:12 ("wb: sanitize and clamp_finite_span prevent MAX_FINITE_DOUBLE overflow") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:41 ("wb: compute_safe_interval handles negative, excessive, overflow, and large-coord ULP") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:79 ("wb: overflow_1d handles finite and infinite positions without NaN") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:93 ("wb: compute_arrow_offset enforces exact overlap interval bounds") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:124 ("wb: sanitize helpers, saturating arithmetic, and ULP span boundaries") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:178 ("wb: compute_safe_interval exact fit, single-side excessive, asymmetric overflow, and ULP regimes") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:226 ("wb: solve_cross_axis handles alignments, strict tie-breaking, and extreme cross_offset") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:300 ("wb: compute_arrow_offset covers right-side narrow overlap, exact edge points, and extremes") ok
+Total tests: 22, passed: 22, failed: 0.
+--- wasm-gc ---
+[fluxionlab/headless] test overlay/overlay_test.mbt:89 ("REQ-01: sanitize functions and value types reject NaN, Inf, negatives, and -0.0") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:187 ("REQ-01: OverlayPlacement 12 variants and FlipAxisPolicy 4 variants") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:217 ("REQ-02: all 12 placements in open viewport with offsets and arrow centering") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:358 ("REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selection, and tie-breaking") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:472 ("REQ-03 / R-01: negative multi-monitor viewport, cross-zero viewport, asymmetric & excessive padding, and extreme floats") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:588 ("REQ-04 / R-02: arrow_offset overlap interval, arrow_padding > overlap, point anchor, wide anchor, and no-overlap") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:692 ("REQ-02 / REQ-03: cross_offset symmetry, horizontal corner flips, and zero-size degeneracies") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:940 ("REQ-05: exhaustive 12 placements x 4 corners x 4 edges x center (positive & negative multi-monitor)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1078 ("REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horizontal overflow regimes") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1256 ("REQ-05: both-sides main overflow best-space selection, tie-breaking, asymmetric padding, and signed main_offset") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1447 ("REQ-05: negative multi-monitor, cross-zero viewport, asymmetric/excessive padding, point anchors, and signed offsets") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1606 ("REQ-05: arrow_offset exhaustive branches (vertical/horizontal, padding regimes, partial overlap, point, disjoint, zero-size)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:1808 ("REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,000 scenarios, 0 violations)") ok
+[fluxionlab/headless] test overlay/overlay_test.mbt:2124 ("REQ-05: exhaustive adversarial extreme floats across all constructors, accessors, and solvers") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:12 ("wb: sanitize and clamp_finite_span prevent MAX_FINITE_DOUBLE overflow") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:41 ("wb: compute_safe_interval handles negative, excessive, overflow, and large-coord ULP") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:79 ("wb: overflow_1d handles finite and infinite positions without NaN") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:93 ("wb: compute_arrow_offset enforces exact overlap interval bounds") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:124 ("wb: sanitize helpers, saturating arithmetic, and ULP span boundaries") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:178 ("wb: compute_safe_interval exact fit, single-side excessive, asymmetric overflow, and ULP regimes") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:226 ("wb: solve_cross_axis handles alignments, strict tie-breaking, and extreme cross_offset") ok
+[fluxionlab/headless] test overlay/overlay_wbtest.mbt:300 ("wb: compute_arrow_offset covers right-side narrow overlap, exact edge points, and extremes") ok
+Total tests: 22, passed: 22, failed: 0.
+
+=== [3] Zero external dependencies & zero extern FFI check ===
+0 matches (clean: zero external imports, zero extern FFI)
+
+=== [4] pkg.generated.mbti zero-drift check vs M-01 ===
+MBTI_DIFF_LINES=0
+
+=== [5] Directory boundary check (merge-base origin/main..HEAD) ===
+0 out-of-bounds files
+docs/headless-overlay-geom/evidence/cycle-1/m01-s1-verification.txt
+docs/headless-overlay-geom/evidence/d0/baseline.txt
+docs/headless-overlay-geom/headless-overlay-geom-acceptance.md
+docs/headless-overlay-geom/headless-overlay-geom-review.md
+docs/headless-overlay-geom/headless-overlay-geom-task.md
+docs/headless-overlay-geom/headless-overlay-geom.md
+docs/headless-overlay-geom/retro.md
+src/overlay/layout.mbt
+src/overlay/moon.pkg
+src/overlay/overlay_test.mbt
+src/overlay/overlay_wbtest.mbt
+src/overlay/pkg.generated.mbti
+src/overlay/sanitize.mbt
+src/overlay/types.mbt
