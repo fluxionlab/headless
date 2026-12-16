@@ -1,0 +1,33 @@
+=== Negative Self-Check: 1. Surrogate pair split allowed in is_valid_offset ===
+Mutated exit code: 2 (expected != 0)
+  [fluxionlab/headless] test utf16/utf16_test.mbt:195 ("surrogate pairs, lone surrogates, and CRLF/CR/LF boundaries") failed: src/utf16/utf16_test.mbt:202:3-202:49@fluxionlab/headless FAILED: `true` is not false
+  [fluxionlab/headless] test utf16/utf16_test.mbt:242 ("extended grapheme clusters: ZWJ, skin-tone, VS16, keycap, combining, flags") failed: src/utf16/utf16_test.mbt:246:3-246:46@fluxionlab/headless FAILED: `5 != 1`
+  [fluxionlab/headless] test utf16/utf16_test.mbt:365 ("word boundaries: no-whitespace mixed CJK/ASCII/punct/Emoji symmetry") failed: src/utf16/utf16_test.mbt:380:3-380:40@fluxionlab/headless FAILED: `[0, 5, 8, 22, 27, 30] != [0, 5, 9, 22, 27, 30]`
+  Total tests: 10, passed: 7, failed: 3.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 2. EGC GB11 ZWJ broken (splits ZWJ family/skin-tone/VS16 emoji) ===
+Mutated exit code: 2 (expected != 0)
+  [fluxionlab/headless] test utf16/utf16_test.mbt:242 ("extended grapheme clusters: ZWJ, skin-tone, VS16, keycap, combining, flags") failed: src/utf16/utf16_test.mbt:246:3-246:46@fluxionlab/headless FAILED: `4 != 1`
+  Total tests: 10, passed: 9, failed: 1.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 3. Int32 wrap-around overflow in saturating_range_end ===
+Mutated exit code: 2 (expected != 0)
+  [fluxionlab/headless] test utf16/utf16_test.mbt:469 ("saturating_range_end prevents Int32 overflow across all extrema") failed: src/utf16/utf16_test.mbt:480:3-480:62@fluxionlab/headless FAILED: `-2147483648 != 2147483647`
+  Total tests: 10, passed: 9, failed: 1.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+ALL 3 NEGATIVE SELF-CHECKS CAUGHT EXPECTED FAILURES AND PASSED AFTER RESTORE.
+
+=== Negative Self-Check: 4. EGC round-trip asymmetry (prev_grapheme_offset skips EGC predicate) ===
+Mutated exit code: 2 (expected != 0)
+  [fluxionlab/headless] test utf16/utf16_test.mbt:242 ("extended grapheme clusters: ZWJ, skin-tone, VS16, keycap, combining, flags") failed: src/utf16/utf16_test.mbt:91:5-91:56@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test utf16/utf16_test.mbt:365 ("word boundaries: no-whitespace mixed CJK/ASCII/punct/Emoji symmetry") failed: src/utf16/utf16_test.mbt:91:5-91:56@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test utf16/utf16_test.mbt:510 ("deterministic seeded random Unicode stress test for all boundary invariants") failed: src/utf16/utf16_test.mbt:91:5-91:56@fluxionlab/headless FAILED: `false` is not true
+  Total tests: 10, passed: 7, failed: 3.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.

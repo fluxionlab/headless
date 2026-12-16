@@ -1,0 +1,47 @@
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 1 task, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 22, passed: 22, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 22, passed: 22, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 22, passed: 22, failed: 0.
+==> All CI gates passed.
+=== DIFF BOUNDARY (vs origin/main) ===
+docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-1/m01-1-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-2/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-3/m02-1-ci.txt
+docs/headless-keyed-reconcile/evidence/d0/baseline-ci.txt
+docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-review.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-task.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile.md
+docs/headless-keyed-reconcile/retro.md
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/moon.pkg
+src/reconcile/pkg.generated.mbti
+src/reconcile/reorder.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/types.mbt
+=== WORKING TREE STATUS ===
+ M docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md
+ M docs/headless-keyed-reconcile/headless-keyed-reconcile.md
+ M docs/headless-keyed-reconcile/retro.md
+ M src/reconcile/tree_projection.mbt
+?? docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt
+?? docs/headless-keyed-reconcile/evidence/cycle-4/
+?? src/reconcile/tree_projection_adversarial_test.mbt
+=== EXTERN CHECK ===
+ZERO EXTERN

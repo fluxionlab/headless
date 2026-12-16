@@ -1,0 +1,47 @@
+=== Isolation & Dependency Check (M-03.S1) ===
+HEAD: 0334e64e786a77c8d82852f7c8f0eb8c4b706886
+origin/main: 2e3444e74e591d9516dd37319a25b465b574c968
+merge-base(origin/main, HEAD): 2e3444e74e591d9516dd37319a25b465b574c968
+--- git diff --name-only origin/main..HEAD ---
+src/undo/diagnostics.mbt
+src/undo/moon.pkg
+src/undo/pkg.generated.mbti
+src/undo/undo_stack.mbt
+src/undo/undo_test.mbt
+src/undo/undo_wbtest.mbt
+src/utf16/grapheme.mbt
+src/utf16/moon.pkg
+src/utf16/offset.mbt
+src/utf16/pkg.generated.mbti
+src/utf16/utf16_test.mbt
+src/utf16/utf16_wbtest.mbt
+src/utf16/word.mbt
+--- Out-of-scope check (must be empty) ---
+OUT_OF_SCOPE_COUNT: 0
+--- src/utf16/moon.pkg ---
+// Zero external dependencies (pure MoonBit UTF-16 boundary & EGC algebra).
+--- src/undo/moon.pkg ---
+import {
+  "fluxionlab/delta",
+}
+--- extern FFI check in src/utf16 and src/undo (must be empty) ---
+(none)
+--- .deps/delta git status ---
+--- worktree git status --short ---
+?? docs/headless-utf16-and-undo/
+
+=== Post-merge origin/main diff check (2e3444e..ac8ed66) ===
+src/undo/diagnostics.mbt
+src/undo/moon.pkg
+src/undo/pkg.generated.mbti
+src/undo/undo_stack.mbt
+src/undo/undo_test.mbt
+src/undo/undo_wbtest.mbt
+src/utf16/grapheme.mbt
+src/utf16/moon.pkg
+src/utf16/offset.mbt
+src/utf16/pkg.generated.mbti
+src/utf16/utf16_test.mbt
+src/utf16/utf16_wbtest.mbt
+src/utf16/word.mbt
+POST_MERGE_OUT_OF_SCOPE_COUNT: 0

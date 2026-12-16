@@ -1,0 +1,7 @@
+=== RED CHECK ON PRE-FIX tree_projection.mbt ===
+[fluxionlab/headless] test reconcile/tree_projection_adversarial_test.mbt:759 ("M-02.2 [G4]: External RxSet delete collapse, hidden-node updates, out-of-order mixed replace/clear, and mid-flight target disposal rollback") failed: src/reconcile/tree_projection_adversarial_test.mbt:949:3-949:51@fluxionlab/headless FAILED: `false != true`
+diff:
+-false +true
+Total tests: 1, passed: 0, failed: 1.
+=== GREEN CHECK ON POST-FIX tree_projection.mbt ===
+Total tests: 1, passed: 1, failed: 0.

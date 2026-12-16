@@ -1,0 +1,44 @@
+=== Negative Self-Check: 1. Reentrancy lock bypassed in push (allows reentrant push during replay) ===
+Mutated exit code: 2 (expected == 2, test assertion failure)
+  [fluxionlab/headless] test undo/undo_test.mbt:589 ("replay reentrancy guard, raise? recovery, and mid-replay OwnerScope/explicit disposal") failed: src/undo/undo_test.mbt:621:3-621:34@fluxionlab/headless FAILED: `true` is not false
+  [fluxionlab/headless] test undo/undo_test.mbt:852 ("deterministic seeded stress test preserves conservation law and dual clean diagnostics") failed: src/undo/undo_test.mbt:934:16-934:40@fluxionlab/headless FAILED: unexpected error
+  [fluxionlab/headless] test undo/undo_wbtest.mbt:80 ("wb: redo eviction clears slot and updates state before invoking on_release (N-03)") failed: src/undo/undo_wbtest.mbt:128:3-128:28@fluxionlab/headless FAILED: `[10, 20] != [10]`
+  Total tests: 10, passed: 7, failed: 3.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 2. Evicted slot in 0..<undo_head not cleared to None before compaction (N-03) ===
+Mutated exit code: 2 (expected == 2, test assertion failure)
+  [fluxionlab/headless] test undo/undo_wbtest.mbt:17 ("wb: evicted slots in 0..<undo_head are cleared to None immediately before compaction") failed: src/undo/undo_wbtest.mbt:6:5-6:39@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test undo/undo_wbtest.mbt:80 ("wb: redo eviction clears slot and updates state before invoking on_release (N-03)") failed: src/undo/undo_wbtest.mbt:127:3-127:31@fluxionlab/headless FAILED: `false` is not true
+  Total tests: 10, passed: 8, failed: 2.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 3. Dispose leaks stack-level coalesce closure (diagnostics().is_clean() non-zero) ===
+Mutated exit code: 2 (expected == 2, test assertion failure)
+  [fluxionlab/headless] test undo/undo_test.mbt:202 ("coalescing: stack-level vs per-push override, coalesce_key, sliding window, and N-01 invalid windows") failed: src/undo/undo_test.mbt:377:5-377:44@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test undo/undo_test.mbt:398 ("bounded capacity (max_entries <= 0, 1, 3), redo truncation, clear, and on_release reentrancy") failed: src/undo/undo_test.mbt:583:3-583:43@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test undo/undo_test.mbt:735 ("simulated Perceus RC closure reference cycle releases cleanly on OwnerScope::dispose and explicit dispose") failed: src/undo/undo_test.mbt:846:5-846:48@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test undo/undo_test.mbt:852 ("deterministic seeded stress test preserves conservation law and dual clean diagnostics") failed: src/undo/undo_test.mbt:984:5-984:39@fluxionlab/headless FAILED: `false` is not true
+  [fluxionlab/headless] test undo/undo_wbtest.mbt:245 ("wb: clear and dispose zero all internal arrays and closure slots") failed: src/undo/undo_wbtest.mbt:279:3-279:38@fluxionlab/headless FAILED: `false` is not true
+  Total tests: 10, passed: 5, failed: 5.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 4. Invalid parent OwnerScope not rejected (falls back to detached scope) ===
+Mutated exit code: 2 (expected == 2, test assertion failure)
+  [fluxionlab/headless] test undo/undo_test.mbt:21 ("try_new rejects missing, disposed, DISPOSING, cross-runtime, and recycled parent scopes with zero allocation") failed: src/undo/undo_test.mbt:28:3-28:36@fluxionlab/headless FAILED: `false` is not true
+  Total tests: 10, passed: 9, failed: 1.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+=== Negative Self-Check: 5. Invalid coalesce_window_ms falls back to Unbounded instead of Disabled (N-01) ===
+Mutated exit code: 2 (expected == 2, test assertion failure)
+  [fluxionlab/headless] test undo/undo_test.mbt:202 ("coalescing: stack-level vs per-push override, coalesce_key, sliding window, and N-01 invalid windows") failed: src/undo/undo_test.mbt:374:5-374:31@fluxionlab/headless FAILED: `1 != 2`
+  [fluxionlab/headless] test undo/undo_wbtest.mbt:175 ("wb: CoalesceWindow and UndoSlot never store NaN or Infinity (N-01)") failed: src/undo/undo_wbtest.mbt:200:3-200:65@fluxionlab/headless FAILED: `false` is not true
+  Total tests: 10, passed: 8, failed: 2.
+Restored exit code: 0 (expected == 0)
+  Total tests: 10, passed: 10, failed: 0.
+
+ALL 5 NEGATIVE SELF-CHECKS CAUGHT EXPECTED RUNTIME ASSERTION FAILURES (rc=2) AND PASSED AFTER RESTORE (rc=0).

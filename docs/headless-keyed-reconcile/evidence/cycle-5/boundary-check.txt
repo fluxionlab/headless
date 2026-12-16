@@ -1,0 +1,38 @@
+=== git rev-parse HEAD ===
+64f40b0e3e114cbd5a864a71f5a82ccca91b065e
+=== git rev-parse origin/main ===
+1aa690402f0dcb0a7ee605a4fa03cab79639f4b2
+=== git diff --name-only origin/main...HEAD ===
+docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-1/m01-1-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-2/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-3/m02-1-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-4/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-4/m02-2-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-4/m02-2-red-green.txt
+docs/headless-keyed-reconcile/evidence/d0/baseline-ci.txt
+docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-review.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-task.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile.md
+docs/headless-keyed-reconcile/retro.md
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/moon.pkg
+src/reconcile/pkg.generated.mbti
+src/reconcile/reorder.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_adversarial_test.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/types.mbt
+=== out-of-scope check (must be empty) ===
+OK: 0 out-of-scope files
+=== src/reconcile/moon.pkg ===
+import {
+  "fluxionlab/delta",
+}
+=== extern check in src/reconcile (must be empty) ===
+OK: 0 extern declarations

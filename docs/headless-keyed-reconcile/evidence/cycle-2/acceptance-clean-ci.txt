@@ -1,0 +1,39 @@
+=== Cycle 2 Independent Clean-Clone Verification ===
+HEAD: fe3b2c72c3875c1dc0af5c6dffadc84ac03d3826
+Code checkpoint: af1877c5b8803ea46cb80f3bd95634dbd0772460
+
+=== git diff --name-only origin/main...HEAD ===
+docs/headless-keyed-reconcile/evidence/cycle-1/acceptance-clean-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-1/m01-1-ci.txt
+docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt
+docs/headless-keyed-reconcile/evidence/d0/baseline-ci.txt
+docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-review.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile-task.md
+docs/headless-keyed-reconcile/headless-keyed-reconcile.md
+docs/headless-keyed-reconcile/retro.md
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/moon.pkg
+src/reconcile/pkg.generated.mbti
+src/reconcile/reorder.mbt
+src/reconcile/types.mbt
+
+=== Forbidden FFI / extern scan in src/reconcile ===
+CLEAN (0 matches)
+
+=== Clean clone ensure-deps.sh && ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 12, passed: 12, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 12, passed: 12, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 12, passed: 12, failed: 0.
+==> All CI gates passed.
+
+=== Read-only upstream delta git status ===

@@ -1,0 +1,41 @@
+=== Cycle c2 Independent Verifier Report (M-02: src/undo/) ===
+Commit verified: 3dfeed653c167957775042148aec3a0528a533f7 (origin/headless-utf16-and-undo)
+Clean clone path: /tmp/headless-utf16-and-undo-verify-c2 (removed after verification)
+
+1. Isolation & Dependency Audit:
+- git diff --name-only 2b87448a366f07e3b433883605c012a7b3c4fed1..3dfeed653c167957775042148aec3a0528a533f7:
+  - src/undo/diagnostics.mbt
+  - src/undo/moon.pkg
+  - src/undo/pkg.generated.mbti
+  - src/undo/undo_stack.mbt
+  - src/undo/undo_test.mbt
+  - src/undo/undo_wbtest.mbt
+- git diff --name-only 2b3ecddcb6d914aa74fb910772789f1790c5e45d..3dfeed653c167957775042148aec3a0528a533f7:
+  - 7 files in src/utf16/ + 6 files in src/undo/ (0 out-of-scope files; root src/moon.pkg, src/headless.mbt, README.mbt.md untouched)
+- src/undo/moon.pkg: imports ONLY "fluxionlab/delta"
+- FFI check (grep 'extern "' src/utf16 src/undo): NO_FFI_FOUND
+- /Users/draco/Work/fluxionlab/delta git status --porcelain: clean (0 changes)
+
+2. Clean Clone CI Gate (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh):
+- [0/6] ensure-deps.sh: OK
+- [1/6] moon fmt --check ./src: OK
+- [2/6] update-mbti.sh (.mbti zero drift): OK
+- [3/6] moon check --deny-warn (native/js/wasm-gc + README doctest): OK (0 warnings)
+- [4/6] native backend: Total tests: 21, passed: 21, failed: 0
+- [5/6] js backend: Total tests: 21, passed: 21, failed: 0
+- [6/6] wasm-gc backend: Total tests: 21, passed: 21, failed: 0
+- Exit code: 0
+
+3. Independent Adversarial Verification (6 additional tests run in clean clone on native/js/wasm-gc):
+- Stack-level None coalesce with per-push Some coalesce override
+- Extreme finite timestamp subtraction overflow (-1.7976931348623157e308 to +1.7976931348623157e308 -> +Inf rejected) and -0.0 window/timestamp normalization
+- Coalesce callback disposing stack (returning Some / None) or clearing stack mid-push without resurrection or OOB panic
+- Nested grandparent -> parent -> stack cascading disposal & single-closure diagnostics count
+- on_release calling parent.dispose() during stack.dispose() (idempotent, zero double-release)
+- 500-cycle alternating push/undo/redo keeping capacity bounded and exact conservation law
+Result: 16/16 passed on native, 16/16 passed on js, 16/16 passed on wasm-gc.
+
+4. Requirements & Design Audit:
+- REQ-06, REQ-07, REQ-08, D-05..D-08, N-01, N-03: All satisfied with 0 implementation defects and 0 verification gaps.
+- Worker's 5 negative self-checks verified in docs/headless-utf16-and-undo/evidence/cycle-2/negative-self-check.txt (all 5 hit expected runtime assertion failure rc=2, restored rc=0).
+- Risk R-03 retired. Milestone M-02 marked 已完成.
