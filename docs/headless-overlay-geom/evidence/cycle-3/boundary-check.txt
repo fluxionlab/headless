@@ -1,0 +1,31 @@
+=== git merge-base origin/main HEAD ===
+merge-base: e975878976528fac3e679e687793307a51522979
+HEAD: 91e8c5332738aa10330a09ad2086479dae74c3d8
+
+=== git diff --name-only merge-base...HEAD ===
+docs/headless-overlay-geom/evidence/cycle-1/acceptance-c1.txt
+docs/headless-overlay-geom/evidence/cycle-1/m01-s1-verification.txt
+docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt
+docs/headless-overlay-geom/evidence/cycle-2/m02-s1-verification.txt
+docs/headless-overlay-geom/evidence/d0/baseline.txt
+docs/headless-overlay-geom/headless-overlay-geom-acceptance.md
+docs/headless-overlay-geom/headless-overlay-geom-review.md
+docs/headless-overlay-geom/headless-overlay-geom-task.md
+docs/headless-overlay-geom/headless-overlay-geom.md
+docs/headless-overlay-geom/retro.md
+src/overlay/layout.mbt
+src/overlay/moon.pkg
+src/overlay/overlay_test.mbt
+src/overlay/overlay_wbtest.mbt
+src/overlay/pkg.generated.mbti
+src/overlay/sanitize.mbt
+src/overlay/types.mbt
+
+=== out-of-bounds files (must be empty) ===
+(empty - 0 out-of-bounds)
+
+=== zero external dependency & zero extern FFI check ===
+(0 matches - clean)
+
+=== .deps/delta cleanliness ===
+(done)
