@@ -227,7 +227,7 @@ fn[T, K : Hash + Eq] parse_tree_with_accessor(
 pub struct TreeProjection[T, K] {
   priv rt : @delta.Runtime
   priv scope : @delta.OwnerScope
-  priv mut owner : @delta.OwnerScope?
+  priv mut liveness : @delta.ScopedAction?
   priv target : @delta.RxList[FlattenedTreeNode[T, K]]
   priv owns_target : Bool
   priv expanded_set : @delta.RxSet[K]
@@ -397,10 +397,11 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
     }
   }
 
+  let liveness = @delta.ScopedAction::empty(rt, owner=projection_scope)
   let self : TreeProjection[T, K] = {
     rt,
     scope: projection_scope,
-    owner: Some(owner),
+    liveness: Some(liveness),
     target: target_list,
     owns_target,
     expanded_set: exp_set,
@@ -427,7 +428,7 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
 
   projection_scope.on_cleanup(fn() { self.cleanup_resources() })
 
-  if !self.alive || !projection_scope.is_alive() || !owner.is_alive() {
+  if !self.is_parent_active() {
     self.dispose()
     return Err(ParentScopeDisposed)
   }
@@ -555,7 +556,7 @@ fn[T, K] TreeProjection::cleanup_resources(self : TreeProjection[T, K]) -> Unit 
   let sub_opt = self.expanded_sub
   // Sever all closure slots and subscription references first to break Perceus RC cycles.
   self.expanded_sub = None
-  self.owner = None
+  self.liveness = None
   self.data_eq = None
   self.on_error = None
   match sub_opt {
@@ -595,9 +596,10 @@ pub fn[T, K] TreeProjection::dispose(self : TreeProjection[T, K]) -> Unit {
 }
 
 ///|
-/// Returns `true` iff this projection and its backing scope are still alive.
+/// Returns `true` iff this projection and its backing scope are active
+/// (neither disposed nor currently disposing).
 pub fn[T, K] TreeProjection::is_alive(self : TreeProjection[T, K]) -> Bool {
-  self.alive && self.scope.is_alive()
+  self.is_parent_active()
 }
 
 ///|
@@ -790,7 +792,7 @@ pub fn[T, K] TreeProjection::stats(
 pub fn[T, K] TreeProjection::diagnostics(
   self : TreeProjection[T, K],
 ) -> RetainedDiagnostics {
-  let own_scope_alive = if self.alive && self.scope.is_alive() { 1 } else { 0 }
+  let own_scope_alive = if self.is_alive() { 1 } else { 0 }
   let active_entries = self.visible_entries.length()
   let active_scopes = if own_scope_alive == 1 { 1 + active_entries } else { 0 }
   let active_subscriptions = match self.expanded_sub {
@@ -809,11 +811,11 @@ pub fn[T, K] TreeProjection::diagnostics(
 
 ///|
 fn[T, K] TreeProjection::is_parent_active(self : TreeProjection[T, K]) -> Bool {
-  if !self.alive || self.cleaned_up || !self.scope.is_alive() {
+  if !self.alive || self.cleaned_up {
     return false
   }
-  match self.owner {
-    Some(o) => o.is_alive()
+  match self.liveness {
+    Some(s) => s.is_alive()
     None => false
   }
 }
@@ -1081,7 +1083,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(
     } else {
       self.collapse_ops += 1
     }
-    if !self.alive ||
+    if !self.is_parent_active() ||
       !self.expanded_set.is_alive() ||
       self.expanded_set.is_readonly() {
       return
@@ -1270,6 +1272,10 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
   let mut any_committed = false
   self.rt.batch(fn() {
     for i = 0; i < to_collapse.length(); i = i + 1 {
+      if !self.is_parent_active() {
+        apply_err = Some(ParentScopeDisposed)
+        return
+      }
       let (k, _) = to_collapse[i]
       if self.visible_entries.contains(k) {
         match self.collapse_visible_node(k) {
@@ -1284,6 +1290,10 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
       }
     }
     for i = 0; i < to_expand.length(); i = i + 1 {
+      if !self.is_parent_active() {
+        apply_err = Some(ParentScopeDisposed)
+        return
+      }
       let (k, _) = to_expand[i]
       match self.visible_entries.get(k) {
         Some(vis) =>
@@ -1361,6 +1371,9 @@ fn[T, K : Hash + Eq] TreeProjection::commit_parsed_subtree_insert(
   vis_keys : Array[K],
   exp_keys : Array[K],
 ) -> Result[Unit, ReconcileError[K]] {
+  if !self.is_parent_active() {
+    return self.record_error(ParentScopeDisposed)
+  }
   if top_keys.is_empty() {
     return Ok(())
   }

@@ -603,3 +603,153 @@ test "M-01.1 [G3 & G4]: multi-patch rollback restores exact state and DISPOSING 
   src_scope.dispose()
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "P1-1: KeyedReconciler rejects non-allocating and allocating mutations in cross-sibling DISPOSING window" {
+  let rt = @delta.Runtime::new()
+
+  // Test both direct parent teardown (depth = 0) and grandparent teardown (depth = 1).
+  for depth = 0; depth < 2; depth = depth + 1 {
+    let root = rt.create_scope()
+    let parent = if depth == 0 {
+      root
+    } else {
+      rt.try_create_child_scope(owner=root).unwrap()
+    }
+    let src_scope = rt.create_scope()
+    let src = src_scope.with_scope(fn() {
+      @delta.rx_list(rt, [row("a", "A0"), row("b", "B0"), row("c", "C0")])
+    })
+
+    let mut mounts : Int32 = 0
+    let mut updates : Int32 = 0
+    let mut moves : Int32 = 0
+    let mut unmounts : Int32 = 0
+    let errors : Array[@reconcile.ReconcileError[String]] = []
+
+    let rec = @reconcile.KeyedReconciler::try_new(
+      rt,
+      owner=parent,
+      source=src,
+      key_of=fn(r) { r.id },
+      mount=fn(_) { mounts += 1 },
+      on_update=fn(_, _, _) { updates += 1 },
+      on_move=fn(_, _, _) { moves += 1 },
+      on_unmount=fn(_, _) { unmounts += 1 },
+      on_error=fn(err) { errors.push(err) },
+    ).unwrap()
+    assert_eq(mounts, 3)
+
+    let sibling = rt.try_create_child_scope(owner=root).unwrap()
+    let mut ran_cleanup = false
+    let mut parent_alive_raw = false
+    let mut scope_alive_raw = false
+    let mut rec_alive_in_window = true
+    let mut diag_scopes_in_window : Int32 = -1
+    let results : Array[Result[Unit, @reconcile.ReconcileError[String]]] = []
+    let mut keys_after_window : Array[String] = []
+    let mut mounts_delta : Int32 = -1
+    let mut updates_delta : Int32 = -1
+    let mut moves_delta : Int32 = -1
+    let mut unmounts_delta : Int32 = -1
+    let mut applied_batches_after : Int32 = -1
+    let mut scope_alloc_delta : Int32 = -1
+    let mut errors_in_window : Int32 = -1
+
+    sibling.on_cleanup(fn() {
+      ran_cleanup = true
+      parent_alive_raw = parent.is_alive()
+      scope_alive_raw = rec.scope().is_alive()
+      rec_alive_in_window = rec.is_alive()
+      diag_scopes_in_window = rec.diagnostics().active_scopes
+
+      let scopes_before = rt.diagnostics().created_scopes
+      let m0 = mounts
+      let u0 = updates
+      let mv0 = moves
+      let um0 = unmounts
+      let e0 = errors.length()
+
+      // Non-allocating mutations (previously bypassed Phase 2 allocation guard):
+      results.push(
+        rec.apply_patches([
+          @delta.ListPatch::SetAt(
+            index=0,
+            old_value=row("a", "A0"),
+            new_value=row("a", "A_GHOST"),
+          ),
+        ]),
+      )
+      results.push(
+        rec.apply_patches([
+          @delta.ListPatch::Reorder(@delta.ReorderInfo::from_swap(0, 2, 1)),
+        ]),
+      )
+      results.push(
+        rec.apply_patches([
+          @delta.ListPatch::Splice(
+            start=1,
+            delete_count=1,
+            deleted=[row("b", "B0")],
+            inserted=[],
+          ),
+        ]),
+      )
+      results.push(rec.apply_patches([@delta.ListPatch::Clear(deleted=[])]))
+      results.push(rec.resync())
+      results.push(rec.apply_patches([]))
+      // Allocating mutation:
+      results.push(
+        rec.apply_patches([
+          @delta.ListPatch::Splice(start=3, delete_count=0, deleted=[], inserted=[
+            row("d", "D_GHOST"),
+          ]),
+        ]),
+      )
+      // Reactive external source update during DISPOSING:
+      src.set(0, row("a", "A_REACTIVE_GHOST"))
+
+      keys_after_window = rec.keys()
+      mounts_delta = mounts - m0
+      updates_delta = updates - u0
+      moves_delta = moves - mv0
+      unmounts_delta = unmounts - um0
+      applied_batches_after = rec.stats().applied_batches
+      scope_alloc_delta = rt.diagnostics().created_scopes - scopes_before
+      errors_in_window = errors.length() - e0
+    })
+
+    root.dispose()
+
+    assert_true(ran_cleanup)
+    if depth == 0 {
+      assert_false(parent_alive_raw)
+    } else {
+      assert_true(parent_alive_raw)
+    }
+    assert_true(scope_alive_raw)
+    assert_false(rec_alive_in_window)
+    assert_eq(diag_scopes_in_window, 0)
+    assert_eq(results.length(), 7)
+    for i = 0; i < results.length(); i = i + 1 {
+      assert_eq(results[i], Err(ParentScopeDisposed))
+    }
+    assert_eq(keys_after_window, ["a", "b", "c"])
+    assert_eq(mounts_delta, 0)
+    assert_eq(updates_delta, 0)
+    assert_eq(moves_delta, 0)
+    assert_eq(unmounts_delta, 0)
+    assert_eq(applied_batches_after, 0)
+    assert_eq(scope_alloc_delta, 0)
+    // 7 direct imperative calls rejected with ParentScopeDisposed; reactive src.set
+    // is already pre-disarmed by @delta mark_subtree_disposing_raw.
+    assert_eq(errors_in_window, 7)
+    for i = 0; i < errors.length(); i = i + 1 {
+      assert_eq(errors[i], ParentScopeDisposed)
+    }
+    assert_false(rec.is_alive())
+    assert_true(rec.diagnostics().is_clean())
+    src_scope.dispose()
+    assert_true(rt.diagnostics().is_clean())
+  }
+}

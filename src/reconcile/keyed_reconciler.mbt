@@ -35,7 +35,7 @@ priv enum UndoOp[T, K] {
 pub struct KeyedReconciler[T, K] {
   priv rt : @delta.Runtime
   priv scope : @delta.OwnerScope
-  priv mut owner : @delta.OwnerScope?
+  priv mut liveness : @delta.ScopedAction?
   priv mut source : @delta.RxList[T]?
   priv mut sub : @delta.PatchSubscription?
   priv mut key_of : ((T) -> K)?
@@ -110,10 +110,11 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::try_new(
     }
   }
   let init_epochs : Array[Int32] = Array::make(n, 0)
+  let liveness = @delta.ScopedAction::empty(rt, owner=reconciler_scope)
   let self : KeyedReconciler[T, K] = {
     rt,
     scope: reconciler_scope,
-    owner: Some(owner),
+    liveness: Some(liveness),
     source: Some(source),
     sub: None,
     key_of: Some(key_of),
@@ -143,7 +144,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::try_new(
   reconciler_scope.on_cleanup(fn() { self.cleanup_resources() })
   rt.batch(fn() {
     for i = 0; i < n; i = i + 1 {
-      if !self.alive || !reconciler_scope.is_alive() {
+      if !self.is_parent_active() {
         break
       }
       let k = self.keys[i]
@@ -183,7 +184,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::try_new(
       }
     }
   })
-  if !self.alive || !reconciler_scope.is_alive() || !owner.is_alive() {
+  if !self.is_parent_active() {
     self.dispose()
     return Err(ParentScopeDisposed)
   }
@@ -209,7 +210,7 @@ fn[T, K] KeyedReconciler::cleanup_resources(
   let sub_opt = self.sub
   // Sever all references and closure slots first to break any Perceus RC cycles.
   self.sub = None
-  self.owner = None
+  self.liveness = None
   self.source = None
   self.key_of = None
   self.item_eq = None
@@ -250,9 +251,10 @@ pub fn[T, K] KeyedReconciler::dispose(self : KeyedReconciler[T, K]) -> Unit {
 }
 
 ///|
-/// Returns `true` iff this reconciler and its backing scope are still alive.
+/// Returns `true` iff this reconciler and its backing scope are active
+/// (neither disposed nor currently disposing).
 pub fn[T, K] KeyedReconciler::is_alive(self : KeyedReconciler[T, K]) -> Bool {
-  self.alive && self.scope.is_alive()
+  self.is_parent_active()
 }
 
 ///|
@@ -352,7 +354,7 @@ pub fn[T, K] KeyedReconciler::stats(
 pub fn[T, K] KeyedReconciler::diagnostics(
   self : KeyedReconciler[T, K],
 ) -> RetainedDiagnostics {
-  let own_scope_alive = if self.alive && self.scope.is_alive() { 1 } else { 0 }
+  let own_scope_alive = if self.is_alive() { 1 } else { 0 }
   let active_entries = self.entries.length()
   let active_scopes = if own_scope_alive == 1 { 1 + active_entries } else { 0 }
   let active_subscriptions = match self.sub {
@@ -463,11 +465,11 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::resync(
 fn[T, K] KeyedReconciler::is_parent_active(
   self : KeyedReconciler[T, K],
 ) -> Bool {
-  if !self.alive || !self.scope.is_alive() {
+  if !self.alive || self.cleaned_up {
     return false
   }
-  match self.owner {
-    Some(o) => o.is_alive()
+  match self.liveness {
+    Some(s) => s.is_alive()
     None => false
   }
 }
@@ -794,7 +796,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
   self.rt.batch(fn() {
     // 1. Mount newly added keys.
     for i = 0; i < mounts_to_run.length(); i = i + 1 {
-      if !self.alive {
+      if !self.is_parent_active() {
         return
       }
       let (k, idx) = mounts_to_run[i]
@@ -841,7 +843,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
     // Pre-sync entry index state for moved keys so on_update observes
     // consistent final indices when both value and position changed.
     for i = 0; i < moves_to_run.length(); i = i + 1 {
-      if !self.alive {
+      if !self.is_parent_active() {
         return
       }
       let (k, _, new_idx) = moves_to_run[i]
@@ -856,7 +858,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
 
     // 2. Update surviving keys whose slot received a new value in this batch.
     for i = 0; i < updates_to_run.length(); i = i + 1 {
-      if !self.alive {
+      if !self.is_parent_active() {
         return
       }
       let (k, idx) = updates_to_run[i]
@@ -882,7 +884,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
 
     // 3. Fire move notifications for surviving keys whose index changed.
     for i = 0; i < moves_to_run.length(); i = i + 1 {
-      if !self.alive {
+      if !self.is_parent_active() {
         return
       }
       let (k, old_idx, new_idx) = moves_to_run[i]
@@ -895,7 +897,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
 
     // 4. Batch-end deferred disposal for keys confirmed removed.
     for i = 0; i < removed_keys.length(); i = i + 1 {
-      if !self.alive {
+      if !self.is_parent_active() {
         return
       }
       let k = removed_keys[i]

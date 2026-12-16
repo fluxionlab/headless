@@ -33,6 +33,7 @@ pub struct UndoStack[Entry] {
   priv mut coalesce : ((Entry, Entry) -> Entry?)?
   priv mut on_release : ((Entry) -> Unit)?
   priv mut scope : @delta.OwnerScope?
+  priv mut liveness : @delta.ScopedAction?
 }
 
 ///|
@@ -87,6 +88,7 @@ pub fn[Entry] UndoStack::try_new(
     None => return None
   }
   let limit = if max_entries < 0 { 0 } else { max_entries }
+  let liveness = @delta.ScopedAction::empty(rt, owner=child_scope)
   let stack : UndoStack[Entry] = {
     max_entries: limit,
     coalesce_window: parse_coalesce_window(coalesce_window_ms),
@@ -101,9 +103,21 @@ pub fn[Entry] UndoStack::try_new(
     coalesce,
     on_release,
     scope: Some(child_scope),
+    liveness: Some(liveness),
   }
   child_scope.on_cleanup(() => stack.dispose_internal())
   Some(stack)
+}
+
+///|
+fn[Entry] UndoStack::is_active(self : UndoStack[Entry]) -> Bool {
+  if self.disposed {
+    return false
+  }
+  match self.liveness {
+    Some(s) => s.is_alive()
+    None => false
+  }
 }
 
 ///|
@@ -299,6 +313,7 @@ fn[Entry] UndoStack::dispose_internal(self : UndoStack[Entry]) -> Unit {
   self.coalesce = None
   self.on_release = None
   self.scope = None
+  self.liveness = None
   match release_cb {
     Some(cb) =>
       for entry in released {
@@ -343,7 +358,7 @@ pub fn[Entry] UndoStack::push(
   coalesce_key? : String,
   coalesce? : (Entry, Entry) -> Entry?,
 ) -> Bool {
-  if self.disposed || self.replaying {
+  if !self.is_active() || self.replaying {
     return false
   }
   let released = self.drain_redo_entries()
@@ -367,7 +382,7 @@ pub fn[Entry] UndoStack::push(
             Some(merge) =>
               match merge(top.entry, entry) {
                 Some(merged) => {
-                  if self.disposed {
+                  if !self.is_active() {
                     self.notify_released(released)
                     return false
                   }
@@ -390,7 +405,7 @@ pub fn[Entry] UndoStack::push(
       None => ()
     }
   }
-  if self.disposed {
+  if !self.is_active() {
     self.notify_released(released)
     return false
   }
@@ -422,7 +437,7 @@ pub fn[Entry] UndoStack::undo(
   self : UndoStack[Entry],
   apply : (Entry) -> Unit raise?,
 ) -> Bool raise? {
-  if self.disposed || self.replaying || !self.can_undo() {
+  if !self.is_active() || self.replaying || !self.can_undo() {
     return false
   }
   self.can_coalesce = false
@@ -453,7 +468,7 @@ pub fn[Entry] UndoStack::redo(
   self : UndoStack[Entry],
   apply : (Entry) -> Unit raise?,
 ) -> Bool raise? {
-  if self.disposed || self.replaying || !self.can_redo() {
+  if !self.is_active() || self.replaying || !self.can_redo() {
     return false
   }
   self.can_coalesce = false
@@ -469,7 +484,7 @@ pub fn[Entry] UndoStack::redo(
         Some(evicted_entry) => self.notify_single_released(evicted_entry)
         None => ()
       }
-      if self.disposed {
+      if !self.is_active() {
         return false
       }
       apply(entry)
@@ -483,7 +498,7 @@ pub fn[Entry] UndoStack::redo(
 /// Prevents the next `push` from coalescing with the current top undo entry.
 /// Safe no-op if already disposed.
 pub fn[Entry] UndoStack::break_coalescing(self : UndoStack[Entry]) -> Unit {
-  if !self.disposed {
+  if self.is_active() {
     self.can_coalesce = false
   }
 }
@@ -493,7 +508,7 @@ pub fn[Entry] UndoStack::break_coalescing(self : UndoStack[Entry]) -> Unit {
 /// invoking `on_release` on each removed entry. Safe no-op if disposed or
 /// currently replaying.
 pub fn[Entry] UndoStack::clear(self : UndoStack[Entry]) -> Unit {
-  if self.disposed || self.replaying {
+  if !self.is_active() || self.replaying {
     return
   }
   let released = self.drain_all_entries()
@@ -572,9 +587,10 @@ pub fn[Entry] UndoStack::max_entries(self : UndoStack[Entry]) -> Int32 {
 }
 
 ///|
-/// Returns `true` if the stack has not been disposed.
+/// Returns `true` if the stack and its bound scope are active (neither
+/// disposed nor currently disposing).
 pub fn[Entry] UndoStack::is_alive(self : UndoStack[Entry]) -> Bool {
-  !self.disposed
+  self.is_active()
 }
 
 ///|
@@ -598,13 +614,10 @@ pub fn[Entry] UndoStack::diagnostics(
       Some(_) => 1
       None => 0
     })
-  let active_scope = match self.scope {
-    Some(scope) => scope.is_alive()
-    None => false
-  }
+  let active = self.is_active()
   {
-    alive: !self.disposed,
-    active_scope,
+    alive: active,
+    active_scope: active,
     retained_undo_entries,
     retained_redo_entries,
     retained_closures: retained_undo_entries +

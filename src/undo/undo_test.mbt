@@ -991,3 +991,119 @@ test "deterministic seeded stress test preserves conservation law and dual clean
   root.dispose()
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with zero side effects" {
+  let rt = @delta.Runtime::new()
+
+  // Test both direct parent teardown (depth = 0) and grandparent teardown (depth = 1).
+  for depth = 0; depth < 2; depth = depth + 1 {
+    let root = rt.create_scope()
+    let parent = if depth == 0 {
+      root
+    } else {
+      rt.try_create_child_scope(owner=root).unwrap()
+    }
+    let released : Array[Int32] = []
+    let applied : Array[Int32] = []
+    let coalesce_calls = Ref(0)
+    let stack = match
+      @undo.UndoStack::try_new(
+        rt,
+        owner=parent,
+        max_entries=10,
+        coalesce=(a : Int32, b : Int32) => {
+          coalesce_calls.val += 1
+          Some(a + b)
+        },
+        on_release=(x : Int32) => released.push(x),
+      ) {
+      Some(s) => s
+      None => fail("expected UndoStack")
+    }
+    assert_true(stack.push(10))
+    stack.break_coalescing()
+    assert_true(stack.push(20))
+    stack.break_coalescing()
+    assert_true(stack.push(30))
+    assert_true(stack.undo(_ => ()))
+    // undo=[10, 20], redo=[30]
+    assert_eq(stack.undo_len(), 2)
+    assert_eq(stack.redo_len(), 1)
+
+    // Register a later sibling whose on_cleanup executes while root/parent/stack are DISPOSING
+    // and before stack's own dispose_internal cleanup has run.
+    let sibling = rt.try_create_child_scope(owner=root).unwrap()
+    let mut ran_cleanup = false
+    let mut parent_alive_raw = false
+    let mut stack_alive_during_disposing = true
+    let mut diag_alive_during_disposing = true
+    let mut diag_scope_during_disposing = true
+    let mut push_ok = true
+    let mut undo_ok = true
+    let mut redo_ok = true
+    let mut nested_try_new_none = false
+    let mut undo_len_after_calls : Int32 = -1
+    let mut redo_len_after_calls : Int32 = -1
+    let mut releases_during_sibling : Int32 = -1
+    let mut scope_alloc_delta : Int32 = -1
+    let mut coalesce_delta : Int32 = -1
+
+    sibling.on_cleanup(() => {
+      ran_cleanup = true
+      parent_alive_raw = parent.is_alive()
+      stack_alive_during_disposing = stack.is_alive()
+      let d = stack.diagnostics()
+      diag_alive_during_disposing = d.alive
+      diag_scope_during_disposing = d.active_scope
+      let scopes_before = rt.diagnostics().created_scopes
+      let releases_before = released.length()
+      let coalesce_before = coalesce_calls.val
+
+      push_ok = stack.push(99)
+      undo_ok = stack.undo(e => applied.push(e))
+      redo_ok = stack.redo(e => applied.push(e))
+      stack.break_coalescing()
+      stack.clear()
+      let nested : @undo.UndoStack[Int32]? = @undo.UndoStack::try_new(
+        rt,
+        owner=parent,
+      )
+      nested_try_new_none = nested is None
+
+      undo_len_after_calls = stack.undo_len()
+      redo_len_after_calls = stack.redo_len()
+      releases_during_sibling = released.length() - releases_before
+      scope_alloc_delta = rt.diagnostics().created_scopes - scopes_before
+      coalesce_delta = coalesce_calls.val - coalesce_before
+    })
+
+    root.dispose()
+
+    assert_true(ran_cleanup)
+    if depth == 0 {
+      assert_false(parent_alive_raw)
+    } else {
+      assert_true(parent_alive_raw)
+    }
+    assert_false(stack_alive_during_disposing)
+    assert_false(diag_alive_during_disposing)
+    assert_false(diag_scope_during_disposing)
+    assert_false(push_ok)
+    assert_false(undo_ok)
+    assert_false(redo_ok)
+    assert_true(nested_try_new_none)
+    assert_eq(undo_len_after_calls, 2)
+    assert_eq(redo_len_after_calls, 1)
+    assert_eq(releases_during_sibling, 0)
+    assert_eq(scope_alloc_delta, 0)
+    assert_eq(coalesce_delta, 0)
+    assert_eq(applied, [])
+    // Original entries are released cleanly during stack's own teardown, not during sibling cleanup.
+    assert_eq(released, [10, 20, 30])
+    assert_false(stack.is_alive())
+    assert_true(stack.is_disposed())
+    assert_true(stack.diagnostics().is_clean())
+    assert_true(rt.diagnostics().is_clean())
+  }
+}
