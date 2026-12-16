@@ -3,13 +3,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/3
-current-milestone: M-01
-milestones: 0/3
-risks: 0/2
-progress: remaining-milestones(down): 3
+cycle: 1/3
+current-milestone: M-02
+milestones: 1/3
+risks: 2/2
+progress: remaining-milestones(down): 3, 2
 reentries: 0
-next-step: M-01-S1：创建 src/fenwick/（moon.pkg、sanitize.mbt、fenwick.mbt、fenwick_wbtest.mbt、fenwick_test.mbt、pkg.generated.mbti），实现 FenwickHeights 与 validate_reorder_info 并退休 R-01/R-02，通过 bash scripts/ci.sh 与目录边界检查后提交检查点并推送 origin headless-fenwick-and-span
+next-step: M-02-S1：在 src/fenwick/ 新增 span_max_tree.mbt 与 scroll_anchor.mbt，补齐 fenwick_wbtest.mbt 与 fenwick_test.mbt 的 SpanMaxTree 与 compute_anchor_scroll_adjustment 全量三后端测试矩阵，更新 pkg.generated.mbti 并通过 bash scripts/ci.sh 与目录边界检查后提交检查点并推送 origin headless-fenwick-and-span
 ```
 
 ## 1. 背景与基线
@@ -125,8 +125,8 @@ next-step: M-01-S1：创建 src/fenwick/（moon.pkg、sanitize.mbt、fenwick.mbt
 
 | 编号 | 不确定的量 | 依赖它的决定 | 消除方式与分支 | 状态 |
 |---|---|---|---|---|
-| `R-01` | `100,000` 行、`1e7 px` 大坐标下，BIT `add_delta` 经多轮随机单点更新后，在 `native`/`js`/`wasm-gc` 三后端上的浮点累加误差是否超出可接受精度（`< 1e-6 px`）或导致 `index_at_offset` 边界偏移 | `D-01`、`D-02` | **消除里程碑：`M-01`**。在 `M-01` 单测中构造 `100,000` 行 × `100.0 px`（总高 `1e7 px`）及含非二进小数变高的 1,000+ 轮随机单点更新，在三后端逐项与朴素前缀和比对；若非二进小数高频反复增减出现显著漂移（`> 1e-6 px`），则引入定期阈值重建或整数/高精度补偿（按实测触发，不提前过度设计）。 | 开放 |
-| `R-02` | `@delta.ReorderInfo` 各类构造路径（`from_swap`、`from_reposition`、`from_permutation`、`from_moves` 含 `moved_count == 0` 与越界情形）在 `validate_reorder_info` 与 `apply_reorder` 中是否存在未预见的运行时 `abort` 或静默漏拦 | `D-03` | **消除里程碑：`M-01`**。在 `M-01` 构造覆盖全部 4 类 `ReorderInfo` 正常与非法变体的黑盒测试并在三后端运行；若某分支行为与 `.deps/delta` 源码不符，立即在 `validate_reorder_info` 补全校验分支。 | 开放 |
+| `R-01` | `100,000` 行、`1e7 px` 大坐标下，BIT `add_delta` 经多轮随机单点更新后，在 `native`/`js`/`wasm-gc` 三后端上的浮点累加误差是否超出可接受精度（`< 1e-6 px`）或导致 `index_at_offset` 边界偏移 | `D-01`、`D-02` | **消除里程碑：`M-01`**。在 `M-01` 单测中构造 `100,000` 行 × `100.0 px`（总高 `1e7 px`）及含非二进小数变高的 1,000+ 轮随机单点更新，在三后端逐项与朴素前缀和比对；若非二进小数高频反复增减出现显著漂移（`> 1e-6 px`），则引入定期阈值重建或整数/高精度补偿（按实测触发，不提前过度设计）。实测 2,000 轮随机 + 2,000 轮热行 0 更新后三后端误差 `< 1e-6 px`，无需额外补偿（见 `evidence/cycle-1/verifier-clean-clone.txt`）。 | 已退休 |
+| `R-02` | `@delta.ReorderInfo` 各类构造路径（`from_swap`、`from_reposition`、`from_permutation`、`from_moves` 含 `moved_count == 0` 与越界情形）在 `validate_reorder_info` 与 `apply_reorder` 中是否存在未预见的运行时 `abort` 或静默漏拦 | `D-03` | **消除里程碑：`M-01`**。在 `M-01` 构造覆盖全部 4 类 `ReorderInfo` 正常与非法变体的黑盒测试并在三后端运行；若某分支行为与 `.deps/delta` 源码不符，立即在 `validate_reorder_info` 补全校验分支。实测全部 4 类表示的正负与对抗变体在三后端 100% 通过且负向资格化拒绝漏拦（见 `evidence/cycle-1/verifier-clean-clone.txt`）。 | 已退休 |
 
 注：按返工检验，两条风险的验证对象（`src/fenwick/` 代码）在立项期尚未创建，且消除它们均在 `M-01` 内局部闭环，不引发跨里程碑返工或改变整体方案，故排入首个里程碑 `M-01` 退休。
 
@@ -174,8 +174,8 @@ next-step: M-01-S1：创建 src/fenwick/（moon.pkg、sanitize.mbt、fenwick.mbt
 
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 |
 |---|---|---|---|---|---|---|
-| `M-01` | `待审` | 无 | `REQ-01`, `REQ-02`, `REQ-05(a,b,e)`, `REQ-06(本地边界与CI)` | `R-01`, `R-02` | `remaining-milestones(down)` | 1 |
-| `M-02` | `开放` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
+| `M-01` | `已完成` | 无 | `REQ-01`, `REQ-02`, `REQ-05(a,b,e)`, `REQ-06(本地边界与CI)` | `R-01`, `R-02` | `remaining-milestones(down)` | 1 |
+| `M-02` | `待审` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
 | `M-03` | `开放` | `M-02` | `REQ-06(合入main与干净克隆验收)` | 无 | `remaining-milestones(down)` | 1 |
 
 ### M-01（竖切：`FenwickHeights` + `validate_reorder_info` + 100k / `1e7 px` 验证）
