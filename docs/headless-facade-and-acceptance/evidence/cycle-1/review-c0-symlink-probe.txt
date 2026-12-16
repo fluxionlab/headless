@@ -1,0 +1,72 @@
+=== [1] Baseline without symlink: moon test -v --target native ./src README.mbt.md ===
+skipping path `README.mbt.md` because it is not a package in the current work context.
+./_build/native/debug/test/fluxionlab/headless/headless.blackbox_test.exe headless_test.mbt:0-1
+[fluxionlab/headless] test headless_test.mbt:2 ("workspace smoke check with @delta runtime") ok
+Total tests: 1, passed: 1, failed: 0.
+
+=== [2] Upstream .deps/delta precedent ===
+lrwxr-xr-x@ 1 draco  staff  16 Dec 10 15:20 .deps/delta/src/README.mbt.md -> ../README.mbt.md
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+6fe1334 feat(delta): implement unified root facade, ListChain, and README doctests (M-01-S1)
+
+=== [3] Isolated temp clone WITH src/README.mbt.md -> ../README.mbt.md ===
+Cloning into '/tmp/headless-review-c0-probe'...
+done.
+--- git ls-files -s & readlink ---
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+../README.mbt.md
+--- bash scripts/ci.sh (positive control) ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 83, passed: 83, failed: 0.
+==> All CI gates passed.
+--- moon test -v across native/js/wasm-gc ---
+[fluxionlab/headless] test headless_test.mbt:2 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 2, passed: 2, failed: 0.
+[fluxionlab/headless] test headless_test.mbt:2 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 2, passed: 2, failed: 0.
+[fluxionlab/headless] test headless_test.mbt:2 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 2, passed: 2, failed: 0.
+--- clean clone preservation check ---
+Cloning into '/tmp/headless-review-c0-clone'...
+done.
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+../README.mbt.md
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 83, passed: 83, failed: 0.
+==> All CI gates passed.
+--- negative control 1: broken assertion in README.mbt.md ---
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") failed: src/README.mbt.md:49:3-49:42@fluxionlab/headless FAILED: `"0.1.0" != "WRONG"`
+diff:
+-"0.1.0" +"WRONG"
+Total tests: 2, passed: 1, failed: 1.
+NEGATIVE_CONTROL_1_REJECTED_AS_EXPECTED
+--- negative control 2: warning in README.mbt.md under --deny-warn ---
+Error: [0002]
+    ╭─[ /private/tmp/headless-review-c0-probe/src/README.mbt.md:50:7 ]
+    │
+ 50 │   let unused_probe = 2
+    │       ──────┬─────  
+    │             ╰─────── Error Warning (unused_value): Unused variable 'unused_probe'
+────╯
+Failed with 0 warnings, 1 errors.
+Error: failed when checking project
+NEGATIVE_CONTROL_2_REJECTED_AS_EXPECTED

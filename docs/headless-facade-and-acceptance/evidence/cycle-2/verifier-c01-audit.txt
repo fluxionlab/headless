@@ -1,0 +1,15 @@
+Subpackage unique functions: 28 (conflicts: {'validate_reorder_info': ['fenwick', 'reconcile']})
+Subpackage unique types:     21 (conflicts: {})
+Root exported functions:     29 (expected 29)
+Root exported using types:   21 (expected 21)
+Missing functions: []
+Extra functions:   ['version']
+Missing types:     []
+Extra types:       []
+Wrong package types: []
+Changed files (5): ['README.mbt.md', 'src/README.mbt.md', 'src/headless.mbt', 'src/moon.pkg', 'src/pkg.generated.mbti']
+Out-of-bounds files: []
+git ls-files -s src/README.mbt.md: 120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+readlink src/README.mbt.md:        ../README.mbt.md
+Forbidden pattern hits (0):
+AUDIT_RESULT=PASS

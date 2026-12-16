@@ -1,0 +1,28 @@
+--- HEAD commit ---
+cd121624fa6adef5afe0f135b5ebd4e4e8ec39ca
+cd12162 feat(headless): implement unified root facade and 3-target README doctest (M-01-S1)
+ README.mbt.md          | 189 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ src/README.mbt.md      |   1 +
+ src/headless.mbt       |  85 ++++++++++++++++++++++
+ src/moon.pkg           |   8 +++
+ src/pkg.generated.mbti | 105 +++++++++++++++++++++++++++
+ 5 files changed, 386 insertions(+), 2 deletions(-)
+--- Symlink check ---
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+../README.mbt.md
+--- Diff whitelist check against baseline 74e3cb8183a68f2124080c15575b6153c5c9511d ---
+Changed files: [
+  'README.mbt.md',
+  'src/README.mbt.md',
+  'src/headless.mbt',
+  'src/moon.pkg',
+  'src/pkg.generated.mbti'
+]
+Out-of-bounds files: []
+--- 49/49 symbol coverage check ---
+Types: 21/21, missing=0
+Values: 28/28 (+version=true), missing=0
+--- Purity word-boundary check (extern|layout|locus) ---
+PASS: zero forbidden word-boundary tokens (extern/layout/locus).
+--- .deps/delta cleanliness ---
+PASS: .deps/delta clean.

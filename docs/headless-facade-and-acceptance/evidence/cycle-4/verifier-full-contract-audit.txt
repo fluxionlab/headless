@@ -1,0 +1,27 @@
+=== 1. DIFF WHITELIST CHECK ===
+Changed files (7): README.mbt.md, docs/agent-project-profile.md, src/README.mbt.md, src/headless.mbt, src/headless_test.mbt, src/moon.pkg, src/pkg.generated.mbti
+=== 2. SYMLINK CHECK ===
+git ls-files -s: 120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+readlink: ../README.mbt.md
+=== 3. SYMBOL COVERAGE AUDIT ===
+Subpkg unique types: 21, unique fns: 28, total unique: 49
+Root exported types: 21, exported fns: 29 (expected 21 types + 28 fns + version = 50)
+=== 4. PURITY / FFI / BLACKBOX CHECK ===
+README mbt check blocks found: 1
+src/moon.pkg:
+import {
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
+  "fluxionlab/headless/utf16",
+  "fluxionlab/headless/undo",
+  "fluxionlab/headless/overlay",
+}
+
+import {
+  "fluxionlab/delta",
+} for "test"
+=== 5. PROJECT PROFILE AUDIT ===
+Profile relative links (10): l2-architecture-and-seam-contract.md, ../README.mbt.md, ../src/headless.mbt, l2-architecture-and-seam-contract.md, ../src/pkg.generated.mbti, ../src/headless_test.mbt, ../scripts/ensure-deps.sh, ../scripts/update-mbti.sh, ../scripts/ci.sh, ../.github/workflows/ci.yml
+=== 6. SCALE & ZERO-LEAK ASSERTION AUDIT ===
+has100k=true, has200=true, hasAllFourClean=true
+=== ALL CONTRACT AUDITS PASSED (0 errors) ===

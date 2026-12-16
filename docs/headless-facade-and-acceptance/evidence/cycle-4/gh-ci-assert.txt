@@ -1,0 +1,1 @@
+REMOTE_CI_OK: run=49739071597 headSha=fb7e830453500716644714b4d0065055fa67125a jobs={'check (macos-latest)': 'success', 'check (ubuntu-latest)': 'success'}

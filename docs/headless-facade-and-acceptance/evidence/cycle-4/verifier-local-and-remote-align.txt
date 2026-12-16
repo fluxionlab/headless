@@ -1,0 +1,33 @@
+=== TIMESTAMP ===
+2026-12-16T06:58:00Z
+=== GIT STATUS ===
+?? docs/headless-facade-and-acceptance/
+=== GIT FETCH ORIGIN MAIN ===
+HEAD_SHA=fb7e830453500716644714b4d0065055fa67125a
+ORIGIN_SHA=fb7e830453500716644714b4d0065055fa67125a
+OK: HEAD == origin/main
+=== COMMIT LOG (baseline..HEAD) ===
+commit fb7e830453500716644714b4d0065055fa67125a
+Author: Zhenyu Hou <skyking_H@hotmail.com>
+Date:   Wed Dec 16 14:50:24 2026 +0800
+
+    test(headless): add 100k integration and 200-round soak suite and sync project profile (M-02-S1)
+
+ docs/agent-project-profile.md |   38 +-
+ src/headless_test.mbt         | 1092 +++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 1120 insertions(+), 10 deletions(-)
+
+commit cd121624fa6adef5afe0f135b5ebd4e4e8ec39ca
+Author: Zhenyu Hou <skyking_H@hotmail.com>
+Date:   Wed Dec 16 14:39:54 2026 +0800
+
+    feat(headless): implement unified root facade and 3-target README doctest (M-01-S1)
+
+ README.mbt.md          | 189 ++++++++++++++++++++++++++++++++++++++++++++++++-
+ src/README.mbt.md      |   1 +
+ src/headless.mbt       |  85 ++++++++++++++++++++++
+ src/moon.pkg           |   8 +++
+ src/pkg.generated.mbti | 105 +++++++++++++++++++++++++++
+ 5 files changed, 386 insertions(+), 2 deletions(-)
+=== DEPS/DELTA CHECK ===
+fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03

@@ -1,0 +1,21 @@
+=== 1. update-mbti.sh idempotency & symlink preservation ===
+Finished. moon: no work to do
+Finished. moon: ran 4 tasks, now up to date
+git status after update-mbti.sh:
+SYMLINK_STILL_INTACT=true
+../README.mbt.md
+=== 2. Adversarial probe: @headless.ReconcileError / pub(all) enum & validate_reorder_info ===
+Failed command: /Users/draco/.moon/bin/moonc build-package -error-format json /private/tmp/headless-clean-verify-c2/src/README.mbt.md /private/tmp/headless-clean-verify-c2/src/headless_test.mbt /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/__generated_driver_for_blackbox_test.mbt -doctest-only /private/tmp/headless-clean-verify-c2/src/headless.mbt -o /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/headless.blackbox_test.core -pkg fluxionlab/headless_blackbox_test -pkg-type executable -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/delta/delta.mi:delta -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/fenwick/fenwick.mi:fenwick -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/headless.mi:headless -i /Users/draco/.moon/lib/core/_build/native/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/overlay/overlay.mi:overlay -i /Users/draco/.moon/lib/core/_build/native/release/bundle/prelude/prelude.mi:prelude -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/reconcile/reconcile.mi:reconcile -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/undo/undo.mi:undo -i /private/tmp/headless-clean-verify-c2/_build/native/debug/test/fluxionlab/headless/utf16/utf16.mi:utf16 -pkg-sources fluxionlab/headless_blackbox_test:/private/tmp/headless-clean-verify-c2/src -target native -g -O0 -blackbox-test -include-doctests -no-mi -test-mode -workspace-path /private/tmp/headless-clean-verify-c2 -all-pkgs /private/tmp/headless-clean-verify-c2/_build/native/debug/test/all_pkgs.json
+Error: [4015]
+    ╭─[ /private/tmp/headless-clean-verify-c2/src/headless_test.mbt:20:14 ]
+    │
+ 20 │   let info = @delta.ReorderInfo::from_mapping([0, 1])
+    │              ────────────────┬───────────────  
+    │                              ╰───────────────── Type @fluxionlab/delta/patch.ReorderInfo has no method from_mapping.
+────╯
+=== 3. Negative control: breaking README.mbt.md assertion must fail moon test ===
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") failed: src/README.mbt.md:70:3-70:36@fluxionlab/headless FAILED: `92 != 999`
+diff:
+-92 +999
+Total tests: 2, passed: 1, failed: 1.
+NEGATIVE_CONTROL=PASS_REJECTED_AS_EXPECTED

@@ -1,0 +1,29 @@
+[1] Changed files vs baseline (7): ['README.mbt.md', 'docs/agent-project-profile.md', 'src/README.mbt.md', 'src/headless.mbt', 'src/headless_test.mbt', 'src/moon.pkg', 'src/pkg.generated.mbti']
+    Unexpected files: []
+[2] HEAD commit files (2): ['docs/agent-project-profile.md', 'src/headless_test.mbt']
+[3] Symlink: 120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md -> ../README.mbt.md
+[4] Subpkg unique symbols: 21 types + 28 vals = 49
+    Root exported: 21 types + 29 vals (incl. version=True)
+    Missing types: [], Missing vals: []
+[5] Direct subpkg refs in src/headless_test.mbt: []
+    src/moon.pkg test imports:
+import {
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
+  "fluxionlab/headless/utf16",
+  "fluxionlab/headless/undo",
+  "fluxionlab/headless/overlay",
+}
+
+import {
+  "fluxionlab/delta",
+} for "test"
+
+    Purity src/moon.pkg: extern=[], forbidden_dep=[]
+    Purity src/headless.mbt: extern=[], forbidden_dep=[]
+    Purity src/headless_test.mbt: extern=[], forbidden_dep=[]
+    Purity README.mbt.md: extern=[], forbidden_dep=[]
+[6] Profile links (10): broken=[]
+    Profile workflow-protocol term hits: []
+[7] .deps/delta HEAD=fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03, dirty=''
+ALL STATIC AUDITS PASSED.

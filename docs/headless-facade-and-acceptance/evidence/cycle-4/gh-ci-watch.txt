@@ -1,0 +1,229 @@
+HEAD_SHA=fb7e830453500716644714b4d0065055fa67125a
+RUN_ID=49739071597
+=== gh run watch 49739071597 --exit-status ===
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  * Install MoonBit toolchain
+  * Setup Node.js
+  * Run CI gates
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+* check (ubuntu-latest) (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  * Install MoonBit toolchain
+  * Setup Node.js
+  * Run CI gates
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  * Install MoonBit toolchain
+  * Setup Node.js
+  * Run CI gates
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+* check (ubuntu-latest) (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  * Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+* check (ubuntu-latest) (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+* check (ubuntu-latest) (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+* check (ubuntu-latest) (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  * Run CI gates
+  * Post Setup Node.js
+  * Post Checkout fluxionlab/delta into .deps/delta
+  * Post Run actions/checkout@v4
+✓ check (ubuntu-latest) in 36s (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  ✓ Run CI gates
+  ✓ Post Setup Node.js
+  ✓ Post Checkout fluxionlab/delta into .deps/delta
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-latest): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+* check (macos-latest) (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  ✓ Run CI gates
+  ✓ Post Setup Node.js
+  ✓ Post Checkout fluxionlab/delta into .deps/delta
+  ✓ Post Run actions/checkout@v4
+  * Complete job
+✓ check (ubuntu-latest) in 36s (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  ✓ Run CI gates
+  ✓ Post Setup Node.js
+  ✓ Post Checkout fluxionlab/delta into .deps/delta
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-latest): .github#2
+
+✓ main CI · 49739071597
+Triggered via push less than a minute ago
+
+JOBS
+✓ check (macos-latest) in 45s (ID 153223138168)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  ✓ Run CI gates
+  ✓ Post Setup Node.js
+  ✓ Post Checkout fluxionlab/delta into .deps/delta
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ check (ubuntu-latest) in 36s (ID 153223138668)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Checkout fluxionlab/delta into .deps/delta
+  ✓ Install MoonBit toolchain
+  ✓ Setup Node.js
+  ✓ Run CI gates
+  ✓ Post Setup Node.js
+  ✓ Post Checkout fluxionlab/delta into .deps/delta
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-latest): .github#2
+
+real 43.90
+user 0.22
+sys 0.26

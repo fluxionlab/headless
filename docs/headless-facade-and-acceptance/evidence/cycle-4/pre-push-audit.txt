@@ -1,0 +1,36 @@
+=== git status --short ===
+?? docs/headless-facade-and-acceptance/
+
+=== git diff (tracked working tree) ===
+
+=== git diff --cached ===
+
+=== git log --oneline origin/main..HEAD ===
+fb7e830 test(headless): add 100k integration and 200-round soak suite and sync project profile (M-02-S1)
+cd12162 feat(headless): implement unified root facade and 3-target README doctest (M-01-S1)
+
+=== HEAD vs origin/main (before push) ===
+HEAD:        fb7e830453500716644714b4d0065055fa67125a
+origin/main: 74e3cb8183a68f2124080c15575b6153c5c9511d
+
+=== git diff --name-only 74e3cb8183a68f2124080c15575b6153c5c9511d..HEAD ===
+README.mbt.md
+docs/agent-project-profile.md
+src/README.mbt.md
+src/headless.mbt
+src/headless_test.mbt
+src/moon.pkg
+src/pkg.generated.mbti
+
+=== src/README.mbt.md symlink check ===
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+../README.mbt.md
+
+=== .deps/delta cleanliness ===
+fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03
+WHITELIST_OK: 7/7 files exact match
+SYMLINK_OK: 120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md -> ../README.mbt.md
+PURITY_OK: zero extern/#external/layout/locus in src/ root files
+BLACKBOX_OK: zero direct subpackage refs in src/headless_test.mbt
+ORIGIN_MAIN_FETCHED: 74e3cb8183a68f2124080c15575b6153c5c9511d
+FAST_FORWARD_SAFE: origin/main matches baseline

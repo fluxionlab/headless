@@ -1,0 +1,33 @@
+=== target: native ===
+./_build/native/debug/test/fluxionlab/headless/headless.blackbox_test.exe headless_test.mbt:0-4/README.mbt.md:0-1
+[fluxionlab/headless] test headless_test.mbt:60 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test headless_test.mbt:73 ("facade completeness: all 5 subpackages accessible via @headless") ok
+[fluxionlab/headless] test headless_test.mbt:289 ("integration: 100k virtual list, tree projection, utf16 undo, and 12-placement overlay") ok
+[fluxionlab/headless] test headless_test.mbt:872 ("soak: 200 deterministic mount-operate-dispose rounds with 4-layer zero-leak assertions") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 5, passed: 5, failed: 0.
+real 0.05
+user 0.04
+sys 0.06
+=== target: js ===
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/headless/headless.blackbox_test.js headless_test.mbt:0-4/README.mbt.md:0-1
+[fluxionlab/headless] test headless_test.mbt:60 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test headless_test.mbt:73 ("facade completeness: all 5 subpackages accessible via @headless") ok
+[fluxionlab/headless] test headless_test.mbt:289 ("integration: 100k virtual list, tree projection, utf16 undo, and 12-placement overlay") ok
+[fluxionlab/headless] test headless_test.mbt:872 ("soak: 200 deterministic mount-operate-dispose rounds with 4-layer zero-leak assertions") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 5, passed: 5, failed: 0.
+real 0.09
+user 0.13
+sys 0.06
+=== target: wasm-gc ===
+moonrun '--test-args=headless_test.mbt:0-4/README.mbt.md:0-1' ./_build/wasm-gc/debug/test/fluxionlab/headless/headless.blackbox_test.wasm --
+[fluxionlab/headless] test headless_test.mbt:60 ("workspace smoke check with @delta runtime") ok
+[fluxionlab/headless] test headless_test.mbt:73 ("facade completeness: all 5 subpackages accessible via @headless") ok
+[fluxionlab/headless] test headless_test.mbt:289 ("integration: 100k virtual list, tree projection, utf16 undo, and 12-placement overlay") ok
+[fluxionlab/headless] test headless_test.mbt:872 ("soak: 200 deterministic mount-operate-dispose rounds with 4-layer zero-leak assertions") ok
+[fluxionlab/headless] test README.mbt.md:48 ("readme: unified facade end-to-end composition and zero-leak disposal") ok
+Total tests: 5, passed: 5, failed: 0.
+real 0.06
+user 0.08
+sys 0.05

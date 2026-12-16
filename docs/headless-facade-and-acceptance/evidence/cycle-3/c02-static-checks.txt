@@ -1,0 +1,10 @@
+Direct subpackage refs in src/headless_test.mbt (0): []
+Forbidden token hits (0): []
+src/moon.pkg verified (test block contains only fluxionlab/delta)
+Profile protocol-term hits (0): []
+git ls-files -s src/README.mbt.md: 120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+readlink src/README.mbt.md: ../README.mbt.md
+Symbol coverage: fns=29 (sub=28, missing=[]), types=21 (sub=21, missing=[])
+Changed files vs baseline (7): ['README.mbt.md', 'docs/agent-project-profile.md', 'src/README.mbt.md', 'src/headless.mbt', 'src/headless_test.mbt', 'src/moon.pkg', 'src/pkg.generated.mbti']
+Out-of-bounds files: []
+STATIC_CHECKS=PASS

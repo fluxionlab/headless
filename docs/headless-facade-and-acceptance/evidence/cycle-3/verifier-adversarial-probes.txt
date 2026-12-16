@@ -1,0 +1,13 @@
+=== Word-boundary forbidden check (extern|#external|layout|locus) ===
+ZERO_HITS
+=== Negative Probe 1: Comment out round_scope.dispose() in soak test ===
+[fluxionlab/headless] test headless_test.mbt:872 ("soak: 200 deterministic mount-operate-dispose rounds with 4-layer zero-leak assertions") failed: src/headless_test.mbt:1091:5-1091:53@fluxionlab/headless FAILED: `false` is not true
+Total tests: 5, passed: 4, failed: 1.
+EXPECTED_FAIL_PROBE_1_REJECTED
+=== Negative Probe 2: Perturb 100k Fenwick total_size assertion ===
+[fluxionlab/headless] test headless_test.mbt:289 ("integration: 100k virtual list, tree projection, utf16 undo, and 12-placement overlay") failed: src/headless_test.mbt:309:3-309:45@fluxionlab/headless FAILED: `3600000 != 3600001`
+diff:
+-3600000 +3600001
+Total tests: 5, passed: 4, failed: 1.
+EXPECTED_FAIL_PROBE_2_REJECTED
+=== Restored clean check ===

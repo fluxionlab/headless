@@ -1,0 +1,30 @@
+=== Git Baseline ===
+HEAD: 74e3cb8183a68f2124080c15575b6153c5c9511d
+origin/main: 74e3cb8183a68f2124080c15575b6153c5c9511d
+branch: main
+status:
+?? docs/headless-facade-and-acceptance/
+=== Toolchain ===
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+=== Baseline CI ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/6] Running test suite on native backend...
+Total tests: 82, passed: 82, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 82, passed: 82, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 82, passed: 82, failed: 0.
+==> All CI gates passed.
+real 0.60
+user 1.34
+sys 0.67

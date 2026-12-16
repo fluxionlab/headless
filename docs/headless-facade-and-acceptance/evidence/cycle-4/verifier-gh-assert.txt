@@ -1,0 +1,8 @@
+URL: https://github.com/fluxionlab/headless/actions/runs/49739071597
+Workflow: CI
+headSha: fb7e830453500716644714b4d0065055fa67125a
+status: completed conclusion: success
+Jobs:
+ - check (macos-latest): status=completed conclusion=success
+ - check (ubuntu-latest): status=completed conclusion=success
+OK: Remote dual-platform CI verified.

@@ -1,0 +1,6 @@
+=== DELTA_DIR check ===
+-rw-r--r--@ 1 draco  staff  432 Dec 10 15:20 /Users/draco/Work/fluxionlab/delta/moon.mod
+=== .deps/delta symlink ===
+/Users/draco/Work/fluxionlab/delta
+=== gh CLI latest runs on main ===
+[{"conclusion":"success","databaseId":49733925811,"headSha":"74e3cb8183a68f2124080c15575b6153c5c9511d","status":"completed","workflowName":"CI"},{"conclusion":"success","databaseId":49733850719,"headSha":"5e75f6b3d80069b2dd7d968c35eca192436b7338","status":"completed","workflowName":"CI"},{"conclusion":"success","databaseId":49733647105,"headSha":"917d23eefa70502a1b0b4f626f51984b7376efcd","status":"completed","workflowName":"CI"}]

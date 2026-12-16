@@ -1,0 +1,24 @@
+=== CLONE HEAD ===
+cd121624fa6adef5afe0f135b5ebd4e4e8ec39ca
+=== CLONE SYMLINK ===
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+../README.mbt.md
+IS_SYMLINK=true
+=== ENSURE DEPS + CI ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+Finished. moon: ran 26 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 83, passed: 83, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 83, passed: 83, failed: 0.
+==> All CI gates passed.
+CLEAN_CLONE_CI_SECONDS=4.85
