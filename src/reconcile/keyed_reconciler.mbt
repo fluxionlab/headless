@@ -354,11 +354,7 @@ pub fn[T, K] KeyedReconciler::diagnostics(
 ) -> RetainedDiagnostics {
   let own_scope_alive = if self.alive && self.scope.is_alive() { 1 } else { 0 }
   let active_entries = self.entries.length()
-  let active_scopes = if own_scope_alive == 1 {
-    1 + active_entries
-  } else {
-    0
-  }
+  let active_scopes = if own_scope_alive == 1 { 1 + active_entries } else { 0 }
   let active_subscriptions = match self.sub {
     Some(s) => if s.is_alive() { 1 } else { 0 }
     None => 0
@@ -385,7 +381,7 @@ pub fn[T, K] KeyedReconciler::diagnostics(
   if self.on_error is Some(_) {
     retained_closures += 1
   }
-  { active_scopes, active_entries, active_subscriptions, retained_closures }
+  { active_scopes, active_entries, active_subscriptions, retained_closures, }
 }
 
 ///|
@@ -414,7 +410,7 @@ fn[T, K] KeyedReconciler::rollback(
         inserted_len~,
         deleted_keys~,
         deleted_items~,
-        deleted_epochs~
+        deleted_epochs~,
       ) => {
         splice_array_in_place(self.keys, start, inserted_len, deleted_keys)
         splice_array_in_place(self.items, start, inserted_len, deleted_items)
@@ -748,7 +744,10 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
     let seen_low : Map[Int32, Unit] = Map([], capacity=dirty_indices.length())
     for i = 0; i < dirty_indices.length(); i = i + 1 {
       let idx = dirty_indices[i]
-      if idx >= 0 && idx < dirty_from && idx < final_len && !seen_low.contains(idx) {
+      if idx >= 0 &&
+        idx < dirty_from &&
+        idx < final_len &&
+        !seen_low.contains(idx) {
         seen_low.set(idx, ())
         low_slots.push(idx)
       }

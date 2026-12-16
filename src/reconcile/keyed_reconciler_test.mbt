@@ -6,7 +6,7 @@ priv struct TestRow {
 
 ///|
 fn row(id : String, label : String) -> TestRow {
-  { id, label }
+  { id, label, }
 }
 
 ///|
@@ -299,12 +299,9 @@ test "M-01.1 [G3]: duplicate key and invalid patches are atomically rejected wit
   src
   .patch_channel()
   .emit_batch([
-    @delta.ListPatch::Splice(
-      start=99,
-      delete_count=0,
-      deleted=[],
-      inserted=[row("z", "Z")],
-    ),
+    @delta.ListPatch::Splice(start=99, delete_count=0, deleted=[], inserted=[
+      row("z", "Z"),
+    ]),
   ])
   assert_eq(errors.length(), err_count_before + 1)
   assert_true(rec.last_error() is Some(InvalidPatch(_)))
@@ -333,17 +330,29 @@ test "M-01.1 [G3]: duplicate key and invalid patches are atomically rejected wit
     (2, 1),
     (1, 0),
   ])
-  assert_true(rec.apply_patches([@delta.ListPatch::Reorder(bad_dup_dst)]) is Err(InvalidPatch(_)))
+  assert_true(
+    rec.apply_patches([@delta.ListPatch::Reorder(bad_dup_dst)])
+    is Err(InvalidPatch(_)),
+  )
 
   // Out-of-bounds canonical Reposition, Swap, and Sort permutation
   let bad_repos = @delta.ReorderInfo::from_reposition(0, 5, 1)
-  assert_true(rec.apply_patches([@delta.ListPatch::Reorder(bad_repos)]) is Err(InvalidPatch(_)))
+  assert_true(
+    rec.apply_patches([@delta.ListPatch::Reorder(bad_repos)])
+    is Err(InvalidPatch(_)),
+  )
 
   let bad_swap = @delta.ReorderInfo::from_swap(0, 5, 1)
-  assert_true(rec.apply_patches([@delta.ListPatch::Reorder(bad_swap)]) is Err(InvalidPatch(_)))
+  assert_true(
+    rec.apply_patches([@delta.ListPatch::Reorder(bad_swap)])
+    is Err(InvalidPatch(_)),
+  )
 
   let bad_perm = @delta.ReorderInfo::from_permutation(Sort, [3, 2, 1, 0])
-  assert_true(rec.apply_patches([@delta.ListPatch::Reorder(bad_perm)]) is Err(InvalidPatch(_)))
+  assert_true(
+    rec.apply_patches([@delta.ListPatch::Reorder(bad_perm)])
+    is Err(InvalidPatch(_)),
+  )
 
   // Surviving keys and ScopeIds remain completely untouched
   assert_eq(rec.keys(), ["b", "a", "c"])
@@ -359,15 +368,21 @@ test "M-01.1 [G3]: duplicate key and invalid patches are atomically rejected wit
   assert_true(@reconcile.validate_reorder_info(bad_perm, 3) is Err(_))
   assert_true(
     @reconcile.validate_reorder_info(
-      @delta.ReorderInfo::from_moves(Reorder, [(0, 9999), (5000, 0), (9999, 5000)]),
+      @delta.ReorderInfo::from_moves(Reorder, [
+        (0, 9999),
+        (5000, 0),
+        (9999, 5000),
+      ]),
       10000,
-    ) is Ok(_),
+    )
+    is Ok(_),
   )
   assert_true(
     @reconcile.validate_reorder_info(
       @delta.ReorderInfo::from_moves(Reorder, [(0, 9999), (5000, 0), (9999, 1)]),
       10000,
-    ) is Err(_),
+    )
+    is Err(_),
   )
 
   rec.dispose()
@@ -443,7 +458,8 @@ test "M-01.1 [G4 & G7]: rejects disposed/DISPOSING parent scope with zero Arena 
   assert_true(!rec1.is_alive())
   assert_true(rec1.diagnostics().is_clean())
   assert_true(
-    rec1.apply_patches([@delta.ListPatch::Clear(deleted=[])]) is Err(ParentScopeDisposed),
+    rec1.apply_patches([@delta.ListPatch::Clear(deleted=[])])
+    is Err(ParentScopeDisposed),
   )
   owner1.dispose()
 
@@ -571,12 +587,9 @@ test "M-01.1 [G3 & G4]: multi-patch rollback restores exact state and DISPOSING 
     let before = rt.diagnostics().created_scopes
     late_res = Some(
       rec.apply_patches([
-        @delta.ListPatch::Splice(
-          start=4,
-          delete_count=0,
-          deleted=[],
-          inserted=[row("late", "LATE")],
-        ),
+        @delta.ListPatch::Splice(start=4, delete_count=0, deleted=[], inserted=[
+          row("late", "LATE"),
+        ]),
       ]),
     )
     scope_alloc_delta = rt.diagnostics().created_scopes - before
