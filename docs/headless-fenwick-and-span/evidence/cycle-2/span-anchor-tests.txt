@@ -1,0 +1,68 @@
+# M-02-S1 Detailed Three-Backend Tests (./src/fenwick)
+commit: ce5247a6aad84042ef11295afa93ff669e9b871a
+=== target: native ===
+./_build/native/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.exe fenwick_test.mbt:0-13
+./_build/native/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.exe fenwick_wbtest.mbt:0-5
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:126 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:152 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:202 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:261 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:292 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:440 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:587 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:664 ("SpanMaxTree constructors, sanitization, non-aliasing, and capacity boundaries") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:730 ("SpanMaxTree max fallback on shrink, duplicates, splice, swap, and reorder") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:866 ("SpanMaxTree deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1006 ("SpanMaxTree 100k blackbox max tracking and fallback") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1069 ("compute_anchor_scroll_adjustment core scenarios, clamping, and non-finite immunity") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1287 ("FenwickHeights + SpanMaxTree + compute_anchor_scroll_adjustment end-to-end zero-jump") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:156 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:246 ("wb: next_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:263 ("wb: SpanMaxTree 100k O(log N) set_span step bounds and internal invariant") ok
+Total tests: 18, passed: 18, failed: 0.
+=== target: js ===
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.js fenwick_test.mbt:0-13
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.js fenwick_wbtest.mbt:0-5
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:126 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:152 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:202 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:261 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:292 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:440 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:587 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:664 ("SpanMaxTree constructors, sanitization, non-aliasing, and capacity boundaries") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:730 ("SpanMaxTree max fallback on shrink, duplicates, splice, swap, and reorder") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:866 ("SpanMaxTree deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1006 ("SpanMaxTree 100k blackbox max tracking and fallback") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1069 ("compute_anchor_scroll_adjustment core scenarios, clamping, and non-finite immunity") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1287 ("FenwickHeights + SpanMaxTree + compute_anchor_scroll_adjustment end-to-end zero-jump") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:156 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:246 ("wb: next_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:263 ("wb: SpanMaxTree 100k O(log N) set_span step bounds and internal invariant") ok
+Total tests: 18, passed: 18, failed: 0.
+=== target: wasm-gc ===
+moonrun '--test-args=fenwick_test.mbt:0-13' ./_build/wasm-gc/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.wasm --
+moonrun '--test-args=fenwick_wbtest.mbt:0-5' ./_build/wasm-gc/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.wasm --
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:126 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:152 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:202 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:261 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:292 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:440 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:587 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:664 ("SpanMaxTree constructors, sanitization, non-aliasing, and capacity boundaries") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:730 ("SpanMaxTree max fallback on shrink, duplicates, splice, swap, and reorder") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:866 ("SpanMaxTree deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1006 ("SpanMaxTree 100k blackbox max tracking and fallback") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1069 ("compute_anchor_scroll_adjustment core scenarios, clamping, and non-finite immunity") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:1287 ("FenwickHeights + SpanMaxTree + compute_anchor_scroll_adjustment end-to-end zero-jump") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:156 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:246 ("wb: next_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:263 ("wb: SpanMaxTree 100k O(log N) set_span step bounds and internal invariant") ok
+Total tests: 18, passed: 18, failed: 0.

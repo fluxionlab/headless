@@ -1,0 +1,40 @@
+=== Cycle 1 Verifier Independent Clean-Clone Audit ===
+Verified code commit: fcff966f2c81edce582c6406c53b7fc97fde3816
+Verified docs commit: 6ffbe908501b171f9c5ba8cdca5b31d77e700cef
+git diff fcff966..6ffbe90 -- src/: (empty)
+
+1. Branch boundary check:
+git diff --name-only "$(git merge-base origin/main HEAD)"..HEAD
+- Only paths under src/fenwick/ (6 files) and docs/headless-fenwick-and-span/ (9 files).
+- 0 out-of-bounds files; src/moon.pkg, src/headless.mbt, README.mbt.md, .deps/delta untouched.
+- src/fenwick/moon.pkg imports ONLY "fluxionlab/delta".
+- 0 extern / FFI declarations in src/fenwick/.
+
+2. Clean clone CI execution (DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh):
+- [0/6] ensure-deps: OK
+- [1/6] moon fmt --check ./src: OK
+- [2/6] moon info & .mbti zero-drift check: OK
+- [3/6] moon check --deny-warn (native, js, wasm-gc): OK (0 warnings)
+- [4/6] moon test --target native: 11/11 passed (1 root + 10 fenwick)
+- [5/6] moon test --target js: 11/11 passed (1 root + 10 fenwick)
+- [6/6] moon test --target wasm-gc: 11/11 passed (1 root + 10 fenwick)
+- .deps/delta git diff: clean
+- Total wall time: 2.278s
+
+3. Adversarial & Negative Qualification (isolated temp clone):
+- Additional adversarial test cases (reverse-order canonical swap start>new_start, limit>dist forward/backward reposition, partial prefix permutation, explicit moves with unrelated metadata, Int32::min/max explicit moves, non-dyadic shrink to +0.0 without -0.0, extreme 1e308/1e-300 viewport/scroll offsets):
+  - native: 11/11 passed
+  - js: 11/11 passed
+  - wasm-gc: 11/11 passed
+- Negative qualification mutant 1 (degraded add_delta step count simulating O(N)):
+  - native: REJECTED (failed as expected)
+  - js: REJECTED (failed as expected)
+  - wasm-gc: REJECTED (failed as expected)
+- Negative qualification mutant 2 (bypass moved_count == 0 validation in validate_reorder_info):
+  - native: REJECTED (failed as expected)
+  - js: REJECTED (failed as expected)
+  - wasm-gc: REJECTED (failed as expected)
+
+4. Deviation audit (D-05):
+- Worker placed FenwickHeights::last_op_steps getter in src/fenwick/fenwick_wbtest.mbt reading priv mut last_op_steps directly from fenwick.mbt to satisfy moon check --deny-warn (no unused_value warning).
+- Verified production loops in fenwick.mbt directly update priv mut last_op_steps, no shadow copy exists, and pkg.generated.mbti exposes no internal step counter. Deviation satisfies D-05 purpose -> ACCEPTED.

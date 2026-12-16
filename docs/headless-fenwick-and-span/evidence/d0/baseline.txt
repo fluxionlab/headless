@@ -1,0 +1,21 @@
+=== git rev-parse HEAD ===
+5330cb4d2877aa77361cbd47a67f2b063afb6b5f
+=== git branch --show-current ===
+headless-fenwick-and-span
+=== git status --porcelain ===
+?? docs/headless-fenwick-and-span/
+=== moon version ===
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+=== baseline ci.sh (5 runs for median unit cost) ===
+run_1: exit=0 elapsed_ms=292
+run_2: exit=0 elapsed_ms=285
+run_3: exit=0 elapsed_ms=276
+run_4: exit=0 elapsed_ms=271
+run_5: exit=0 elapsed_ms=287
+=== boundary check ===
+docs/headless/headless.md
+=== merge-base with origin/main ===
+5330cb4d2877aa77361cbd47a67f2b063afb6b5f
+=== branch-only diff vs merge-base ===

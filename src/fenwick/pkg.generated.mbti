@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/fenwick"
+
+import {
+  "fluxionlab/delta/patch",
+}
+
+// Values
+pub fn compute_anchor_scroll_adjustment(current_scroll_offset~ : Double, anchor_old_offset~ : Double, anchor_new_offset~ : Double, max_scroll~ : Double, preserve_at_top? : Bool) -> Double
+
+pub fn sanitize_size(Double) -> Double
+
+pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
+
+// Errors
+
+// Types and methods
+pub struct FenwickHeights {
+  // private fields
+}
+pub fn FenwickHeights::apply_reorder(Self, @patch.ReorderInfo) -> Bool
+pub fn FenwickHeights::clear(Self) -> Unit
+pub fn FenwickHeights::from_sizes(Array[Double]) -> Self
+pub fn FenwickHeights::index_at_offset(Self, Double) -> Int32
+pub fn FenwickHeights::is_empty(Self) -> Bool
+pub fn FenwickHeights::length(Self) -> Int32
+pub fn FenwickHeights::new(Int32, Double) -> Self
+pub fn FenwickHeights::offset_of(Self, Int32) -> Double
+pub fn FenwickHeights::replace_all(Self, Array[Double]) -> Unit
+pub fn FenwickHeights::set_size(Self, Int32, Double) -> Bool
+pub fn FenwickHeights::size_at(Self, Int32) -> Double?
+pub fn FenwickHeights::splice(Self, Int32, Int32, Array[Double]) -> Bool
+pub fn FenwickHeights::swap(Self, Int32, Int32) -> Bool
+pub fn FenwickHeights::total_size(Self) -> Double
+pub fn FenwickHeights::visible_range(Self, Double, Double, overscan? : Int32) -> (Int32, Int32)
+
+pub struct SpanMaxTree {
+  // private fields
+}
+pub fn SpanMaxTree::apply_reorder(Self, @patch.ReorderInfo) -> Bool
+pub fn SpanMaxTree::clear(Self) -> Unit
+pub fn SpanMaxTree::from_spans(Array[Double]) -> Self
+pub fn SpanMaxTree::is_empty(Self) -> Bool
+pub fn SpanMaxTree::length(Self) -> Int32
+pub fn SpanMaxTree::max_span(Self) -> Double
+pub fn SpanMaxTree::new(Int32, Double) -> Self
+pub fn SpanMaxTree::replace_all(Self, Array[Double]) -> Unit
+pub fn SpanMaxTree::set_span(Self, Int32, Double) -> Bool
+pub fn SpanMaxTree::span_at(Self, Int32) -> Double?
+pub fn SpanMaxTree::splice(Self, Int32, Int32, Array[Double]) -> Bool
+pub fn SpanMaxTree::swap(Self, Int32, Int32) -> Bool
+
+// Type aliases
+
+// Traits
