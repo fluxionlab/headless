@@ -145,3 +145,51 @@
 - 用量：无
 - 活动墙钟：~9 分钟
 - 下一步：交由验收者对 `M-02.1`（代码检查点 `91b5f6f`）执行圈 3 独立验收。
+
+## [c=3 · 验收派发] 主 agent
+- 模型与强度：Gemini 4 Neon / High
+- 结论：已核对 `M-02.1` 工作者留下检查点提交（`91b5f6f`、`2b9999a`，已推至 `origin headless-keyed-reconcile`）及「工作者提案」，现派发独立验收者执行圈 `c=3` 复验。
+- 预期核对：等待验收者独立核验。
+- 本轮预期与预计投入：派发验收者（Gemini 4 Neon / High）执行圈 `3` 独立核验，预计投入 `2–4 分钟`。
+- 偏离说明：无。
+- 证据位置：`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`docs/headless-keyed-reconcile/evidence/cycle-3/m02-1-ci.txt`。
+- 用量：无
+- 活动墙钟：<1 分钟
+- 下一步：等待圈 `3` 验收者返回结论。
+
+
+## [c=3 · 验收] 验收者
+- 模型与强度：Gemini 4 Neon / High
+- 结论：`接受`（`M-02.1` 验收通过，零阻塞实现缺陷；`M-02` 保持 `开放`，`m02_checks_passed` 实测校准为 `4/7`，接受提案进入 `M-02.2`）。
+- 预期核对：
+  - 预期 1（干净克隆运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 三后端全绿、`M-01` 11 组与根包测试零退化、`m02_checks_passed >= 4`）：**命中**（在提交 `2b9999a` / 代码 `91b5f6f` 的独立 `/tmp` 干净克隆上全量 CI 退出 `0`，`native`/`js`/`wasm-gc` 三后端 17/17 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染；独立校准 `m02_checks_passed = 4/7`，完整通过 `C-02` ①、③、⑤、⑥，校正工作者自报的 `5` 因 ④ 尚缺外部 `RxSet::delete` 直接驱动折叠及外部 `RxSet` 修改隐藏节点展开态的断言；证据：`docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt`）。
+  - 预期 2（`TreeProjection` 全部树遍历路径 100% 显式栈无递归，且 `git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`）：**命中**（逐行审查 `src/reconcile/tree_projection.mbt` 全文 1,658 行确认零递归遍历，零 `extern` 声明，`src/reconcile/moon.pkg` 仅依赖 `fluxionlab/delta`，边界 diff 零越界；另记一项非阻塞加固点交 `M-02.2` 闭合：`apply_expanded_patches` 局部失败回滚分支补齐 `to_collapse` 对称还原或前置校验 `target`；证据：`docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt`、`src/reconcile/tree_projection.mbt`）。
+  - 投入核对：工作者墙钟 `~9 分钟`（略高于预计 `4–8 分钟`，一次性交付完整 1,658 行核心与 800 行测试且零阻塞缺陷），验收者墙钟 `~3 分钟`（符合预计 `2–4 分钟`），`C = 5` 估算继续有效。
+- 本轮预期与预计投入：预期下一圈 `M-02.2` 在干净克隆上三后端 `bash scripts/ci.sh` 全绿、契约 `C-02` 全部 `7/7` 获独立确认通过、`R-03` 与 `R-04` 可退休并推 `M-02` 至 `已完成`，且边界 diff 严格零越界、零 `extern`、零递归；预计 `M-02.2` 工作者墙钟 `4–8 分钟`、验收者墙钟 `2–4 分钟`。
+- 偏离说明：无（工作者与此前独立评审均无偏离）。
+- 证据位置：`docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt`、`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`docs/headless-keyed-reconcile/headless-keyed-reconcile.md`、`src/reconcile/tree_projection.mbt`。
+- 用量：无
+- 活动墙钟：~3 分钟
+- 下一步：主 agent 按 `next-step: M-02.2` 派发新工作者执行 `M-02.2`。
+
+## [c=3 -> M-02.2 派发] 主 agent
+- 模型与强度：Gemini 4 Neon / High
+- 结论：圈 3 验收者结论为 `接受`（`m02_checks_passed` 校准为 `4/7`，0 阻塞缺陷，`next-step: M-02.2`）；已核对状态头与验收记录一致，现派发新工作者执行 `M-02.2`。
+- 预期核对：命中（圈 3 验收者 1 轮接受，干净克隆三后端 17/17 全绿、零递归零越界；证据：`docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt`）。
+- 本轮预期与预计投入：派发工作者（Gemini 4 Neon / High）执行 `M-02.2`，预计投入 `4–8 分钟`。
+- 偏离说明：无。
+- 证据位置：`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`、`docs/headless-keyed-reconcile/evidence/cycle-3/acceptance-clean-ci.txt`。
+- 用量：无
+- 活动墙钟：<1 分钟
+- 下一步：等待 `M-02.2` 工作者完成并交付检查点提交与「工作者提案」。
+
+## [c=4 · M-02.2] 工作者
+- 模型与强度：Gemini 4 Neon / High
+- 结论：已完成 `M-02.2` 全部内容（闭合 `apply_expanded_patches` 局部失败对称回滚与前置 `target` 可写性校验加固并留存先红后绿证据；新增 `src/reconcile/tree_projection_adversarial_test.mbt` 5 组三后端测试覆盖 `5,005` 深链树与 `5,050` 宽树、完整外部 `RxSet` 场景、`TreeProjection -> KeyedReconciler` 联合管线、440 步双模式确定性 `NaiveTreeRefModel` 对照及显式 Perceus RC 闭包环与 200 轮压测）；全量 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 22/22 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染、零 `extern`、零递归且边界 diff 零越界；已将 `M-02` 标为 `待审`，提交代码检查点 `7888a40013b7b51f54f552db673eaea1d0c4dcc1` 并写入「工作者提案」交由验收者判定。
+- 预期核对：本角色不核对上一轮预期（由验收者独立核对）。
+- 本轮预期与预计投入：提案 `M-02` 验收通过并退休 `R-03`、`R-04` 后进入 `M-03.1`（合并最新 `origin/main` 与 `PR+CI` 合入 `main`），预计 `M-03.1` 工作者墙钟 `3–5 分钟`。
+- 偏离说明：无。
+- 证据位置：`src/reconcile/tree_projection.mbt`、`src/reconcile/tree_projection_adversarial_test.mbt`、`docs/headless-keyed-reconcile/evidence/cycle-4/m02-2-ci.txt`、`docs/headless-keyed-reconcile/evidence/cycle-4/m02-2-red-green.txt`、`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`（「工作者提案」段）。
+- 用量：无
+- 活动墙钟：~6 分钟
+- 下一步：交由验收者对 `M-02.2`（代码检查点 `7888a40`，`M-02` 标 `待审`）执行圈 4 独立全量验收。
