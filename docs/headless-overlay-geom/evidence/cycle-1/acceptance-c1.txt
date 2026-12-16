@@ -1,0 +1,47 @@
+=== Cycle 1 Independent Acceptance Evidence (M-01 / M-01-S1) ===
+Verified code commit: 1ab92034313da20903050a5b7a7de5b4a4924e34
+Verified branch HEAD: 0b01c214e4be359505f0f21c422b309e2af570ad
+
+[1] Clean clone full CI (git clone --no-hardlinks . /tmp/verify-overlay-c1 && git checkout --detach 1ab9203):
+Command: DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh
+Result: EXIT 0
+- moon fmt --check ./src: passed
+- .mbti verification: passed (0 drift)
+- typecheck (--deny-warn) native/js/wasm-gc: passed (0 warnings)
+- native tests: 50/50 passed (39 baseline + 11 src/overlay)
+- js tests: 50/50 passed (39 baseline + 11 src/overlay)
+- wasm-gc tests: 50/50 passed (39 baseline + 11 src/overlay)
+- .deps/delta cleanliness: passed
+
+[2] Directory boundary check (git diff --name-only $(git merge-base origin/main HEAD)...HEAD):
+merge-base: 9849ed23b9c75a3a6da93eb817829e4e5a8b15cd
+Out-of-boundary files (not under src/overlay/ or docs/headless-overlay-geom/): NONE (0 files)
+Changed src/overlay/ files:
+- src/overlay/layout.mbt
+- src/overlay/moon.pkg
+- src/overlay/overlay_test.mbt
+- src/overlay/overlay_wbtest.mbt
+- src/overlay/pkg.generated.mbti
+- src/overlay/sanitize.mbt
+- src/overlay/types.mbt
+
+[3] Zero external package dependency & zero FFI check:
+- grep -nE '\b(import|extern)\b' src/overlay/moon.pkg src/overlay/*.mbt -> 0 matches
+- grep -nE 'import|extern' src/overlay/moon.pkg src/overlay/*.mbt -> 0 matches
+- src/overlay/moon.pkg content: single comment line (zero imports)
+- src/overlay/pkg.generated.mbti imports only stdlib "moonbitlang/core/debug" (for #derive(Debug))
+
+[4] Adversarial probe on clean clone (temporary probe deleted after run):
+- 43,200 extreme combinations (5 viewports incl. negative/cross-zero/±1e308/1e16/zero-size × 5 anchors incl. offscreen/point/±1e308 × 3 sizes × 4 asymmetric/excessive/NaN/Inf paddings × 12 placements × 4 FlipAxisPolicy × 3 signed/extreme/NaN offset pairs) + ULP boundary OverlayRect::new checks (half_ulp, 1.5*ULP, ±MAX_FINITE_DOUBLE)
+- Result: 0 violations across native (12/12), js (12/12), wasm-gc (12/12).
+
+[5] Negative qualification (mutation testing on clean clone, restored via git checkout -- .):
+- Mut 1 (C-01: remove value.is_nan() guard in sanitize_finite): REJECTED 3/3 (native, js, wasm-gc)
+- Mut 2 (C-01: add "fluxionlab/delta" import in src/overlay/moon.pkg): REJECTED by zero-dep gate
+- Mut 3 (C-02: clamp negative safe_min back to 0.0): REJECTED 3/3 (native, js, wasm-gc)
+- Mut 4 (C-02: both-sides overflow checks avail_opp >= req_h instead of avail_opp > avail_pref): REJECTED 3/3 (native, js, wasm-gc)
+- Mut 5 (C-02: remove overlap clamping in compute_arrow_offset): REJECTED 3/3 (native, js, wasm-gc)
+
+[6] Risk retirement verification:
+- R-01 (negative multi-monitor, cross-zero, excessive asymmetric padding, ±1e308 & subnormals): RETIRED with 3-backend evidence.
+- R-02 (arrow_offset overlap interval bounds with arrow_padding > overlap, point anchor, partial overlap, fractional rounding, no-overlap): RETIRED with 3-backend evidence.
