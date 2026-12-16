@@ -120,7 +120,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-02 | P0 | 已修复 | 编排 | headless-keyed-reconcile | 无 | worktree | 阅读本文 Q-02 正文 |
 | Q-03 | P1 | 已修复 | 编排 | headless-utf16-and-undo | 无 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P1 | 已修复 | 编排 | headless-overlay-geom | 无 | worktree | 阅读本文 Q-04 正文 |
-| Q-05 | P2 | 修复中 | 编排 | headless-facade-and-acceptance | Q-01, Q-02, Q-03, Q-04 | main | 阅读本文 Q-05 正文 |
+| Q-05 | P2 | 已修复 | 编排 | headless-facade-and-acceptance | Q-01, Q-02, Q-03, Q-04 | main | 阅读本文 Q-05 正文 |
 
 ### 各项共同约定
 
