@@ -2,12 +2,7 @@
 
 ## 未闭合缺陷
 
-（暂无阻塞性实现缺陷。圈 1 在提交 `ae21227` / `d39f63d` 的干净克隆上独立复验通过：`bash scripts/ci.sh` 三后端 7/7 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染，变更边界严格限定在 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`。）
-
-### 非阻塞对抗性审查记录（供 `M-01.2` 与下次评审参考）
-
-1. **进度量校准**：工作者自报 `m01_checks_passed = 5`，验收者按契约 `C-01` 逐条核定为 **`4/7`**（完整通过 ①、③、④、⑦；第 ② 组尚缺「同批 `Clear`/`ReplaceAll` 复活同 key」与「先插新槽再删旧槽同 key 保活」用例，将在 `M-01.2` 补齐）。
-2. **`DISPOSING` 期间无新增 key 的直接 `apply_patches` 边界**：通过 `source.on_change` 真实订阅通道时，`@delta` 的子树 `pre_disarm` 保证 `DISPOSING` 期间不会派发回调；当调用方在 sibling `on_cleanup` 期间直接调用 `rec.apply_patches` 且包含新增 key 时，Phase 2 的 `try_create_child_scope` 正确拦截并零 Arena 分配；但当直接调用不包含新增 key（如仅 `SetAt`/`Reorder`/`Clear`）时，因 `@delta` 未公开 `is_scope_active` 且 `is_alive()` 在 `DISPOSING` 期间仍为 `true`，不会返回 `Err(ParentScopeDisposed)`（不产生任何 Arena 分配，不违反 `R-05`「拒绝分配」底线，亦不阻塞 `M-01.1`）。建议 `M-01.2` 在 `DISPOSING` 专项测试中显式覆盖经 `source` 真实订阅通道及 `QueueScheduler` 的 `DISPOSING` 静默拦截行为。
+（暂无阻塞性实现缺陷。圈 2 在提交 `fe3b2c7` / `af1877c` 的干净克隆上独立完成 `M-01` 全量复验：`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 12/12 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染、无任何 `extern` 声明；`git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`；契约 `C-01` 全部 `7/7` 检查组获独立确认通过，`R-02` 已退休、`R-03(KeyedReconciler)` 满足，`M-01` 已标为 `已完成`。）
 
 ## 根因与范围
 
@@ -15,53 +10,52 @@
 
 ## 下一步要达成的结果
 
-- **归属**：`M-01` · 步 `M-01.2`（`KeyedReconciler[T, K]` 高阶对抗验证、随机参考模型对照与 `M-01` 收口）
+- **归属**：`M-02` · 步 `M-02.1`（`TreeProjection[T, K]` 核心非递归层级树拍平投影、局部 `Splice` 展开/折叠与基础三后端验证）
 - **输入范围与适用条件**：
-  - 仅在 `src/reconcile/`（包 `fluxionlab/headless/reconcile`，仅依赖 `fluxionlab/delta` 与 MoonBit 标准库）与 `docs/headless-keyed-reconcile/` 内新增/修改文件；严禁修改 `src/moon.pkg`、`src/headless.mbt`、`README.mbt.md`、其它子包及只读上游 `.deps/delta`。
-  - 覆盖契约 `C-01` 全部 7 组检查与风险 `R-02`、`R-03(KeyedReconciler)`，并准备将 `M-01` 标为 `待审`。
+  - 仅在 `src/reconcile/`（包 `fluxionlab/headless/reconcile`，仅依赖 `fluxionlab/delta` 与 MoonBit 标准库，严禁任何 FFI/`extern`）与 `docs/headless-keyed-reconcile/` 内新增/修改文件；严禁修改 `src/moon.pkg`、`src/headless.mbt`、`README.mbt.md`、其它子包及只读上游 `.deps/delta`。
+  - 严格对齐设计文档 `D-03`、`D-04` 与任务要求 `R-01`、`R-06`、`R-07`、`R-08`、`R-09` 及评审注意事项 `N-03`；公开索引与计数统一使用 `Int32`，顶层项以 `///|` 分隔，接口通过 `bash scripts/update-mbti.sh` 同步至 `src/reconcile/pkg.generated.mbti`。
 - **必须成立的不变量与判定标准**：
-  1. **批末延迟销毁全场景（补齐 `C-01` ②）**：同批次内 `Clear` 后插回同 key、`ReplaceAll` 后复合补丁保留同 key、以及先插新槽再删旧槽同 key 均 100% 保活既有 `ScopeId` 与 `generation`（零 unmount+remount），同步更新至最终值与索引，仅对最终净移除 key 精确执行一次 `scope.dispose()`。
-  2. **调度器与 `DISPOSING` 真实链路（补强 `C-01` ④）**：使用 `@delta.QueueScheduler` 订阅源 `RxList` 时，多批次变更在 `flush()` 时正确对账；当父/祖父作用域进入 `DISPOSING` 后，经源 `RxList` 订阅（含 `QueueScheduler` 延迟 flush）触发的 `Splice`/`SetAt`/`Reorder`/`Clear` 均不触发任何挂载、更新、移动或卸载副作用，且零 Arena 分配。
-  3. **大列表严格局部增量复杂度（补齐 `C-01` ⑤）**：在 `10,000` 项列表规模下，单条尾插、单点 `SetAt`、局部 `Swap`、以及局部小范围 `Splice` 触发的 `mount`/`on_update`/`on_move`/`on_unmount` 回调总次数严格与 `|Δ|` 成常数比（如单点尾插或 `SetAt` 回调次数为 `1`，双项 `Swap` 移动回调次数为 `2`，严禁出现 `O(N)` 回调放大）。
-  4. **确定性随机交错与独立朴素参考模型 100% 一致（补齐 `C-01` ⑥，退休 `R-02`）**：以固定确定性种子运行 `500+` 个复合批次（混合全部 5 类 `ListPatch`、全部 4 类 `ReorderKind`、同批删插保活、先插后删、`Clear`/`ReplaceAll` 复活以及故意注入的重复 key / 越界 / 非双射非法补丁与 `resync()` 恢复），每批次后断言 `KeyedReconciler` 的 `keys()`、每项 `item`/`index` 原子值、所有存活 key 的 `ScopeId` 与 `generation` 不变性、以及错误批次的完全零破坏回滚，与独立朴素参考模型 100% 一致。
-  5. **Perceus RC 闭包环清零与多轮压测（补强 `C-01` ⑦，退休 `R-03(KeyedReconciler)`）**：构造回调闭包捕获外部可变状态与相互引用句柄，在显式 `dispose()` 与父作用域级联销毁两条路径及 `200` 轮反复创建/变更/销毁压测后，均满足 `reconciler.diagnostics().is_clean() && rt.diagnostics().is_clean()`。
+  1. **双入口构造与输入校验（覆盖 `C-02` ①、⑤ 基础）**：提供 `TreeProjection::try_new`（`Array[TreeNodeInput[T, K]]`）与 `TreeProjection::try_new_with_accessor`（`roots`, `key_of`, `children_of`）两个构造入口；全树范围（含折叠子树）存在重复 key 时原子返回 `Err(DuplicateKey(k))` 且零泄漏；父作用域已销毁或处于 `DISPOSING` 时经 `rt.try_create_child_scope(owner~)` 拒绝返回 `Err(ParentScopeDisposed)` 且零 Arena 分配；外部传入 `target` 若已销毁或只读时必须拒绝并返回结构化错误而不 abort（对应评审 `N-03`）。
+  2. **100% 显式栈非递归遍历（对应 `R-06`）**：全模块内所有树解析、可见后代收集、子树移除与深度维护严禁使用任何递归函数调用。
+  3. **精确局部 `Splice` 展开/折叠与兄弟零重建（覆盖 `C-02` ③ 核心）**：展开或折叠任意单个可见节点时，向目标 `@delta.RxList[FlattenedTreeNode[T, K]]` 仅发出 **1 条精确局部 `Splice`**（删除/插入长度严格等于实际变更的可见后代数量 `O(|Δ_visible|)`），不触发存活兄弟节点的 `SetAt` 或 `ReplaceAll`，存活兄弟的 `node_scope`（`ScopeId`）与实例保持不变。
+  4. **响应式展开键与命令式操作一致（覆盖 `C-02` ④ 核心及 `N-03`）**：支持可选外部/内部 `@delta.RxSet[K]`（消费 `SetPatch` 之 `Add`/`Delete`/`Replace`）与显式展开/折叠/切换及树节点增删改操作；初始展开状态合并语义明确且命令式操作与外部 `RxSet` 同步防重入、幂等不重复插入或误删。
+  5. **折叠即释与双层零泄漏（覆盖 `C-02` ⑥ 核心）**：每个当前可见节点持有独立子 `node_scope`；节点折叠时被隐藏后代的 `node_scope` 及挂在其上的 `Atom`/订阅立即释放（`rt.diagnostics().active_scopes` 与 `active_atoms` 精确回落）；显式 `dispose()` 与父作用域级联销毁两条路径均清零全部闭包槽位、订阅与映射，满足 `projection.diagnostics().is_clean() && rt.diagnostics().is_clean()`（外部 `target` 仅清空内容，不销毁外部 `target` 本身）。
 - **完成条件**：
-  1. 契约 `C-01` 全部 `7/7` 检查组在 `src/reconcile/` 落地，且 `bash scripts/ci.sh` 在 `native`、`js`、`wasm-gc` 三后端退出 `0`（零警告、`.mbti` 零漂移、`.deps/delta` 零污染），输出保存至 `docs/headless-keyed-reconcile/evidence/cycle-2/`。
-  2. `git diff --name-only origin/main...HEAD` 仅包含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`。
-  3. 提交检查点，将 `M-01` 状态在设计文档里程碑表中标为 `待审`，并在本文末尾「工作者提案」写明 `m01_checks_passed = 7` 及 `R-02`、`R-03(KeyedReconciler)` 消除证据。
+  1. 在 `src/reconcile/` 完成 `TreeNodeInput`、`FlattenedTreeNode`、`TreeProjectionStats`、`TreeProjection` 全部核心公开 API 及基础三后端单测（覆盖 `C-02` 至少 `4/7` 检查组，含双入口构造、局部 `Splice` 与存活兄弟零重建、响应式 `RxSet` 同步、全树重复 key 与 `DISPOSING`/非法外部 `target` 拦截、折叠即释与双销毁路径 `is_clean()`）。
+  2. 运行 `bash scripts/update-mbti.sh` 同步 `src/reconcile/pkg.generated.mbti`，且 `bash scripts/ci.sh` 在 `native`、`js`、`wasm-gc` 三后端全部退出 `0`（零警告、`.mbti` 零漂移、`.deps/delta` 零污染），日志保存至 `docs/headless-keyed-reconcile/evidence/cycle-3/`。
+  3. `git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`。
+  4. 保持 `M-02` 为 `开放`（`5,000` 深链树压测、多键乱序 `RxSet`、`TreeProjection -> KeyedReconciler` 联合管线及随机参考模型对照留待 `M-02.2`），提交检查点并推送至 `origin headless-keyed-reconcile`，在本文末尾填写「工作者提案」。
 - **下一圈可二元判定的预期（供验收者核对）**：
-  1. 在最后提交的干净克隆上执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 对三后端全部退出 `0`，契约 `C-01` 全部 `7/7` 检查组获独立确认通过，`R-02` 可退休、`R-03(KeyedReconciler)` 可确认满足、`M-01` 可标为 `已完成`。
-  2. `git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`，零越界修改。
-- **预计投入**：工作者墙钟 `3–8 分钟`，验收者墙钟 `2–4 分钟`。
+  1. 在最后提交的干净克隆上执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 对 `native`/`js`/`wasm-gc` 三后端全部退出 `0`（0 警告、`.mbti` 零漂移、`.deps/delta` 零污染），`M-01` 既有 11 组 `KeyedReconciler` 测试与根包测试零退化，且 `TreeProjection` 核心单测核定 `m02_checks_passed >= 4`。
+  2. `src/reconcile/` 内 `TreeProjection` 全部树遍历路径经源码审查确认 100% 显式栈无递归调用，且 `git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`。
+- **预计投入**：工作者墙钟 `4–8 分钟`，验收者墙钟 `2–4 分钟`。
 
 ## 门禁
 
-- **当前应红 / 待补**：`C-01` 检查组 ②（`Clear`/`ReplaceAll` 复活与先插后删保活）、⑤（`10,000` 项 `O(|Δ|)` 回调计数）、⑥（`500+` 批确定性随机参考模型对照）尚未覆盖（当前 `m01_checks_passed = 4/7`）。
+- **当前应红 / 待补**：`M-02` 尚未实现（`m02_checks_passed = 0/7`），`src/reconcile/` 尚无 `TreeProjection`、`FlattenedTreeNode`、`TreeNodeInput` 及相关三后端测试。
 - **完成应绿**：
   - `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`（格式、`.mbti` 零漂移、三后端 `--deny-warn` 检查与全量测试、`.deps/delta` 零污染）
   - `git diff --name-only origin/main...HEAD` 仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`
-- **不得退化**：根包 `src/` 既有测试与 `M-01.1` 全部 6 组 `KeyedReconciler` 单测保持 100% 通过；`.deps/delta` 保持零污染。
+- **不得退化**：根包 `src/` 测试与已完成里程碑 `M-01` 的全部 11 组 `KeyedReconciler` 单测保持 100% 通过；`.deps/delta` 保持零污染。
 
 ## 工作者提案
 
-- **检查点提交**：代码提交 `af1877c5b8803ea46cb80f3bd95634dbd0772460`（`test(reconcile): add M-01.2 adversarial, O(|delta|), random model, and Perceus tests`），文档与证据随同本提案提交并推送至 `origin headless-keyed-reconcile`。
-- **本步做了什么**：
-  1. 在 `src/reconcile/keyed_reconciler_adversarial_test.mbt` 新增 5 组覆盖契约 `C-01` 全部剩余检查项与高阶对抗场景的三后端黑盒测试（连同 `M-01.1` 6 组及根包 1 组共 12 项全量测试）：
-     - `M-01.2 [G2]`（补齐 `C-01` ②）：覆盖同批次内 `Clear` 后重插复活同 key、`ReplaceAll` 删 key 后同批 `Splice` 复活并 `Swap`、先尾插新槽再删旧槽（insert-before-delete）、先头插新槽再 `SetAt` 旧槽换新 key、以及临时插入重复 key 再删除临时槽零误更新/零误移动；全场景断言 `ScopeId` 与 `generation` 100% 不变、零 unmount+remount、批末对净移除 key 精确执行一次 `scope.dispose()`、`item`/`index` 原子值及 `on_update`/`on_move` 回调一致。
-     - `M-01.2 [G4]`（补强 `C-01` ④）：验证 `@delta.QueueScheduler` 延迟合并多波变更并在 `flush()` 时跨波保活 `ScopeId`；验证祖父作用域进入 `DISPOSING` 后（`parent.is_alive() == true` 的 sibling `on_cleanup` 期间），经 `QueueScheduler`（含预入队变更 + sibling cleanup 触发的 `Splice`/`SetAt`/`Reorder`/`Clear` + `flush()`）与同步 `source.on_change` 两条真实订阅通道均 0 挂载/更新/移动/错误副作用、0 Arena 槽位分配，销毁后仅 3 个初始挂载项随级联清理且 `is_clean()` 为真。
-     - `M-01.2 [G5]`（补齐 `C-01` ⑤）：在 `10,000` 项列表规模下验证严格 `O(|Δ|)` 回调计数——单条尾插总回调 `1`、单点 `SetAt` 总回调 `1`、等值 `SetAt` 短路 `0`、远距双项 `Swap(100, 9900)` 移动回调 `2`、局部 3 项等长 `Splice` 回调 `3 mount + 3 unmount`、局部 `Reposition(2000, 2003, limit=2)` 移动回调 `5`、尾部删 3 项回调 `3 unmount`、尾部同批删插仅 `1 update` 且保活 `ScopeId`。
-     - `M-01.2 [G6 / R-02]`（补齐 `C-01` ⑥，消除 `R-02`）：构造完全独立的朴素数组参考模型 `NaiveRefModel` / `naive_simulate_batch`（不复用 `KeyedReconciler` 任何内部逻辑），以固定确定性种子 `20261216U` 运行 `550` 个复合批次（覆盖全部 5 类 `ListPatch`、全部 4 类 `ReorderKind`、同批删插/先插后删/`Clear`/`ReplaceAll` 复活、`>= 100` 批刻意注入涵盖全部 `UndoOp` 变体的重复 key/越界/非双射非法补丁回滚、以及 `>= 40` 次源 `RxList` 重复 key 拒绝后修复并 `resync()` 恢复），逐批断言 `keys()`、存活 key 的 `ScopeId` 与 `generation`、`item`/`index` 原子值、净移除 key 的精确清理次数及错误批次零破坏回滚 100% 一致。
-     - `M-01.2 [G7 / R-03]`（补强 `C-01` ⑦，满足 `R-03(KeyedReconciler)`）：构造直接 Perceus RC 引用环（`rec -> 全部 7 个回调闭包及子作用域 autorun/on_cleanup -> Ref[KeyedReconciler?] -> rec`），验证显式 `rec.dispose()` 与父作用域级联 `owner.dispose()` 两条路径均将 7 个闭包槽位、订阅、作用域与映射清零且 `rec.diagnostics().is_clean() && rt.diagnostics().is_clean()`；运行 `200` 轮反复创建/混合变更/故意错误/交替显式与级联销毁压测，每轮双重 `is_clean()` 全绿。
-  2. 对 `src/reconcile/` 运行 `moon fmt`，将设计文档中 `M-01` 里程碑状态由 `开放` 标为 `待审`。
-- **实际投入**：工作者墙钟约 `5 分钟`（处于预计 `3–8 分钟` 区间内）。
+- **步编号与归属**：`M-02.1`（`M-02` 保持 `开放`；`5,000` 深链树/宽树压测、多键乱序 `RxSet` 高阶场景、`TreeProjection -> KeyedReconciler` 联合管线及确定性随机参考模型对照留待 `M-02.2`）
+- **代码检查点提交**：`91b5f6f`（`feat(reconcile): implement TreeProjection explicit-stack core and M-02.1 tests`）
+- **本步完成了什么**：
+  1. 在 `src/reconcile/types.mbt` 新增 `TreeNodeInput[T, K]`（含 `TreeNodeInput::new`）、`FlattenedTreeNode[T, K]`（暴露只读 `key`、`parent`、`depth`、`scope_id` 及细粒度 `data` / `expanded` / `has_children` `@delta.Atom`）、`TreeNodeSnapshot[T, K]` 与 `TreeProjectionStats`；全部索引与计数采用 `Int32`，顶层项以 `///|` 分隔。
+  2. 在 `src/reconcile/tree_projection.mbt` 实现 100% 显式栈无递归的 `TreeProjection[T, K]`：
+     - **双入口构造**：`TreeProjection::try_new` 与 `TreeProjection::try_new_with_accessor`（单遍显式栈解析，每个节点严格调用一次 `key_of` / `children_of`）；
+     - **全树唯一性与生命周期守卫**：在分配任何 `OwnerScope` 前原子校验外部 `target`（`is_alive() && !is_readonly()`）、外部 `expanded_keys`（`is_alive()`）及全树（含折叠子树）key 唯一性；所有 `projection_scope` 与每可见节点独立 `node_scope` 均经 `rt.try_create_child_scope` 分配，拒绝已销毁与 `DISPOSING` 父作用域且零 Arena 分配；
+     - **精确局部 `Splice` 与存活兄弟零重建**：单节点展开/折叠、`insert_subtree` / `insert_subtree_with_accessor` 与 `remove_subtree` 均向目标 `RxList` 仅发出单条精确局部 `Splice`（`O(|Δ_visible|)`），`update_data` 与 `expanded` / `has_children` 通过细粒度 `Atom` 原地更新，零 `SetAt` / `ReplaceAll` 退化；
+     - **对齐 `N-03` 的初始合并与防重入同步**：传入外部 `expanded_keys : @delta.RxSet[K]` 时以其为初始及响应式单一权威；未传时由节点输入初始化内部 owned `RxSet[K]`；命令式 `expand` / `collapse` / `toggle` / `set_expanded` 与外部可写 `RxSet` 经 `syncing_expanded_set` 守卫 + `rendered_expanded` 幂等差量同步防重入（兼顾 `SyncScheduler`、`QueueScheduler` 与 `rt.batch`），并对只读派生 `RxSet` 允许响应式同步而安全拒绝命令式写回；
+     - **折叠即释与 Perceus RC 零泄漏**：折叠节点时立即释放全部被隐藏后代的 `node_scope` 与 `Atom`；显式 `dispose()` 与父作用域级联销毁两条路径幂等清零 `data_eq`、`on_error`、`expanded_sub`、`owner` 与全内部容器，对外部 `target` 仅清空内容不销毁外部列表本身，销毁后 `projection.diagnostics().is_clean() && rt.diagnostics().is_clean()`。
+  3. 在 `src/reconcile/tree_projection_test.mbt` 新增 5 组三后端单测（`M-02.1 [G1]`、`[G3]`、`[G4]`、`[G5]`、`[G6]`），覆盖 `C-02` 检查组 ①、③、④、⑤、⑥ 核心场景；运行 `bash scripts/update-mbti.sh` 同步 `src/reconcile/pkg.generated.mbti` 并通过全量 `bash scripts/ci.sh`（日志见 `docs/headless-keyed-reconcile/evidence/cycle-3/m02-1-ci.txt`）。
+- **实际投入**：工作者墙钟 ~9 分钟；本步未向主 agent 提问（全部语义由 `D-03`、`D-04` 与 `N-03` 充分界定）。
 - **对照预期的完成情况**：
-  - 预期 1（三后端 `bash scripts/ci.sh` 全绿、覆盖 `C-01` 全部 `7/7` 检查组、提供 `R-02` 与 `R-03(KeyedReconciler)` 消除证据）：已达成（`native`/`js`/`wasm-gc` 三后端 12/12 全绿、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染；证据：`docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt`）。
-  - 预期 2（`git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`）：已达成（零越界修改；证据同上）。
-  - 自查与判别力确认：独立参考模型在首次运行时即精准拦截了测试生成器 `mode == 7` 中 `pick_unused_key` 漏排 `dropped` key 导致的真实重复 key，修正后 550 批全部 100% 一致通过。
-- **进度量的本步值及来源**：提案 `m01_checks_passed = 7`（`C-01` 检查组 ①②③④⑤⑥⑦ 全部落地并三后端全绿；来源：`docs/headless-keyed-reconcile/evidence/cycle-2/m01-2-ci.txt`），待验收者独立复验确认。
-- **风险消除证据**：
-  - `R-02`：测试 `M-01.2 [G6 / R-02]` 以确定性种子 `20261216U` 跑通 `550` 批复合随机交错（含全部 5 类 `ListPatch`、4 类 `ReorderKind`、全部 `UndoOp` 回滚路径与 `resync()` 恢复），与独立朴素参考模型逐批 100% 一致，可退休。
-  - `R-03(KeyedReconciler)`：测试 `M-01.2 [G7 / R-03]` 构造全部 7 个回调闭包的直接 RC 引用环并完成 200 轮交替显式/级联销毁压测，三后端双重 `is_clean()` 100% 归零（`R-03` 整体待 `M-02` 完成 `TreeProjection` 部分后完全退休）。
-- **下一步提案及理由**：提案 `M-01` 验收通过后进入 `M-02` 首步 `M-02.1`（实现 `TreeProjection[T, K]` 全显式栈架构、`FlattenedTreeNode`、`TreeNodeInput`、`try_new_with_accessor`、响应式 `@delta.RxSet[K]` 同步、可见节点独立 `node_scope` 折叠即释与核心三后端单测），按圈计划推进核心目标 2。
-- **复评或换量提案**：无需复评；若 `M-01` 验收通过，按圈计划由验收者在切至 `M-02` 时换量为 `m02_checks_passed(up)`。
-- **向主 agent 提过的问题及得到的回答**：本步无未决设计歧义，未向主 agent 提问。
+  - 全量门禁 `bash scripts/ci.sh` 在 `native`、`js`、`wasm-gc` 三后端全部退出 `0`（17/17 通过：1 根包 + 11 既有 `KeyedReconciler` 零退化 + 5 新增 `TreeProjection` 核心检查组），0 警告，`.mbti` 零漂移，`.deps/delta` 零污染。
+  - `src/reconcile/` 无任何 `extern` 声明，全 `tree_projection.mbt` 100% 显式栈无递归调用；`git diff --name-only origin/main...HEAD` 严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`（格式化时曾误触 `moon.mod`，已在提交前还原确认无越界变更）。
+- **进度量本步值及来源**：建议验收者核定 `m02_checks_passed = 5`（对应 `C-02` 检查组 ①、③、④、⑤、⑥ 已由 `M-02.1 [G1/G3/G4/G5/G6]` 在三后端验证通过；证据：`docs/headless-keyed-reconcile/evidence/cycle-3/m02-1-ci.txt`）。
+- **下一步提案及理由**：提案在圈 3 验收通过后进入 **`M-02.2`**，补齐契约 `C-02` 剩余 ②（`5,000` 节点深链树与宽树三后端零爆栈压测）与 ⑦（`TreeProjection -> KeyedReconciler` 联合管线 + 确定性种子随机树操作参考模型对照 + 多键乱序 `RxSet` 高阶组合 + Perceus 闭包环压测），退休风险 `R-03(TreeProjection)` 与 `R-04` 并将 `M-02` 标为 `待审`。
+- **复评或换量提案**：无（进展与 `C = 5` 估算一致）。
+- **向主 agent 提过的问题及回答**：无。

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/5
-current-milestone: M-01
-milestones: 0/3
-risks: 1/4
-progress: m01_checks_passed(up): 0, 4
+cycle: 2/5
+current-milestone: M-02
+milestones: 1/3
+risks: 2/4
+progress: m02_checks_passed(up): 0, 4, 7 || 0
 reentries: 0
-next-step: M-01.2
+next-step: M-02.1
 ```
 
 # 设计文档：键控 RxList 批处理作用域对账器与非递归层级树增量拍平投影
@@ -111,8 +111,8 @@ next-step: M-01.2
 | 编号 | 不确定的量 | 依赖它的决定 | 消除方式与分支 | 状态 |
 |---|---|---|---|---|
 | R-01 | `@delta` 父作用域处于 `DISPOSING` 期间 `rt.try_create_child_scope(owner=...)` 是否 100% 拒绝且零 Arena 分配 | D-02, D-04 | 立项期已核查 `.deps/delta/src/core/scope.mbt:33-52`、`runtime.mbt:2021-2028` 与 `core_wbtest.mbt:2350-2371`，确认 `dispose_scope` 预解除整个子树武装且 `try_create_child_scope` 对 `DISPOSING` 返回 `None` 且零分配。 | 已退休 |
-| R-02 | 多条 `ListPatch` 同批次任意交错（先删后插、先插后删、`Clear` 后恢复、含重复 key 原子回滚）时，三阶段增量回滚算法是否 100% 与朴素参考模型一致且不破坏既有 `OwnerScope` | D-02 | 安排在 `M-01`：实现确定性种子随机交错测试（500+ 批次，混合合法与故意重复 key/越界补丁）与朴素参考模型逐项核对 `keys`、`ScopeId` 保活与 `entries`；若发现回滚边界反例，立即按同类普查修补或触发再设计。 | 开放 |
-| R-03 | Perceus RC 下 `RxList::on_change` / `RxSet::on_change` 订阅与用户回调闭包在显式 `dispose()` 与父作用域级联销毁两条路径下是否零闭包滞留 | D-04 | 安排在 `M-01`（`KeyedReconciler`）与 `M-02`（`TreeProjection`）：构造闭包捕获外部状态与模拟清理追踪，在三后端断言两条销毁路径均使 `diagnostics().is_clean() && rt.diagnostics().is_clean()`；若出现泄漏则拆解内部共享引用结构。 | 开放 |
+| R-02 | 多条 `ListPatch` 同批次任意交错（先删后插、先插后删、`Clear` 后恢复、含重复 key 原子回滚）时，三阶段增量回滚算法是否 100% 与朴素参考模型一致且不破坏既有 `OwnerScope` | D-02 | 安排在 `M-01`：已在 `M-01.2` 通过 `M-01.2 [G6 / R-02]`（确定性种子 `20261216U`、550 复合批次含 5 类 `ListPatch`、4 类 `ReorderKind`、全部 `UndoOp` 回滚与 `resync()` 恢复）与独立朴素参考模型逐批 100% 一致，并在圈 2 干净克隆三后端全绿复验（`evidence/cycle-2/acceptance-clean-ci.txt`）。 | 已退休 |
+| R-03 | Perceus RC 下 `RxList::on_change` / `RxSet::on_change` 订阅与用户回调闭包在显式 `dispose()` 与父作用域级联销毁两条路径下是否零闭包滞留 | D-04 | 安排在 `M-01`（`KeyedReconciler`，圈 2 已通过 `M-01.2 [G7 / R-03]` 全部 7 闭包直接 RC 环与 200 轮压测双 `is_clean()` 复验）与 `M-02`（`TreeProjection`，待完成）：构造闭包捕获外部状态与模拟清理追踪，在三后端断言两条销毁路径均使 `diagnostics().is_clean() && rt.diagnostics().is_clean()`；若出现泄漏则拆解内部共享引用结构。 | 开放 |
 | R-04 | `5,000+` 深度链树在 `native`/`js`/`wasm-gc` 三后端下显式栈拍平、局部展开/折叠与 `RxSet::replace` 多键乱序同步是否零爆栈、零 `SetAt` 退化且折叠即释 `node_scope` | D-03 | 安排在 `M-02`：在三后端实跑 `5,000` 深度链树与宽树压测，订阅目标 `RxList::on_change` 断言每次展开/折叠仅发单条局部 `Splice`、存活兄弟零重建、折叠后 `rt.diagnostics().active_scopes` 与 `active_atoms` 精确回落。 | 开放 |
 
 ## 5. 验收契约
@@ -154,7 +154,7 @@ next-step: M-01.2
 
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 估算圈数 |
 |---|---|---|---|---|---|---|
-| M-01 | 待审 | 无 | R-01, R-02, R-03, R-04, R-05, R-08, R-09 | R-02, R-03(KeyedReconciler) | `m01_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
+| M-01 | 已完成 | 无 | R-01, R-02, R-03, R-04, R-05, R-08, R-09 | R-02, R-03(KeyedReconciler) | `m01_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
 | M-02 | 开放 | M-01 | R-01, R-06, R-07, R-08, R-09 | R-03(TreeProjection), R-04 | `m02_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
 | M-03 | 开放 | M-02 | R-01, R-10 | 无（终态合入收口） | `m03_gates_passed(up)`（目标 `4` 项合入与干净克隆门禁全绿） | 1 |
 
