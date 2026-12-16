@@ -29,19 +29,37 @@
 
 ## 4. 代码职责
 
-`moon.mod` 设置 `source = "src"`，子包依赖严格单向无环（各领域子包彼此独立，仅依赖 `fluxionlab/delta`）：
+`moon.mod` 设置 `source = "src"`，五大独立领域子包与统一根门面均已落地；子包依赖严格单向无环（五大子包彼此独立，仅依赖 `fluxionlab/delta` 或零外部依赖，根包只做单向 `pub using` 重导出）：
 
-| 位置 | 职责与约束 |
-| --- | --- |
-| `src/fenwick/` | `FenwickHeights`、`SpanMaxTree` 与滚动锚点补偿算术 |
-| `src/reconcile/` | `KeyedReconciler`（批末延迟销毁 `OwnerScope`）与非递归 `TreeProjection` |
-| `src/utf16/` | UTF-16 代理对/`CRLF`/扩展字素簇与 CJK/ASCII 词边界纯函数 |
-| `src/undo/` | 绑定 `OwnerScope` 自动清零闭包的合并撤销/重做栈 `UndoStack` |
-| `src/overlay/` | 12 方位浮层翻转、负坐标多屏视口钳制与箭头偏移纯几何 |
-| `src/` 根包 | 轻量同构统一门面（Facade），重导出各子包核心公开类型与构造器 |
+| 位置 | 包名 | 落地状态与核心导出 |
+| --- | --- | --- |
+| `src/fenwick/` | `fluxionlab/headless/fenwick` | 已落地：`FenwickHeights`、`SpanMaxTree`、`compute_anchor_scroll_adjustment`、`sanitize_size`、`validate_reorder_info` |
+| `src/reconcile/` | `fluxionlab/headless/reconcile` | 已落地：`KeyedReconciler`（批末延迟销毁 `OwnerScope`）、非递归 `TreeProjection`、`FlattenedTreeNode`、`TreeNodeInput`、`TreeNodeSnapshot`、`KeyedMountCtx`、`MountedEntry`、`ReconcileError`、`ReconcilerStats`、`TreeProjectionStats`、`RetainedDiagnostics`、`validate_reorder_info` |
+| `src/utf16/` | `fluxionlab/headless/utf16` | 已落地（零外部依赖）：UTF-16 偏移对齐、代理对/`CRLF`/扩展字素簇、CJK/ASCII 词边界、行边界与防溢出区间等 21 个纯函数 |
+| `src/undo/` | `fluxionlab/headless/undo` | 已落地：绑定 `OwnerScope` 自动清零闭包的合并撤销/重做栈 `UndoStack` 与 `UndoDiagnostics` |
+| `src/overlay/` | `fluxionlab/headless/overlay` | 已落地（零外部依赖）：`OverlayRect`、`OverlaySize`、`OverlayEdges`、`OverlayPlacement`（12 方位）、`FlipAxisPolicy`、`OverlayLayoutResult`、`compute_overlay_layout`、`compute_overlay_layout_for_point`、`sanitize_finite`、`sanitize_non_negative` |
+| `src/` 根包 | `fluxionlab/headless` | 已落地：统一同构门面（`src/headless.mbt` 通过 `pub using` 零包装重导出五大子包全部 49 个不重复公开符号，保留 `version()`；同名 `validate_reorder_info` 指向 `@fenwick::validate_reorder_info`）；`src/README.mbt.md -> ../README.mbt.md` 相对符号链接保障 `README.mbt.md` doctests 在三后端真实编译与执行；`src/headless_test.mbt` 提供纯黑盒门面全量校验、十万级跨子包集成演练与 200 轮四层零泄漏长稳回归 |
 
 ## 5. 编码与门禁纪律
 
 1. 顶层项以 `///|` 分隔，公开函数写明完整类型签名。
 2. 修改源码后统一执行 `bash scripts/update-mbti.sh` 更新并提交 `pkg.generated.mbti`；严禁手工编辑 `.mbti` 或无路径裸跑 `moon info` 触碰只读上游 `.deps/delta`。
-3. 每步与每个里程碑结束前必须通过 `bash scripts/ci.sh`（覆盖格式、`.mbti` 零漂移、三后端 `--deny-warn` 检查与全量测试、`.deps/delta` 零污染），支持多 Git worktree 完全并行独立执行。
+3. 改动提交前必须通过 `bash scripts/ci.sh`（覆盖格式、`.mbti` 零漂移、三后端 `--deny-warn` 检查与全量测试、`.deps/delta` 零污染），支持多 Git worktree 完全并行独立执行。
+
+## 6. 调研入口
+
+- **门面与实战示例**：[`README.mbt.md`](../README.mbt.md)（含三后端可执行 `mbt check` 联合示例）与 [`src/headless.mbt`](../src/headless.mbt)。
+- **跨仓边界规范**：[`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)。
+- **公开接口权威快照**：[`src/pkg.generated.mbti`](../src/pkg.generated.mbti) 及各子包 `src/{fenwick,reconcile,utf16,undo,overlay}/pkg.generated.mbti`。
+- **黑盒集成与长稳回归**：[`src/headless_test.mbt`](../src/headless_test.mbt) 及各子包 `*_test.mbt`。
+- **本地门禁与远端 CI 定义**：[`scripts/ensure-deps.sh`](../scripts/ensure-deps.sh)、[`scripts/update-mbti.sh`](../scripts/update-mbti.sh)、[`scripts/ci.sh`](../scripts/ci.sh)、[`.github/workflows/ci.yml`](../.github/workflows/ci.yml)。
+
+## 7. 测试与运行环境
+
+- **工具链与三后端**：MoonBit 工具链（`~/.moon/bin/moon`，与 `.github/workflows/ci.yml` 锁定版本一致）与 Node.js（供 `js` 后端执行测试）；全仓代码与 `README.mbt.md` doctests 统一在 `native`、`js`、`wasm-gc` 三后端执行 `--deny-warn` 类型检查与全量单测。
+- **只读上游依赖（`.deps/delta`）**：通过 `bash scripts/ensure-deps.sh` 自动将同级 `fluxionlab/delta` 检出（或显式传入 `DELTA_DIR=/path/to/delta`）软链至 `.deps/delta`；远端 CI 按 `.github/workflows/ci.yml` 锁定 commit 检出 `.deps/delta`。`.deps/delta` 严格只读，严禁修改其工作树。
+- **常用命令**：
+  - 准备依赖：`bash scripts/ensure-deps.sh`（独立克隆环境可指定 `DELTA_DIR=/path/to/delta bash scripts/ensure-deps.sh`）
+  - 格式化并同步接口：`bash scripts/update-mbti.sh`（底层仅对 `src/**/moon.pkg` 包路径执行 `moon info`，并格式化 `./src` 与 `README.mbt.md`）
+  - 全量本地门禁：`bash scripts/ci.sh`（依次运行依赖检查、`moon fmt --check ./src`、`.mbti` 零漂移校验、三后端 `moon check --deny-warn` 与 `moon test`、`.deps/delta` 零污染校验）
+  - 远端 CI：GitHub Actions `.github/workflows/ci.yml` 在 `ubuntu-latest` 与 `macos-latest` 双平台矩阵运行 `bash scripts/ci.sh`。
