@@ -230,3 +230,14 @@
 - 用量：无
 - 活动墙钟：<1 分钟
 - 下一步：等待 `M-03.1` 工作者完成 `origin/main` 合并、`bash scripts/ci.sh` 与 `PR+CI` 合入 `main`，并交付检查点与「工作者提案」。
+
+## [c=5 · M-03.1] 工作者
+- 模型与强度：Gemini 4 Neon / High
+- 结论：已完成 `M-03.1` 全部工作者侧门禁（`C-03` 门禁 1–3）：无冲突合并最新 `origin/main`（`1aa6904` -> `64f40b0`），边界检查确认 `0` 个越界文件（严格仅含 `src/reconcile/**` 与 `docs/headless-keyed-reconcile/**`）；合并后本地 `bash scripts/ci.sh` 在 `native`/`js`/`wasm-gc` 三后端 60/60 全部通过、0 警告、`.mbti` 零漂移、`.deps/delta` 零污染；推送 `26df371` 并创建 PR #3（`https://github.com/fluxionlab/headless/pull/3`），`CI / check (ubuntu-latest)` 与 `CI / check (macos-latest)` 2/2 全绿后以 `--merge`（未传 `--delete-branch`）合入 `origin/main`（合并提交 `e975878976528fac3e679e687793307a51522979`，first-parent diff `0` 越界）；已将 `M-03` 标为 `待审`、填写「工作者提案」并提交推送检查点，交由圈 5 验收者在 `origin/main` 干净克隆上执行最终验收。
+- 预期核对：本角色不核对上一轮预期（由验收者独立核对）。
+- 本轮预期与预计投入：提案圈 5 验收者在 `origin/main`（`e975878`）干净克隆上完成 `C-03` 门禁 4 并核定 `M-03` `已完成`、任务终态 `已完成`（预计验收者墙钟 `2–4 分钟`）。
+- 偏离说明：无。
+- 证据位置：`docs/headless-keyed-reconcile/evidence/cycle-5/boundary-check.txt`、`docs/headless-keyed-reconcile/evidence/cycle-5/ci-local.txt`、`docs/headless-keyed-reconcile/evidence/cycle-5/pr-checks-and-merge.txt`、`docs/headless-keyed-reconcile/headless-keyed-reconcile-acceptance.md`（「工作者提案」段）。
+- 用量：无
+- 活动墙钟：~3 分钟
+- 下一步：交由圈 5 验收者在 `origin/main` 干净克隆上复验 `M-03`（`待审`）。

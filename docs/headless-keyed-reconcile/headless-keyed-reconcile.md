@@ -156,7 +156,7 @@ next-step: M-03.1
 |---|---|---|---|---|---|---|
 | M-01 | 已完成 | 无 | R-01, R-02, R-03, R-04, R-05, R-08, R-09 | R-02, R-03(KeyedReconciler) | `m01_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
 | M-02 | 已完成 | M-01 | R-01, R-06, R-07, R-08, R-09 | R-03(TreeProjection), R-04 | `m02_checks_passed(up)`（目标 `7` 项契约检查组全绿） | 2 |
-| M-03 | 开放 | M-02 | R-01, R-10 | 无（终态合入收口） | `m03_gates_passed(up)`（目标 `4` 项合入与干净克隆门禁全绿） | 1 |
+| M-03 | 待审 | M-02 | R-01, R-10 | 无（终态合入收口） | `m03_gates_passed(up)`（目标 `4` 项合入与干净克隆门禁全绿） | 1 |
 
 ### M-01：`KeyedReconciler[T, K]` 竖切、批末延迟销毁与全量对账验证
 - **可观察结果**：`src/reconcile/` 包建成并可三后端编译测试；`KeyedReconciler[T, K]` 完整支持 5 类 `ListPatch`、同批删插/重排/更新 100% 保活 `ScopeId`、批末精确一次 `dispose()`、重复 key 与 `DISPOSING` 原子拒绝、Perceus 闭包清零与双 `is_clean()`，`pkg.generated.mbti` 同步无漂移，`bash scripts/ci.sh` 全绿。
