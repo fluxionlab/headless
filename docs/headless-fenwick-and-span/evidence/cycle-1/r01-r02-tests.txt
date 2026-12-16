@@ -1,0 +1,42 @@
+=== native ===
+./_build/native/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.exe fenwick_test.mbt:0-7
+./_build/native/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.exe fenwick_wbtest.mbt:0-3
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:124 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:150 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:200 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:259 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:290 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:438 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:585 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:154 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+Total tests: 10, passed: 10, failed: 0.
+=== js ===
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.js fenwick_test.mbt:0-7
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.js fenwick_wbtest.mbt:0-3
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:124 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:150 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:200 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:259 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:290 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:438 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:585 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:154 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+Total tests: 10, passed: 10, failed: 0.
+=== wasm-gc ===
+moonrun '--test-args=fenwick_test.mbt:0-7' ./_build/wasm-gc/debug/test/fluxionlab/headless/fenwick/fenwick.blackbox_test.wasm --
+moonrun '--test-args=fenwick_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/headless/fenwick/fenwick.whitebox_test.wasm --
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:124 ("sanitize_size normalizes NaN, infinities, negatives, and -0.0") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:150 ("FenwickHeights constructors, sanitization, and non-aliasing") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:200 ("FenwickHeights index_at_offset and visible_range boundary cases") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:259 ("FenwickHeights swap and splice validation and mutation") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:290 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:438 ("FenwickHeights deterministic randomized differential test vs naive reference") ok
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:585 ("FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:32 ("wb: max_power_of_two edge cases") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:46 ("wb: 100k rows O(log N) step count bounds on real production loops") ok
+[fluxionlab/headless] test fenwick/fenwick_wbtest.mbt:154 ("wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates") ok
+Total tests: 10, passed: 10, failed: 0.
