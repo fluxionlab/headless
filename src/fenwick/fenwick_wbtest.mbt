@@ -5,7 +5,7 @@ fn FenwickHeights::last_op_steps(self : FenwickHeights) -> Int32 {
 
 ///|
 /// Deterministic xorshift32 PRNG for reproducible whitebox stress tests.
-fn wb_next_u32(state : Ref[UInt]) -> UInt {
+fn wb_next_u32(state : Ref[UInt32]) -> UInt32 {
   let mut x = state.val
   x = x ^ (x << 13)
   x = x ^ (x >> 17)
@@ -15,7 +15,7 @@ fn wb_next_u32(state : Ref[UInt]) -> UInt {
 }
 
 ///|
-fn wb_rand_int(state : Ref[UInt], bound : Int32) -> Int32 {
+fn wb_rand_int(state : Ref[UInt32], bound : Int32) -> Int32 {
   (wb_next_u32(state) % bound.reinterpret_as_uint()).reinterpret_as_int()
 }
 
@@ -46,7 +46,7 @@ test "wb: max_power_of_two edge cases" {
 test "wb: 100k rows O(log N) step count bounds on real production loops" {
   let n : Int32 = 100_000
   let tree = FenwickHeights::new(n, 32.0)
-  let rng : Ref[UInt] = { val: 0x1357_9BDFU }
+  let rng : Ref[UInt32] = { val: 0x1357_9BDFU, }
 
   // 1. Out-of-bounds and unchanged set_size do zero BIT steps.
   assert_false(tree.set_size(-1, 50.0))
@@ -58,7 +58,9 @@ test "wb: 100k rows O(log N) step count bounds on real production loops" {
 
   // 2. 1,000 deterministic random single-point updates + critical indices.
   let mut max_set_steps : Int32 = 0
-  let critical : Array[Int32] = [0, 1, 2, 32_767, 65_535, 65_536, 99_998, 99_999]
+  let critical : Array[Int32] = [
+    0, 1, 2, 32_767, 65_535, 65_536, 99_998, 99_999,
+  ]
   for i = 0; i < critical.length(); i = i + 1 {
     let idx = critical[i]
     let next_h = 40.0 + i.to_double() * 3.25
@@ -156,7 +158,7 @@ test "wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic 
   let initial_h = 100.0
   let tree = FenwickHeights::new(n, initial_h)
   let naive : Array[Double] = Array::make(n, initial_h)
-  let rng : Ref[UInt] = { val: 0x2468_ACE1U }
+  let rng : Ref[UInt32] = { val: 0x2468_ACE1U, }
 
   // 2,000 deterministic non-dyadic updates (0.1, 0.3, 0.7, 33.7, 179.9, etc.).
   let non_dyadic : Array[Double] = [
@@ -229,5 +231,124 @@ test "wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic 
     exact_total = exact_total + naive[i]
   }
   assert_true(wb_abs(tree.total_size() - exact_total) < 1.0e-6)
-  assert_true(wb_abs(tree.offset_of(65_536) - (prefix[65_536] - prefix[1] + naive[0])) < 1.0e-6)
+  assert_true(
+    wb_abs(tree.offset_of(65_536) - (prefix[65_536] - prefix[1] + naive[0])) <
+    1.0e-6,
+  )
+}
+
+///|
+fn SpanMaxTree::last_op_steps(self : SpanMaxTree) -> Int32 {
+  self.last_op_steps
+}
+
+///|
+test "wb: next_power_of_two edge cases" {
+  assert_eq(next_power_of_two(-5), 0)
+  assert_eq(next_power_of_two(0), 0)
+  assert_eq(next_power_of_two(1), 1)
+  assert_eq(next_power_of_two(2), 2)
+  assert_eq(next_power_of_two(3), 4)
+  assert_eq(next_power_of_two(4), 4)
+  assert_eq(next_power_of_two(5), 8)
+  assert_eq(next_power_of_two(65_535), 65_536)
+  assert_eq(next_power_of_two(65_536), 65_536)
+  assert_eq(next_power_of_two(65_537), 131_072)
+  assert_eq(next_power_of_two(100_000), 131_072)
+  assert_eq(next_power_of_two(131_072), 131_072)
+  assert_eq(next_power_of_two(131_073), 262_144)
+}
+
+///|
+test "wb: SpanMaxTree 100k O(log N) set_span step bounds and internal invariant" {
+  let n : Int32 = 100_000
+  let tree = SpanMaxTree::new(n, 100.0)
+  assert_eq(tree.length(), n)
+  assert_eq(tree.leaf_cap, 131_072)
+  assert_eq(tree.max_span(), 100.0)
+
+  // 1. Out-of-bounds and unchanged set_span do zero traversal steps.
+  assert_false(tree.set_span(-1, 500.0))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_false(tree.set_span(n, 500.0))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_false(tree.set_span(42, 100.0))
+  assert_eq(tree.last_op_steps(), 0)
+
+  // 2. Single-element tree has leaf_cap == 1 (root is leaf) -> 0 parent steps.
+  let single = SpanMaxTree::new(1, 10.0)
+  assert_eq(single.leaf_cap, 1)
+  assert_true(single.set_span(0, 75.5))
+  assert_eq(single.last_op_steps(), 0)
+  assert_eq(single.max_span(), 75.5)
+
+  // 3. Raising a leaf above global max propagates all 17 levels to root.
+  let mut max_steps_seen : Int32 = 0
+  assert_true(tree.set_span(99_999, 5_000.0))
+  assert_eq(tree.last_op_steps(), 17)
+  assert_eq(tree.max_span(), 5_000.0)
+  max_steps_seen = tree.last_op_steps()
+
+  // Shrinking the unique max also propagates all 17 levels back to root.
+  assert_true(tree.set_span(99_999, 120.0))
+  assert_eq(tree.last_op_steps(), 17)
+  assert_eq(tree.max_span(), 120.0)
+
+  // 4. Critical indices and 2,000 deterministic random updates stay strictly <= 17 steps.
+  let rng : Ref[UInt32] = { val: 0x51A7_9C3DU, }
+  let critical : Array[Int32] = [
+    0, 1, 2, 32_767, 65_535, 65_536, 99_998, 99_999,
+  ]
+  for i = 0; i < critical.length(); i = i + 1 {
+    let idx = critical[i]
+    let next_v = 200.0 + i.to_double() * 55.25
+    assert_true(tree.set_span(idx, next_v))
+    let steps = tree.last_op_steps()
+    assert_true(steps >= 1 && steps <= 17)
+    if steps > max_steps_seen {
+      max_steps_seen = steps
+    }
+  }
+  for k = 0; k < 2_000; k = k + 1 {
+    let idx = wb_rand_int(rng, n)
+    let cur = tree.span_at(idx).unwrap()
+    let raw = match k % 5 {
+      0 => 0.0
+      1 => 10_000.0 + (k % 17).to_double() * 0.3
+      2 => 100.0
+      3 => -25.0
+      _ => 50.0 + wb_rand_int(rng, 4_000).to_double() * 0.25
+    }
+    let expected = sanitize_size(raw)
+    let changed = tree.set_span(idx, raw)
+    assert_eq(changed, expected != cur)
+    if changed {
+      let steps = tree.last_op_steps()
+      assert_true(steps >= 1 && steps <= 17)
+      if steps > max_steps_seen {
+        max_steps_seen = steps
+      }
+    } else {
+      assert_eq(tree.last_op_steps(), 0)
+    }
+  }
+  assert_eq(max_steps_seen, 17)
+
+  // 5. swap step bounds (<= 34 across two set_span calls).
+  assert_true(tree.set_span(3, 12_345.0))
+  assert_true(tree.set_span(98_765, 67.5))
+  assert_true(tree.swap(3, 98_765))
+  let swap_steps = tree.last_op_steps()
+  assert_true(swap_steps >= 2 && swap_steps <= 34)
+
+  // 6. Verify every internal segment-tree node invariant and unused trailing slots.
+  for i = 1; i < tree.leaf_cap; i = i + 1 {
+    let left = tree.tree[i << 1]
+    let right = tree.tree[(i << 1) | 1]
+    let expected_node = if left >= right { left } else { right }
+    assert_eq(tree.tree[i], expected_node)
+  }
+  for i = n; i < tree.leaf_cap; i = i + 1 {
+    assert_eq(tree.tree[tree.leaf_cap + i], 0.0)
+  }
 }

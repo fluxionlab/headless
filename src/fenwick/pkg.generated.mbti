@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn compute_anchor_scroll_adjustment(current_scroll_offset~ : Double, anchor_old_offset~ : Double, anchor_new_offset~ : Double, max_scroll~ : Double, preserve_at_top? : Bool) -> Double
+
 pub fn sanitize_size(Double) -> Double
 
 pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
@@ -31,6 +33,22 @@ pub fn FenwickHeights::splice(Self, Int32, Int32, Array[Double]) -> Bool
 pub fn FenwickHeights::swap(Self, Int32, Int32) -> Bool
 pub fn FenwickHeights::total_size(Self) -> Double
 pub fn FenwickHeights::visible_range(Self, Double, Double, overscan? : Int32) -> (Int32, Int32)
+
+pub struct SpanMaxTree {
+  // private fields
+}
+pub fn SpanMaxTree::apply_reorder(Self, @patch.ReorderInfo) -> Bool
+pub fn SpanMaxTree::clear(Self) -> Unit
+pub fn SpanMaxTree::from_spans(Array[Double]) -> Self
+pub fn SpanMaxTree::is_empty(Self) -> Bool
+pub fn SpanMaxTree::length(Self) -> Int32
+pub fn SpanMaxTree::max_span(Self) -> Double
+pub fn SpanMaxTree::new(Int32, Double) -> Self
+pub fn SpanMaxTree::replace_all(Self, Array[Double]) -> Unit
+pub fn SpanMaxTree::set_span(Self, Int32, Double) -> Bool
+pub fn SpanMaxTree::span_at(Self, Int32) -> Double?
+pub fn SpanMaxTree::splice(Self, Int32, Int32, Array[Double]) -> Bool
+pub fn SpanMaxTree::swap(Self, Int32, Int32) -> Bool
 
 // Type aliases
 

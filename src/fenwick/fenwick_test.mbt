@@ -8,7 +8,7 @@ fn bb_abs(x : Double) -> Double {
 }
 
 ///|
-fn bb_next_u32(state : Ref[UInt]) -> UInt {
+fn bb_next_u32(state : Ref[UInt32]) -> UInt32 {
   let mut x = state.val
   x = x ^ (x << 13)
   x = x ^ (x >> 17)
@@ -18,7 +18,7 @@ fn bb_next_u32(state : Ref[UInt]) -> UInt {
 }
 
 ///|
-fn bb_rand_int(state : Ref[UInt], bound : Int32) -> Int32 {
+fn bb_rand_int(state : Ref[UInt32], bound : Int32) -> Int32 {
   (bb_next_u32(state) % bound.reinterpret_as_uint()).reinterpret_as_int()
 }
 
@@ -111,7 +111,9 @@ fn assert_matches_naive(
   assert_eq(tree.size_at(n), None)
   for i = 0; i < n; i = i + 1 {
     assert_eq(tree.size_at(i), Some(expected[i]))
-    assert_true(bb_abs(tree.offset_of(i) - naive_offset_of(expected, i)) < 1.0e-9)
+    assert_true(
+      bb_abs(tree.offset_of(i) - naive_offset_of(expected, i)) < 1.0e-9,
+    )
   }
   let total = naive_offset_of(expected, n)
   assert_true(bb_abs(tree.total_size() - total) < 1.0e-9)
@@ -436,7 +438,7 @@ test "R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo repre
 
 ///|
 test "FenwickHeights deterministic randomized differential test vs naive reference" {
-  let rng : Ref[UInt] = { val: 0xC0FF_EE42U }
+  let rng : Ref[UInt32] = { val: 0xC0FF_EE42U, }
   let nan = 0.0 / 0.0
   let pos_inf = 1.0 / 0.0
   let neg_inf = -1.0 / 0.0
@@ -590,11 +592,14 @@ test "FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability" {
   assert_eq(tree.index_at_offset(0.0), 0)
   assert_eq(tree.index_at_offset(9_999_950.0), 99_999)
   assert_eq(tree.index_at_offset(10_000_000.0), 99_999)
-  assert_eq(tree.visible_range(5_000_000.0, 500.0, overscan=2), (49_998, 50_007))
+  assert_eq(
+    tree.visible_range(5_000_000.0, 500.0, overscan=2),
+    (49_998, 50_007),
+  )
 
   // Apply 1,500 deterministic non-dyadic updates and cross-check with naive reference.
   let naive : Array[Double] = Array::make(n, 100.0)
-  let rng : Ref[UInt] = { val: 0xDEAD_BEEFU }
+  let rng : Ref[UInt32] = { val: 0xDEAD_BEEFU, }
   for k = 0; k < 1_500; k = k + 1 {
     let idx = bb_rand_int(rng, n)
     let h = 20.0 + bb_rand_int(rng, 500).to_double() * 0.3
@@ -612,4 +617,797 @@ test "FenwickHeights 100k rows 1e7 px blackbox precision and lookup stability" {
     running = running + naive[i]
   }
   assert_true(bb_abs(tree.total_size() - running) < 1.0e-6)
+}
+
+///|
+fn naive_max_span(spans : Array[Double]) -> Double {
+  let mut best = 0.0
+  for i = 0; i < spans.length(); i = i + 1 {
+    if spans[i] > best {
+      best = spans[i]
+    }
+  }
+  best
+}
+
+///|
+fn assert_non_neg_finite_no_neg_zero(v : Double) -> Unit raise {
+  assert_false(v.is_nan())
+  assert_false(v.is_inf())
+  assert_true(v >= 0.0)
+  if v == 0.0 {
+    assert_true(1.0 / v > 0.0)
+  }
+}
+
+///|
+fn assert_span_matches_naive(
+  tree : @fenwick.SpanMaxTree,
+  expected : Array[Double],
+) -> Unit raise {
+  let n = expected.length()
+  assert_eq(tree.length(), n)
+  assert_eq(tree.is_empty(), n == 0)
+  assert_eq(tree.span_at(-1), None)
+  assert_eq(tree.span_at(n), None)
+  for i = 0; i < n; i = i + 1 {
+    let got = tree.span_at(i).unwrap()
+    assert_non_neg_finite_no_neg_zero(got)
+    assert_eq(got, expected[i])
+  }
+  let m = tree.max_span()
+  assert_non_neg_finite_no_neg_zero(m)
+  assert_eq(m, naive_max_span(expected))
+}
+
+///|
+test "SpanMaxTree constructors, sanitization, non-aliasing, and capacity boundaries" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  // Negative and zero counts construct empty trees.
+  let empty_neg = @fenwick.SpanMaxTree::new(-8, 120.0)
+  assert_span_matches_naive(empty_neg, [])
+  let empty_zero = @fenwick.SpanMaxTree::new(0, 120.0)
+  assert_span_matches_naive(empty_zero, [])
+  let empty_from = @fenwick.SpanMaxTree::from_spans([])
+  assert_span_matches_naive(empty_from, [])
+
+  // Non-finite / negative / -0.0 default spans clamp to +0.0.
+  assert_span_matches_naive(@fenwick.SpanMaxTree::new(4, nan), [
+    0.0, 0.0, 0.0, 0.0,
+  ])
+  assert_span_matches_naive(@fenwick.SpanMaxTree::new(3, pos_inf), [
+    0.0, 0.0, 0.0,
+  ])
+  assert_span_matches_naive(@fenwick.SpanMaxTree::new(2, neg_inf), [0.0, 0.0])
+  assert_span_matches_naive(@fenwick.SpanMaxTree::new(2, -12.0), [0.0, 0.0])
+  assert_span_matches_naive(@fenwick.SpanMaxTree::new(2, -0.0), [0.0, 0.0])
+
+  // Power-of-two and non-power-of-two sizes (1..9).
+  for sz = 1; sz <= 9; sz = sz + 1 {
+    let init = @fenwick.SpanMaxTree::new(sz, 42.5)
+    let exp = Array::make(sz, 42.5)
+    assert_span_matches_naive(init, exp)
+    // Lower every element one by one to ensure unused leaf slots stay 0.0.
+    for i = 0; i < sz; i = i + 1 {
+      let next_v = (sz - i).to_double()
+      assert_true(init.set_span(i, next_v))
+      exp[i] = next_v
+      assert_span_matches_naive(init, exp)
+    }
+  }
+
+  // from_spans sanitizes and does not alias the caller array.
+  let raw : Array[Double] = [100.0, -5.0, nan, pos_inf, neg_inf, -0.0, 250.5]
+  let tree = @fenwick.SpanMaxTree::from_spans(raw)
+  raw[0] = 9_999.0
+  assert_span_matches_naive(tree, [100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 250.5])
+
+  // set_span Bool return semantics: OOB or unchanged sanitized value returns false.
+  assert_false(tree.set_span(-1, 50.0))
+  assert_false(tree.set_span(7, 50.0))
+  assert_false(tree.set_span(1, nan))
+  assert_false(tree.set_span(1, pos_inf))
+  assert_false(tree.set_span(1, -99.0))
+  assert_false(tree.set_span(1, -0.0))
+  assert_false(tree.set_span(0, 100.0))
+  assert_true(tree.set_span(1, 300.25))
+  assert_span_matches_naive(tree, [100.0, 300.25, 0.0, 0.0, 0.0, 0.0, 250.5])
+
+  // replace_all does not alias caller array; clear resets to empty.
+  let fresh : Array[Double] = [nan, 180.0, -3.0, 90.0]
+  tree.replace_all(fresh)
+  fresh[1] = 1.0
+  assert_span_matches_naive(tree, [0.0, 180.0, 0.0, 90.0])
+  tree.clear()
+  assert_span_matches_naive(tree, [])
+  assert_false(tree.set_span(0, 10.0))
+}
+
+///|
+test "SpanMaxTree max fallback on shrink, duplicates, splice, swap, and reorder" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+
+  // Unique and duplicate maxima shrinking / zeroing / deleting.
+  let tree = @fenwick.SpanMaxTree::from_spans([
+    120.0, 500.0, 320.5, 500.0, 80.0, 500.0, 410.0,
+  ])
+  assert_eq(tree.max_span(), 500.0)
+
+  // Shrink first duplicate -> still 500.0.
+  assert_true(tree.set_span(1, 200.0))
+  assert_eq(tree.max_span(), 500.0)
+
+  // Zero second duplicate via NaN -> still 500.0.
+  assert_true(tree.set_span(3, nan))
+  assert_eq(tree.max_span(), 500.0)
+
+  // Shrink final duplicate below 410.0 -> exact fallback to 410.0.
+  assert_true(tree.set_span(5, 399.75))
+  assert_eq(tree.max_span(), 410.0)
+
+  // Delete index 6 (410.0) via splice -> exact fallback to 399.75.
+  assert_true(tree.splice(6, 1, []))
+  assert_eq(tree.max_span(), 399.75)
+
+  // Replace index 5 (399.75) with -Inf -> sanitized to 0.0, fallback to 320.5.
+  assert_true(tree.set_span(5, -pos_inf))
+  assert_eq(tree.max_span(), 320.5)
+
+  // Invalid swap and splice return false and preserve exact state.
+  let snapshot : Array[Double] = [120.0, 200.0, 320.5, 0.0, 80.0, 0.0]
+  assert_span_matches_naive(tree, snapshot)
+  assert_false(tree.swap(-1, 0))
+  assert_false(tree.swap(0, 6))
+  assert_false(tree.splice(-1, 0, [999.0]))
+  assert_false(tree.splice(0, -1, [999.0]))
+  assert_false(tree.splice(7, 0, [999.0]))
+  assert_false(tree.splice(4, 3, [999.0]))
+  assert_false(tree.splice(2, 2_147_483_647, [999.0]))
+  assert_span_matches_naive(tree, snapshot)
+
+  // Valid no-op swap & splice, head insert with larger max, then remove head.
+  assert_true(tree.swap(2, 2))
+  assert_true(tree.splice(2, 0, []))
+  assert_true(tree.splice(0, 0, [777.0, nan]))
+  assert_span_matches_naive(tree, [
+    777.0, 0.0, 120.0, 200.0, 320.5, 0.0, 80.0, 0.0,
+  ])
+  assert_true(tree.splice(0, 2, []))
+  assert_span_matches_naive(tree, snapshot)
+
+  // Invalid ReorderInfo rejected with zero state mutation across all 4 representations.
+  let invalid_reorders : Array[@delta.ReorderInfo] = [
+    @delta.ReorderInfo::from_permutation(
+      Sort,
+      FixedArray::from_array([0, 1, 2, 3, 4, 5, 6]),
+    ),
+    @delta.ReorderInfo::from_swap(0, 5, 2),
+    @delta.ReorderInfo::from_reposition(0, 5, 2),
+    @delta.ReorderInfo::from_moves(Reorder, [(0, 6), (6, 0)]),
+    @delta.ReorderInfo::from_moves(Reorder, [(99, 99)]),
+    @delta.ReorderInfo::from_moves(Reorder, [(0, 1)]),
+  ]
+  for i = 0; i < invalid_reorders.length(); i = i + 1 {
+    assert_false(tree.apply_reorder(invalid_reorders[i]))
+    assert_span_matches_naive(tree, snapshot)
+  }
+
+  // Valid reorders (small SWAP, REPOSITION, EXPLICIT, PERM) keep internal nodes synced
+  // so shrinking the moved maximum still falls back accurately.
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_swap(0, 2, 2)))
+  assert_span_matches_naive(tree, [320.5, 0.0, 120.0, 200.0, 80.0, 0.0])
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_reposition(0, 4, 2)))
+  assert_span_matches_naive(tree, [120.0, 200.0, 80.0, 0.0, 320.5, 0.0])
+  assert_true(
+    tree.apply_reorder(
+      @delta.ReorderInfo::from_moves(Reorder, [(4, 1), (1, 4)]),
+    ),
+  )
+  assert_span_matches_naive(tree, [120.0, 320.5, 80.0, 0.0, 200.0, 0.0])
+  assert_true(
+    tree.apply_reorder(
+      @delta.ReorderInfo::from_permutation(
+        Sort,
+        FixedArray::from_array([5, 4, 3, 2, 1, 0]),
+      ),
+    ),
+  )
+  assert_span_matches_naive(tree, [0.0, 200.0, 0.0, 80.0, 320.5, 120.0])
+
+  // Shrink relocated max (index 4 -> 50.0) and verify fallback to 200.0.
+  assert_true(tree.set_span(4, 50.0))
+  assert_eq(tree.max_span(), 200.0)
+
+  // Large canonical swap (limit > 64 takes rebuild path) and fallback check.
+  let big_init : Array[Double] = Array(capacity=160)
+  for i = 0; i < 160; i = i + 1 {
+    big_init.push((i + 1).to_double())
+  }
+  let big_tree = @fenwick.SpanMaxTree::from_spans(big_init)
+  let big_swap = @delta.ReorderInfo::from_swap(5, 85, 70)
+  assert_true(big_tree.apply_reorder(big_swap))
+  big_swap.apply_to_array(big_init)
+  assert_span_matches_naive(big_tree, big_init)
+  // Item 159 (value 160.0) wasn't moved; shrink it to verify fallback to 159.0.
+  assert_true(big_tree.set_span(159, 0.0))
+  big_init[159] = 0.0
+  assert_span_matches_naive(big_tree, big_init)
+  // Shrink relocated item at index 74 (came from index 154, value 155.0).
+  assert_true(big_tree.set_span(74, 10.0))
+  big_init[74] = 10.0
+  assert_span_matches_naive(big_tree, big_init)
+
+  // Splice delete-all to empty, degenerate/empty reorders on empty tree, then re-populate.
+  assert_true(tree.splice(0, tree.length(), []))
+  assert_span_matches_naive(tree, [])
+  assert_true(
+    tree.apply_reorder(
+      @delta.ReorderInfo::from_permutation(Sort, FixedArray::from_array([])),
+    ),
+  )
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_moves(Reorder, [])))
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_swap(0, 0, 0)))
+  assert_false(tree.apply_reorder(@delta.ReorderInfo::from_swap(0, 1, 1)))
+  assert_false(
+    tree.apply_reorder(@delta.ReorderInfo::from_moves(Reorder, [(0, 0)])),
+  )
+  assert_true(tree.splice(0, 0, [45.0, 95.5]))
+  assert_span_matches_naive(tree, [45.0, 95.5])
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_swap(1, 1, 1)))
+  assert_true(tree.apply_reorder(@delta.ReorderInfo::from_reposition(0, 0, 2)))
+  assert_span_matches_naive(tree, [45.0, 95.5])
+}
+
+///|
+test "SpanMaxTree deterministic randomized differential test vs naive reference" {
+  let rng : Ref[UInt32] = { val: 0xFACE_B00CU, }
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  let naive : Array[Double] = [50.0, 0.0, 300.0, 120.25, 300.0, 15.0]
+  let tree = @fenwick.SpanMaxTree::from_spans(naive)
+  assert_span_matches_naive(tree, naive)
+
+  for step = 0; step < 400; step = step + 1 {
+    let op = bb_rand_int(rng, 8)
+    let n = naive.length()
+    if op == 0 && n > 0 {
+      // set_span (including zero, negative, NaN, +/-Inf, spikes)
+      let idx = bb_rand_int(rng, n)
+      let raw = match bb_rand_int(rng, 11) {
+        0 => 0.0
+        1 => -10.0
+        2 => nan
+        3 => pos_inf
+        4 => neg_inf
+        5 => -0.0
+        6 => 10_000.0
+        _ => (bb_rand_int(rng, 800) + 1).to_double() * 0.5
+      }
+      let expected_val = @fenwick.sanitize_size(raw)
+      let changed = tree.set_span(idx, raw)
+      assert_eq(changed, expected_val != naive[idx])
+      naive[idx] = expected_val
+    } else if op == 1 && n > 0 {
+      // swap
+      let a = bb_rand_int(rng, n)
+      let b = bb_rand_int(rng, n)
+      assert_true(tree.swap(a, b))
+      let tmp = naive[a]
+      naive[a] = naive[b]
+      naive[b] = tmp
+    } else if op == 2 {
+      // splice
+      let start = if n == 0 { 0 } else { bb_rand_int(rng, n + 1) }
+      let max_del = n - start
+      let del = if max_del == 0 { 0 } else { bb_rand_int(rng, max_del + 1) }
+      let ins_len = if n > 48 { 0 } else { bb_rand_int(rng, 6) }
+      let ins : Array[Double] = Array(capacity=ins_len)
+      for i = 0; i < ins_len; i = i + 1 {
+        let v = match bb_rand_int(rng, 8) {
+          0 => 0.0
+          1 => nan
+          2 => -4.0
+          3 => pos_inf
+          _ => (bb_rand_int(rng, 500) + 1).to_double() * 0.25
+        }
+        ins.push(v)
+      }
+      assert_true(tree.splice(start, del, ins))
+      let next : Array[Double] = Array(capacity=n - del + ins_len)
+      for i = 0; i < start; i = i + 1 {
+        next.push(naive[i])
+      }
+      for i = 0; i < ins_len; i = i + 1 {
+        next.push(@fenwick.sanitize_size(ins[i]))
+      }
+      for i = start + del; i < n; i = i + 1 {
+        next.push(naive[i])
+      }
+      naive.clear()
+      for i = 0; i < next.length(); i = i + 1 {
+        naive.push(next[i])
+      }
+    } else if op == 3 && n >= 2 {
+      // canonical reposition
+      let lim = bb_rand_int(rng, n) + 1
+      let max_s = n - lim + 1
+      let s = bb_rand_int(rng, max_s)
+      let ns = bb_rand_int(rng, max_s)
+      let info = @delta.ReorderInfo::from_reposition(s, ns, lim)
+      assert_true(tree.apply_reorder(info))
+      info.apply_to_array(naive)
+    } else if op == 4 && n >= 2 {
+      // canonical swap
+      let half = n / 2
+      let lim = bb_rand_int(rng, half) + 1
+      let a = bb_rand_int(rng, n - 2 * lim + 1)
+      let b = a + lim + bb_rand_int(rng, n - (a + 2 * lim) + 1)
+      let info = @delta.ReorderInfo::from_swap(a, b, lim)
+      assert_true(tree.apply_reorder(info))
+      info.apply_to_array(naive)
+    } else if op == 5 && n >= 2 {
+      // full permutation
+      let perm : FixedArray[Int32] = FixedArray::makei(n, fn(i) { i })
+      for i = n - 1; i > 0; i = i - 1 {
+        let j = bb_rand_int(rng, i + 1)
+        let tmp = perm[i]
+        perm[i] = perm[j]
+        perm[j] = tmp
+      }
+      let info = @delta.ReorderInfo::from_permutation(Sort, perm)
+      assert_true(tree.apply_reorder(info))
+      info.apply_to_array(naive)
+    } else if op == 6 && n >= 3 {
+      // explicit 3-cycle moves
+      let i0 = bb_rand_int(rng, n)
+      let i1 = (i0 + 1) % n
+      let i2 = (i0 + 2) % n
+      let info = @delta.ReorderInfo::from_moves(Reorder, [
+        (i0, i1),
+        (i1, i2),
+        (i2, i0),
+      ])
+      assert_true(tree.apply_reorder(info))
+      info.apply_to_array(naive)
+    } else if op == 7 && step % 40 == 0 {
+      if step % 80 == 0 {
+        tree.clear()
+        naive.clear()
+      } else {
+        let m = bb_rand_int(rng, 16)
+        let fresh : Array[Double] = Array(capacity=m)
+        for i = 0; i < m; i = i + 1 {
+          let raw = if i % 5 == 0 {
+            nan
+          } else {
+            bb_rand_int(rng, 250).to_double() * 0.5
+          }
+          fresh.push(raw)
+        }
+        tree.replace_all(fresh)
+        naive.clear()
+        for i = 0; i < m; i = i + 1 {
+          naive.push(@fenwick.sanitize_size(fresh[i]))
+        }
+      }
+    }
+
+    assert_span_matches_naive(tree, naive)
+  }
+}
+
+///|
+test "SpanMaxTree 100k blackbox max tracking and fallback" {
+  let n : Int32 = 100_000
+  let tree = @fenwick.SpanMaxTree::new(n, 80.0)
+  let naive : Array[Double] = Array::make(n, 80.0)
+  assert_eq(tree.length(), n)
+  assert_eq(tree.max_span(), 80.0)
+
+  // Inject descending peaks at distant off-screen indices and verify exact fallback chain.
+  let peaks : Array[(Int32, Double)] = [
+    (7, 9_500.0),
+    (32_768, 7_200.5),
+    (65_535, 7_200.5),
+    (99_999, 4_123.75),
+    (50_000, 1_250.0),
+  ]
+  for i = 0; i < peaks.length(); i = i + 1 {
+    let (idx, v) = peaks[i]
+    assert_true(tree.set_span(idx, v))
+    naive[idx] = v
+  }
+  assert_eq(tree.max_span(), 9_500.0)
+
+  // Remove peak 9_500.0 -> fallback to duplicate 7_200.5.
+  assert_true(tree.set_span(7, 40.0))
+  naive[7] = 40.0
+  assert_eq(tree.max_span(), 7_200.5)
+
+  // Remove one 7_200.5 -> still 7_200.5.
+  assert_true(tree.set_span(32_768, 0.0))
+  naive[32_768] = 0.0
+  assert_eq(tree.max_span(), 7_200.5)
+
+  // Remove second 7_200.5 -> fallback to 4_123.75.
+  assert_true(tree.set_span(65_535, 100.0))
+  naive[65_535] = 100.0
+  assert_eq(tree.max_span(), 4_123.75)
+
+  // Remove 4_123.75 -> fallback to 1_250.0.
+  assert_true(tree.set_span(99_999, 80.0))
+  naive[99_999] = 80.0
+  assert_eq(tree.max_span(), 1_250.0)
+
+  // Remove 1_250.0 -> fallback to 100.0 (from index 65_535).
+  assert_true(tree.set_span(50_000, 10.0))
+  naive[50_000] = 10.0
+  assert_eq(tree.max_span(), 100.0)
+
+  // 1,500 deterministic random updates across 100,000 items match naive max 100%.
+  let rng : Ref[UInt32] = { val: 0x0BAD_F00DU, }
+  for k = 0; k < 1_500; k = k + 1 {
+    let idx = bb_rand_int(rng, n)
+    let v = if k % 4 == 0 {
+      0.0
+    } else {
+      bb_rand_int(rng, 20_000).to_double() * 0.25
+    }
+    ignore(tree.set_span(idx, v))
+    naive[idx] = v
+  }
+  assert_eq(tree.max_span(), naive_max_span(naive))
+}
+
+///|
+test "compute_anchor_scroll_adjustment core scenarios, clamping, and non-finite immunity" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  // 1. Prepend / growth above anchor preserves exact visual offset:
+  //    anchor_new_offset - result == anchor_old_offset - current_scroll_offset.
+  let s_grow = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=500.0,
+    anchor_old_offset=620.0,
+    anchor_new_offset=740.0,
+    max_scroll=2_000.0,
+  )
+  assert_eq(s_grow, 620.0)
+  assert_eq(740.0 - s_grow, 620.0 - 500.0)
+
+  // 2. Deletion / shrink above anchor shifts scroll up without visual jump.
+  let s_shrink = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=500.0,
+    anchor_old_offset=620.0,
+    anchor_new_offset=470.0,
+    max_scroll=2_000.0,
+  )
+  assert_eq(s_shrink, 350.0)
+  assert_eq(470.0 - s_shrink, 620.0 - 500.0)
+
+  // 3. Changes below anchor (old == new) cause zero scroll drift.
+  let s_below = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=500.0,
+    anchor_old_offset=620.0,
+    anchor_new_offset=620.0,
+    max_scroll=2_000.0,
+  )
+  assert_eq(s_below, 500.0)
+
+  // 4. preserve_at_top behavior when scrolled to top (0.0) vs non-zero.
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=0.0,
+      anchor_old_offset=0.0,
+      anchor_new_offset=120.0,
+      max_scroll=2_000.0,
+      preserve_at_top=true,
+    ),
+    120.0,
+  )
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=0.0,
+      anchor_old_offset=0.0,
+      anchor_new_offset=120.0,
+      max_scroll=2_000.0,
+      preserve_at_top=false,
+    ),
+    0.0,
+  )
+  // Negative current_scroll_offset sanitizes to 0.0 and honors preserve_at_top=false.
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=-30.0,
+      anchor_old_offset=0.0,
+      anchor_new_offset=120.0,
+      max_scroll=2_000.0,
+      preserve_at_top=false,
+    ),
+    0.0,
+  )
+  // Non-zero scroll ignores preserve_at_top=false and still compensates.
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=10.0,
+      anchor_old_offset=20.0,
+      anchor_new_offset=140.0,
+      max_scroll=2_000.0,
+      preserve_at_top=false,
+    ),
+    130.0,
+  )
+
+  // 5. [0.0, max_scroll] clamping & max_scroll <= 0.0 / non-finite -> +0.0.
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=100.0,
+      anchor_old_offset=500.0,
+      anchor_new_offset=100.0,
+      max_scroll=2_000.0,
+    ),
+    0.0,
+  )
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=900.0,
+      anchor_old_offset=950.0,
+      anchor_new_offset=1_500.0,
+      max_scroll=1_000.0,
+    ),
+    1_000.0,
+  )
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=800.0,
+      anchor_old_offset=600.0,
+      anchor_new_offset=600.0,
+      max_scroll=400.0,
+    ),
+    400.0,
+  )
+  let zero_max_inputs : Array[Double] = [
+    0.0, -0.0, -100.0, nan, pos_inf, neg_inf,
+  ]
+  for i = 0; i < zero_max_inputs.length(); i = i + 1 {
+    let res = @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=250.0,
+      anchor_old_offset=100.0,
+      anchor_new_offset=300.0,
+      max_scroll=zero_max_inputs[i],
+    )
+    assert_non_neg_finite_no_neg_zero(res)
+    assert_eq(res, 0.0)
+  }
+
+  // 6. Non-finite anchor offsets apply zero delta and clamp sanitized current scroll.
+  let bad_anchors : Array[(Double, Double)] = [
+    (nan, 200.0),
+    (200.0, nan),
+    (pos_inf, 200.0),
+    (200.0, pos_inf),
+    (neg_inf, 200.0),
+    (200.0, neg_inf),
+    (pos_inf, pos_inf),
+    (nan, nan),
+  ]
+  for i = 0; i < bad_anchors.length(); i = i + 1 {
+    let (old_o, new_o) = bad_anchors[i]
+    assert_eq(
+      @fenwick.compute_anchor_scroll_adjustment(
+        current_scroll_offset=350.0,
+        anchor_old_offset=old_o,
+        anchor_new_offset=new_o,
+        max_scroll=1_000.0,
+      ),
+      350.0,
+    )
+    assert_eq(
+      @fenwick.compute_anchor_scroll_adjustment(
+        current_scroll_offset=1_500.0,
+        anchor_old_offset=old_o,
+        anchor_new_offset=new_o,
+        max_scroll=1_000.0,
+      ),
+      1_000.0,
+    )
+    assert_eq(
+      @fenwick.compute_anchor_scroll_adjustment(
+        current_scroll_offset=nan,
+        anchor_old_offset=old_o,
+        anchor_new_offset=new_o,
+        max_scroll=1_000.0,
+      ),
+      0.0,
+    )
+  }
+
+  // 7. Negative finite anchor offsets clamp to 0.0 before differencing; extreme 1e308 addition clamps cleanly.
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=200.0,
+      anchor_old_offset=-50.0,
+      anchor_new_offset=80.0,
+      max_scroll=1_000.0,
+    ),
+    280.0,
+  )
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=1.0e308,
+      anchor_old_offset=0.0,
+      anchor_new_offset=1.0e308,
+      max_scroll=1.0e308,
+    ),
+    1.0e308,
+  )
+
+  // 8. Exhaustive grid of adversarial inputs guarantees finite non-negative result in [0, sanitize_size(max_scroll)].
+  let vals : Array[Double] = [
+    nan, pos_inf, neg_inf, -100.0, -0.0, 0.0, 50.0, 500.0, 1.0e308,
+  ]
+  for a = 0; a < vals.length(); a = a + 1 {
+    for b = 0; b < vals.length(); b = b + 1 {
+      for c = 0; c < vals.length(); c = c + 1 {
+        for d = 0; d < vals.length(); d = d + 1 {
+          let max_s = @fenwick.sanitize_size(vals[d])
+          let r_true = @fenwick.compute_anchor_scroll_adjustment(
+            current_scroll_offset=vals[a],
+            anchor_old_offset=vals[b],
+            anchor_new_offset=vals[c],
+            max_scroll=vals[d],
+            preserve_at_top=true,
+          )
+          assert_non_neg_finite_no_neg_zero(r_true)
+          assert_true(r_true <= max_s)
+
+          let r_false = @fenwick.compute_anchor_scroll_adjustment(
+            current_scroll_offset=vals[a],
+            anchor_old_offset=vals[b],
+            anchor_new_offset=vals[c],
+            max_scroll=vals[d],
+            preserve_at_top=false,
+          )
+          assert_non_neg_finite_no_neg_zero(r_false)
+          assert_true(r_false <= max_s)
+        }
+      }
+    }
+  }
+}
+
+///|
+test "FenwickHeights + SpanMaxTree + compute_anchor_scroll_adjustment end-to-end zero-jump" {
+  let viewport_h = 200.0
+  let heights = @fenwick.FenwickHeights::new(20, 40.0)
+  let widths = @fenwick.SpanMaxTree::new(20, 300.0)
+  // Wide off-screen row 0 drives horizontal scroll domain.
+  assert_true(widths.set_span(0, 1_450.0))
+
+  // Scrolled into middle of list: anchor is first visible item (row 8, offset 320.0).
+  let mut scroll = 335.0
+  let mut anchor_idx = heights.index_at_offset(scroll)
+  assert_eq(anchor_idx, 8)
+  let screen_rel_before = heights.offset_of(anchor_idx) - scroll
+  assert_eq(screen_rel_before, -15.0)
+
+  // Scenario A: Head insert 3 variable-height rows above anchor.
+  let old_off_a = heights.offset_of(anchor_idx)
+  assert_true(heights.splice(0, 0, [55.0, 25.0, 70.0]))
+  assert_true(widths.splice(0, 0, [280.0, 900.0, 310.0]))
+  anchor_idx = anchor_idx + 3
+  let new_off_a = heights.offset_of(anchor_idx)
+  let max_s_a = heights.total_size() - viewport_h
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_a,
+    anchor_new_offset=new_off_a,
+    max_scroll=max_s_a,
+  )
+  assert_eq(scroll, 485.0)
+  assert_eq(heights.offset_of(anchor_idx) - scroll, screen_rel_before)
+  // Wide row shifted to index 3 (still off-screen), max_span remains 1_450.0.
+  assert_eq(widths.max_span(), 1_450.0)
+
+  // Scenario B: Delete 2 rows above anchor (indices 1..3).
+  let old_off_b = heights.offset_of(anchor_idx)
+  assert_true(heights.splice(1, 2, []))
+  assert_true(widths.splice(1, 2, []))
+  anchor_idx = anchor_idx - 2
+  let new_off_b = heights.offset_of(anchor_idx)
+  let max_s_b = heights.total_size() - viewport_h
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_b,
+    anchor_new_offset=new_off_b,
+    max_scroll=max_s_b,
+  )
+  assert_eq(scroll, 390.0)
+  assert_eq(heights.offset_of(anchor_idx) - scroll, screen_rel_before)
+  // Wide row (now at index 1) is still preserved; shrinking it falls back to 300.0.
+  assert_eq(widths.max_span(), 1_450.0)
+  assert_true(widths.set_span(1, 300.0))
+  assert_eq(widths.max_span(), 300.0)
+
+  // Scenario C: Row above anchor grows (+65.0) then shrinks (-30.0) -> zero visual jump.
+  let old_off_c1 = heights.offset_of(anchor_idx)
+  assert_true(heights.set_size(anchor_idx - 1, 105.0))
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_c1,
+    anchor_new_offset=heights.offset_of(anchor_idx),
+    max_scroll=heights.total_size() - viewport_h,
+  )
+  assert_eq(heights.offset_of(anchor_idx) - scroll, screen_rel_before)
+
+  let old_off_c2 = heights.offset_of(anchor_idx)
+  assert_true(heights.set_size(anchor_idx - 1, 75.0))
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_c2,
+    anchor_new_offset=heights.offset_of(anchor_idx),
+    max_scroll=heights.total_size() - viewport_h,
+  )
+  assert_eq(heights.offset_of(anchor_idx) - scroll, screen_rel_before)
+
+  // Scenario D: Row below anchor grows -> zero scroll drift.
+  let scroll_before_d = scroll
+  let old_off_d = heights.offset_of(anchor_idx)
+  assert_true(heights.set_size(anchor_idx + 2, 240.0))
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_d,
+    anchor_new_offset=heights.offset_of(anchor_idx),
+    max_scroll=heights.total_size() - viewport_h,
+  )
+  assert_eq(scroll, scroll_before_d)
+  assert_eq(heights.offset_of(anchor_idx) - scroll, screen_rel_before)
+
+  // Scenario E: Deleting many rows below anchor shrinks max_scroll below current scroll -> clamps cleanly.
+  let old_off_e = heights.offset_of(anchor_idx)
+  assert_true(
+    heights.splice(anchor_idx + 1, heights.length() - anchor_idx - 1, []),
+  )
+  let max_s_e = heights.total_size() - viewport_h
+  scroll = @fenwick.compute_anchor_scroll_adjustment(
+    current_scroll_offset=scroll,
+    anchor_old_offset=old_off_e,
+    anchor_new_offset=heights.offset_of(anchor_idx),
+    max_scroll=max_s_e,
+  )
+  assert_eq(scroll, max_s_e)
+
+  // Scenario F: At top (scroll == 0.0), prepend distinguishes preserve_at_top true vs false.
+  let top_h = @fenwick.FenwickHeights::new(10, 40.0)
+  let old_top = top_h.offset_of(0)
+  assert_true(top_h.splice(0, 0, [60.0, 40.0]))
+  let new_top = top_h.offset_of(2)
+  let max_s_top = top_h.total_size() - viewport_h
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=0.0,
+      anchor_old_offset=old_top,
+      anchor_new_offset=new_top,
+      max_scroll=max_s_top,
+      preserve_at_top=true,
+    ),
+    100.0,
+  )
+  assert_eq(
+    @fenwick.compute_anchor_scroll_adjustment(
+      current_scroll_offset=0.0,
+      anchor_old_offset=old_top,
+      anchor_new_offset=new_top,
+      max_scroll=max_s_top,
+      preserve_at_top=false,
+    ),
+    0.0,
+  )
 }
