@@ -1,3 +1,11 @@
 import {
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
+  "fluxionlab/headless/utf16",
+  "fluxionlab/headless/undo",
+  "fluxionlab/headless/overlay",
+}
+
+import {
   "fluxionlab/delta",
 } for "test"

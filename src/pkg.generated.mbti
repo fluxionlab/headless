@@ -1,7 +1,71 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "fluxionlab/headless"
 
+import {
+  "fluxionlab/delta/patch",
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/overlay",
+  "fluxionlab/headless/reconcile",
+  "fluxionlab/headless/undo",
+}
+
 // Values
+pub fn clamp_offset(String, Int32) -> Int32
+
+pub fn compute_anchor_scroll_adjustment(current_scroll_offset~ : Double, anchor_old_offset~ : Double, anchor_new_offset~ : Double, max_scroll~ : Double, preserve_at_top? : Bool) -> Double
+
+pub fn compute_overlay_layout(@overlay.OverlayRect, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double) -> @overlay.OverlayLayoutResult
+
+pub fn compute_overlay_layout_for_point(Double, Double, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double) -> @overlay.OverlayLayoutResult
+
+pub fn grapheme_count(String) -> Int32
+
+pub fn is_grapheme_boundary(String, Int32) -> Bool
+
+pub fn is_high_surrogate(Int32) -> Bool
+
+pub fn is_low_surrogate(Int32) -> Bool
+
+pub fn is_valid_offset(String, Int32) -> Bool
+
+pub fn line_end_offset(String, Int32) -> Int32
+
+pub fn line_start_offset(String, Int32) -> Int32
+
+pub fn next_code_point_offset(String, Int32) -> Int32
+
+pub fn next_grapheme_offset(String, Int32) -> Int32
+
+pub fn next_word_offset(String, Int32) -> Int32
+
+pub fn prev_code_point_offset(String, Int32) -> Int32
+
+pub fn prev_grapheme_offset(String, Int32) -> Int32
+
+pub fn prev_word_offset(String, Int32) -> Int32
+
+pub fn sanitize_finite(Double, fallback? : Double) -> Double
+
+pub fn sanitize_non_negative(Double) -> Double
+
+pub fn sanitize_size(Double) -> Double
+
+pub fn saturating_range_end(Int32, Int32, max_len? : Int32) -> Int32
+
+pub fn slice_utf16(String, Int32, Int32) -> String
+
+pub fn snap_grapheme_down(String, Int32) -> Int32
+
+pub fn snap_grapheme_up(String, Int32) -> Int32
+
+pub fn snap_offset_down(String, Int32) -> Int32
+
+pub fn snap_offset_up(String, Int32) -> Int32
+
+pub fn utf16_len(String) -> Int32
+
+pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
+
 pub fn version() -> String
 
 // Errors
@@ -9,5 +73,46 @@ pub fn version() -> String
 // Types and methods
 
 // Type aliases
+pub using @fenwick {type FenwickHeights}
+
+pub using @reconcile {type FlattenedTreeNode}
+
+pub using @overlay {type FlipAxisPolicy}
+
+pub using @reconcile {type KeyedMountCtx}
+
+pub using @reconcile {type KeyedReconciler}
+
+pub using @reconcile {type MountedEntry}
+
+pub using @overlay {type OverlayEdges}
+
+pub using @overlay {type OverlayLayoutResult}
+
+pub using @overlay {type OverlayPlacement}
+
+pub using @overlay {type OverlayRect}
+
+pub using @overlay {type OverlaySize}
+
+pub using @reconcile {type ReconcileError}
+
+pub using @reconcile {type ReconcilerStats}
+
+pub using @reconcile {type RetainedDiagnostics}
+
+pub using @fenwick {type SpanMaxTree}
+
+pub using @reconcile {type TreeNodeInput}
+
+pub using @reconcile {type TreeNodeSnapshot}
+
+pub using @reconcile {type TreeProjection}
+
+pub using @reconcile {type TreeProjectionStats}
+
+pub using @undo {type UndoDiagnostics}
+
+pub using @undo {type UndoStack}
 
 // Traits
