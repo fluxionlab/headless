@@ -1,0 +1,51 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/undo"
+
+import {
+  "fluxionlab/delta/core",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct UndoDiagnostics {
+  alive : Bool
+  active_scope : Bool
+  retained_undo_entries : Int32
+  retained_redo_entries : Int32
+  retained_closures : Int32
+  replaying : Bool
+  evicted_entries : Int32
+  coalesced_entries : Int32
+}
+pub fn UndoDiagnostics::is_clean(Self) -> Bool
+
+pub struct UndoStack[Entry] {
+  // private fields
+}
+pub fn[Entry] UndoStack::break_coalescing(Self[Entry]) -> Unit
+pub fn[Entry] UndoStack::can_redo(Self[Entry]) -> Bool
+pub fn[Entry] UndoStack::can_undo(Self[Entry]) -> Bool
+pub fn[Entry] UndoStack::clear(Self[Entry]) -> Unit
+pub fn[Entry] UndoStack::diagnostics(Self[Entry]) -> UndoDiagnostics
+pub fn[Entry] UndoStack::dispose(Self[Entry]) -> Unit
+pub fn[Entry] UndoStack::is_alive(Self[Entry]) -> Bool
+pub fn[Entry] UndoStack::is_disposed(Self[Entry]) -> Bool
+pub fn[Entry] UndoStack::is_replaying(Self[Entry]) -> Bool
+pub fn[Entry] UndoStack::max_entries(Self[Entry]) -> Int32
+pub fn[Entry] UndoStack::peek_redo(Self[Entry]) -> Entry?
+pub fn[Entry] UndoStack::peek_undo(Self[Entry]) -> Entry?
+pub fn[Entry] UndoStack::push(Self[Entry], Entry, timestamp_ms? : Double, coalesce_key? : String, coalesce? : (Entry, Entry) -> Entry?) -> Bool
+pub fn[Entry] UndoStack::redo(Self[Entry], (Entry) -> Unit raise?) -> Bool raise?
+pub fn[Entry] UndoStack::redo_len(Self[Entry]) -> Int32
+pub fn[Entry] UndoStack::try_new(@core.Runtime, owner? : @core.OwnerScope, max_entries? : Int32, coalesce_window_ms? : Double, coalesce? : (Entry, Entry) -> Entry?, on_release? : (Entry) -> Unit) -> Self[Entry]?
+pub fn[Entry] UndoStack::undo(Self[Entry], (Entry) -> Unit raise?) -> Bool raise?
+pub fn[Entry] UndoStack::undo_len(Self[Entry]) -> Int32
+
+// Type aliases
+
+// Traits
