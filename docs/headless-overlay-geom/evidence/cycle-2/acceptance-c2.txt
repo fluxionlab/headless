@@ -1,0 +1,52 @@
+# Cycle 2 独立验收实测证据（M-02 / M-02-S1）
+
+- **验证提交**：`1f482c3c10a6c8a89387ee89560bb0748da78144`（分支 `headless-overlay-geom`，合并基线 `9849ed23b9c75a3a6da93eb817829e4e5a8b15cd`）
+- **验证环境**：独立干净克隆 `/tmp/verify-overlay-c2`（验证结束后已清理）
+
+## 1. 干净克隆全量 CI 与接口/边界检查
+
+- 命令：`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`
+- 退出码：`0`（冷启动总耗时 `2763 ms`）
+- 结果：
+  - `[1/6] moon fmt --check ./src`：PASS
+  - `[2/6] .mbti` 零漂移：PASS（相对 `M-01` 提交 `1ab9203` 差异 `0` 行）
+  - `[3/6] --deny-warn` 三后端类型检查与 README doctest：PASS（0 警告）
+  - `[4/6] native`：`Total tests: 61, passed: 61, failed: 0.`（其中 `src/overlay`：`22/22`）
+  - `[5/6] js`：`Total tests: 61, passed: 61, failed: 0.`（其中 `src/overlay`：`22/22`）
+  - `[6/6] wasm-gc`：`Total tests: 61, passed: 61, failed: 0.`（其中 `src/overlay`：`22/22`）
+  - `.deps/delta` 零污染：PASS
+- 零外部依赖与零 FFI 检查：
+  - `grep -nE '\b(import|extern)\b' src/overlay/moon.pkg src/overlay/*.mbt` → `0` 匹配
+- 目录边界检查：
+  - `git diff --name-only $(git merge-base origin/main HEAD)...HEAD | grep -vE '^(src/overlay/|docs/headless-overlay-geom/)'` → 空输出（`0` 越界）
+
+## 2. `REQ-05` 覆盖代码核实摘要
+
+- `src/overlay/overlay_test.mbt`（2292 行，14 项黑盒测试，含 `M-01` 既有 7 项零退化 + `M-02` 新增 7 项）：
+  1. 12 方位 × 9 锚点位置（中心 + 4 边 + 4 角）× 正/负视口 `(-1920, -1080)` = `216` 组精确矩阵 + 平移不变性。
+  2. 4 种 `FlipAxisPolicy`（`None`/`MainOnly`/`CrossOnly`/`Both`）× 4 类溢出场景（主轴单边、交叉轴单边、双轴含 `*Center`、双侧主轴溢出）。
+  3. 垂直 + 水平双主轴两侧溢出最大空间择优、全部 12 方位精确平局保原侧、非对称 `OverlayEdges`、正/负 `main_offset` 与交叉轴溢出平局。
+  4. 远负屏 `(-3840, -2160, 1920, 1080)`、跨零点 `(-960, -540, 1920, 1080)` 12 方位、单轴超量与 `1.5e308 + 0.5e308` 溢出边距退化、`compute_overlay_layout_for_point` 负屏四角与等价性、带符号 `cross_offset` 对称性。
+  5. 指示箭头全分支（垂直/水平主轴、4 档 `arrow_padding`、End/Top/Bottom 边部分重叠且 `arrow_padding > overlap`、精确端点与近边点锚定、四侧屏外无重叠、零宽/零高浮层退化）。
+  6. `3,000` 组固定确定性种子（`SplitMix64` 种子 `0x5EED_0412_CAFE_BABEUL`）随机模糊不变量测试（2,000 组 0.25 网格精确二进制小数 + 1,000 组 0.1 非二进制小数，0 违反）。
+  7. 全量极端浮点对抗防御（`NaN`/`±Infinity`/`-0.0`/亚正规数 `±5e-324` & `2.225073858507201e-308`/`±1e16`/`0.5..1.5*ULP(MAX_FINITE_DOUBLE)`/`±1e308`/`±MAX_FINITE_DOUBLE`，覆盖全构造器/访问器与 360 组求解组合）。
+- `src/overlay/overlay_wbtest.mbt`（344 行，8 项白盒测试，含 `M-01` 既有 4 项 + `M-02` 新增 4 项）：覆盖 `saturating_add_non_negative`、`finite_non_neg_diff`、`clamp_finite`、`clamp_finite_span`（`0.5/1.0/1.5/2.0 * ULP`）、`compute_safe_interval`、`solve_cross_axis` 严格平局与极端 `cross_offset`、`compute_arrow_offset` 右侧窄重叠/端点/极值分离。
+
+## 3. 独立负向变异资格化检验（全部 3 后端 `native`/`js`/`wasm-gc` 运行时断言拒绝）
+
+| 编号 | 注入变异 | native | js | wasm-gc | 捕获测试摘要 |
+|---|---|---|---|---|---|
+| `M1` | `solve_cross_axis` 运行时忽略 `allows_cross_flip`（`if allows_cross_flip \|\| true`） | REJECTED (`rc=2`, 6 failed) | REJECTED (`rc=2`, 6 failed) | REJECTED (`rc=2`, 6 failed) | `REQ-05` 策略矩阵、`3,000` 组模糊、极端浮点、白盒 |
+| `M2` | `solve_cross_axis` 交叉轴平局误翻转（`<` → `<=`） | REJECTED (`rc=2`, 2 failed) | REJECTED (`rc=2`, 2 failed) | REJECTED (`rc=2`, 2 failed) | `REQ-05` 交叉轴平局、白盒 `solve_cross_axis` |
+| `M3` | `compute_arrow_offset` 在 `arrow_padding > overlap` 时越出重叠区间 | REJECTED (`rc=2`, 6 failed) | REJECTED (`rc=2`, 6 failed) | REJECTED (`rc=2`, 6 failed) | `REQ-05` 箭头全分支、负屏测试、`3,000` 组模糊、白盒 |
+| `M4` | `compute_overlay_layout` 主轴双侧溢出平局误翻转（`>` → `>=`） | REJECTED (`rc=2`, 3 failed) | REJECTED (`rc=2`, 3 failed) | REJECTED (`rc=2`, 3 failed) | `REQ-05` 双主轴择优与平局、`3,000` 组模糊、`REQ-02` |
+| `M5` | `compute_safe_interval` 负坐标视口误拉回 `0.0` | REJECTED (`rc=2`, 7 failed) | REJECTED (`rc=2`, 7 failed) | REJECTED (`rc=2`, 7 failed) | `REQ-05` 12 方位矩阵、负屏测试、`3,000` 组模糊、白盒 |
+| `M6` | `compute_arrow_offset` 无重叠时忽略 `arrow_padding` 内缩 | REJECTED (`rc=2`, 5 failed) | REJECTED (`rc=2`, 5 failed) | REJECTED (`rc=2`, 5 failed) | `REQ-05` 箭头全分支、`3,000` 组模糊、`REQ-04`、白盒 |
+
+## 4. 独立 5,000 组全预言机对抗探测
+
+- 在干净克隆临时构造独立测试（覆盖 5,000 组随机场景，完整核验主轴翻转 + 交叉轴翻转 + 最终 `(x, y)` 钳制 + `(clamped_x, clamped_y)` 精确预言机）：
+  - `native`：`23/23` PASS（0 违反）
+  - `js`：`23/23` PASS（0 违反）
+  - `wasm-gc`：`23/23` PASS（0 违反）
+- 探测结束已删除临时文件并清理 `/tmp/verify-overlay-c2`。

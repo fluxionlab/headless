@@ -3,13 +3,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/3
-current-milestone: M-02
-milestones: 1/3
+cycle: 2/3
+current-milestone: M-03
+milestones: 2/3
 risks: 2/2
-progress: remaining-milestones(down): 3, 2
+progress: remaining-milestones(down): 3, 2, 1
 reentries: 0
-next-step: M-02-S1：全量测试矩阵、固定种子随机模糊不变量与极端对抗防御（REQ-05）
+next-step: M-03-S1：合并最新 origin/main、PR+CI 双平台全绿并合入 main（REQ-06）
 ```
 
 ## 1. 背景与基线
@@ -209,7 +209,7 @@ next-step: M-02-S1：全量测试矩阵、固定种子随机模糊不变量与�
 | 里程碑 | 状态 | 前置 | 覆盖要求 | 退休风险 | 进度量 | 预计圈数及依据 |
 |---|---|---|---|---|---|---|
 | `M-01` | 已完成 | 无 | `REQ-01`、`REQ-02`、`REQ-03`、`REQ-04`（竖切核心） | `R-01`、`R-02` | `remaining-milestones(down)` | 1 圈（参考前序同仓任务 `headless-fenwick-and-span` 实测每步 ~4 分钟、验收 ~2 分钟） |
-| `M-02` | 待审 | `M-01` | `REQ-05`（全量 12 方位矩阵、随机模糊不变量与极端数值防御） | 无 | `remaining-milestones(down)` | 1 圈（同上实测基准） |
+| `M-02` | 已完成 | `M-01` | `REQ-05`（全量 12 方位矩阵、随机模糊不变量与极端数值防御） | 无 | `remaining-milestones(down)` | 1 圈（同上实测基准） |
 | `M-03` | 开放 | `M-02` | `REQ-06`（合并 `origin/main`、PR+GitHub Actions 双平台全绿合入 `main` 与干净克隆终验） | 无 | `remaining-milestones(down)` | 1 圈（含远端 CI 约 1–2 分钟，参考 `headless-fenwick-and-span` M-03 实测 3 分钟） |
 
 ### M-01：竖切核心（零依赖值类型 + 12 方位翻转/最大空间择优/负坐标钳制/箭头定位核心实现与单测）

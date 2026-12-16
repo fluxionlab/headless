@@ -132,3 +132,52 @@
 - **用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 3 分钟。
 - **下一步**：主 agent 核对检查点提交与「工作者提案」后派发 Cycle 2 验收者。
+
+---
+
+## Cycle 2 派发验收者 — 主 agent
+
+- **轮次与角色**：Cycle 2 验收派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对 `M-02-S1` 工作者已留下代码检查点提交 `1f482c3`、文档/证据提交 `73a1e2c`（已推送至 `origin headless-overlay-geom`，工作树干净）与完整「工作者提案」，`M-02` 已标为 `待审`。派发全新验收者（Gemini 4 Neon / High）执行 Cycle 2 独立复验。
+- **上一轮预期核对**：命中 — 工作者按期交付 `M-02-S1` 全量测试矩阵、3,000 组固定种子确定性随机模糊不变量与证据归档（活动墙钟约 3 分钟）。
+- **本轮预期与预计投入**：独立验收者在 `1f482c3` 干净克隆上复验 `M-02` 全部验收命令、契约、`REQ-05` 覆盖与负向变异检验，更新验收记录、进度量、里程碑状态与状态头；预计投入 2 分钟。
+- **偏离说明**：无。
+- **证据位置**：提交 `1f482c3`、`73a1e2c`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 Cycle 2 验收者结束并按其结论执行。
+
+---
+
+## Cycle 2 — 验收者（`M-02` / `M-02-S1`）
+
+- **轮次与角色**：Cycle 2 · 验收者（`M-02` / `M-02-S1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 由 `待审` 标为 `已完成`，`milestones: 2/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2, 1`，`cycle: 2/3`，`current-milestone: M-03`，`next-step` 推进至 `M-03-S1`；0 项实现缺陷、0 项验证缺口）。
+- **上一轮预期核对**：
+  1. 预期 1（代码检查点 `1f482c3` 干净克隆运行 `ensure-deps.sh && ci.sh` 退出码 `0`、三后端 `--deny-warn` 全绿、`.mbti` 零漂移、`.deps/delta` 零污染、目录边界 0 越界、零外部依赖与零 `extern` FFI）：**命中**（干净克隆 `/tmp/verify-overlay-c2` 运行耗时 `2763 ms`，退出码 `0`，三后端 `61/61` 通过、`src/overlay` `22/22` 通过，`.mbti` 相对 `1ab9203` 差异 `0` 行，`\b(import|extern)\b` `0` 匹配，目录越界 `0` 文件；证据：`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`）。
+  2. 预期 2（`src/overlay/overlay_test.mbt` 与 `src/overlay/overlay_wbtest.mbt` 在三后端 100% 通过并经代码核实完整覆盖 `REQ-05` 全部 7 个维度）：**命中**（代码逐行核实覆盖 216 组 12 方位×四角/四边/中心正负屏矩阵、4 种 `FlipAxisPolicy` 全对照、双主轴溢出择优与 12 方位精确平局、远负屏/跨零点/非对称与超量边距/点锚定/带符号偏移、指示箭头全分支、3,000 组固定种子 `SplitMix64` 随机模糊不变量 0 违反、360 组极端浮点对抗求解与全构造器/白盒 ULP 边界；证据：`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`）。
+  3. 预期 3（独立抽样负向检验在三后端拒绝变异）：**命中**（在干净克隆注入 6 项运行时变异——交叉轴策略违规、交叉轴平局误翻转、箭头越出重叠区间、主轴平局误翻转、负坐标拉回 `0.0`、无重叠箭头忽略 `arrow_padding`——在 `native`/`js`/`wasm-gc` 三后端均以运行时测试断言失败 `rc=2` 被稳定拒绝，且额外 5,000 组独立全预言机对抗探测 3/3 后端 0 违反；证据：`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`）。
+  - 偏离核对：Cycle 2 工作者无偏离；实际墙钟约 3 分钟，命中预计 `3–4 分钟`。
+- **本轮预期与预计投入**：见 `docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`「下一步要达成的结果」（Cycle 3 针对 `M-03-S1` 的 3 条可二元判定预期；预计工作者 `2–4 分钟`含远端 CI，验收者 `2 分钟`）。
+- **偏离说明**：无（`M-02` 与 `M-03` 共用 `remaining-milestones(down)` 进度量，沿用 `progress append 1` 保持口径连续）。
+- **证据位置**：`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`、`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、`docs/headless-overlay-geom/headless-overlay-geom.md`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 2 分钟。
+- **下一步**：主 agent 派发新工作者执行 `M-03-S1`（合并最新 `origin/main`、PR+CI 双平台全绿并合入 `main`）。
+
+---
+
+## Cycle 3 派发前 — 主 agent（处理 Cycle 2 验收结论并派发 M-03-S1 工作者）
+
+- **轮次与角色**：Cycle 3 派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：收到 Cycle 2 独立验收结论 `接受`（0 实现缺陷、0 验证缺口；`M-02` 标为 `已完成`，`milestones: 2/3`，`risks: 2/2`，`progress: remaining-milestones(down): 3, 2, 1`）。核对状态头 `next-step` 与验收记录「下一步要达成的结果」完全一致（均为 `M-03-S1`）。派发全新工作者（Gemini 4 Neon / High）执行 `M-03-S1`。
+- **上一轮预期核对**：命中 — 独立验收者在 `1f482c3` 干净克隆上完成全量复验、6 项三后端运行时负向变异检验与 5,000 组独立全预言机对抗探测并给出 `接受`（证据：`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`）。
+- **本轮预期与预计投入**：工作者完成 `M-03-S1`（合并最新 `origin/main`、本地全检、推分支、创建 PR、等待 GitHub Actions 双平台全绿并以 `--merge` 合入 `main`、归档证据与提案）；预计投入 2–4 分钟（含远端 CI）。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-overlay-geom/headless-overlay-geom-acceptance.md`、`docs/headless-overlay-geom/evidence/cycle-2/acceptance-c2.txt`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 `M-03-S1` 工作者结束，核对检查点提交与「工作者提案」后派发 Cycle 3 验收者进行 `origin/main` 干净克隆终验。
