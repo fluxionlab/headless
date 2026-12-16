@@ -2,64 +2,46 @@
 
 ## 1. 项目定位
 
-`fluxionlab/headless` 是 FluxionLab 全栈跨端软件栈的 **L2 纯 MoonBit 跨端无头集合/区间投影与事务交互状态机库**，直接建立在 L0 增量响应式与集合代数底座 `fluxionlab/delta`（`@delta`）之上，并遵循跨仓接缝规范 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)。
+`fluxionlab/headless` 是 FluxionLab 跨端技术栈的 **L2 纯 MoonBit 无宿主算法与增量状态结构工具箱**，建立在 L0 `fluxionlab/delta`（`@delta`）之上，遵循跨仓接缝规范 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)。
 
-它将与物理输入硬件及具体渲染宿主完全正交的高阶 UI 数据投影、集合游标/区间选区、逆 Patch 撤销历史栈与表单依赖校验模型，沉淀为纯粹的 `@delta` 响应式信号与增量派生集合，供 L3 Web（`fluxionlab/facet`）、Desktop（`macOS + Windows`）与 Mobile（`fluxionlab/basis`）直接复用。
+经过 L3 移动端（`fluxionlab/basis`）与桌面端（`fluxionlab/prism`）的实战检验，本仓库聚焦于**真正跨 Web（`facet`）、Desktop（`prism`）与 Mobile（`basis`）三端 100% 同构且与宿主视图生命周期完全解耦的 5 类核心纯算法与数据结构**，严禁对上层原生控件状态机做越界空想封装。
 
-本仓库的权威工程规则为 `docs/agent-project-profile.md`（本文件）、跨仓契约 `docs/l2-architecture-and-seam-contract.md` 与门禁脚本 `scripts/ci.sh`。
+## 2. 功能目标与非目标
 
-## 2. 功能目标与准入边界
+### 核心功能目标（实战提炼的 5 大同构模块）
 
-### 长期产品目标与核心概念（首期白名单）
+1. **一维动态尺寸前缀索引与滚动锚点算术（`src/fenwick/`）**：提供 `O(log N)` 动态行高前缀和查询、二分下界视口区间定位（`index_at_offset` / `visible_range`）、批量增删（`splice`）、动态最大跨度线段树（`SpanMaxTree`，支撑离屏宽行撑开横向滚动域）以及上方行变高/头插时的视觉滚动锚点补偿算术。
+2. **键控 `ListPatch` 批处理对账与层级树增量拍平（`src/reconcile/`）**：完整消费 `@delta.RxList` 的 5 类 `ListPatch`（`Splice`、`SetAt`、`Reorder`、`ReplaceAll`、`Clear`），强制校验唯一业务 key，实现**批末延迟销毁（同批次先删后插或重排时无损保活子项 `@delta.OwnerScope`）**；并提供非递归迭代式层级树展开/折叠增量拍平投影（`TreeProjection`，仅对可见变更区间发出 `O(|Δ_visible|)` 增量操作且零折叠分支订阅残留）。
+3. **UTF-16 文本簇与词边界纯代数（`src/utf16/`）**：提供零平台依赖的 MoonBit UTF-16 代码单元安全步进（不劈裂代理对与 `CRLF`）、基础扩展字素簇（含 ZWJ / 组合变音符）前后游标吸附、中日韩（CJK）/ASCII/标点词边界扫描以及防溢出的区间钳制辅助函数。
+4. **作用域自清零合并撤销/重做栈（`src/undo/`）**：提供支持时间窗/合并键连续编辑合并（Coalescing）、回放防重入锁、有界容量淘汰，并在绑定的 `@delta.OwnerScope` 销毁时**自动置空全部命令闭包槽位**（从根源切断 Perceus RC 闭包引用环）的泛型 `UndoStack`。
+5. **12 方位浮层视口翻转与安全钳制纯几何（`src/overlay/`）**：以纯 `Double` 值结构计算锚定浮层（`Top`/`Bottom`/`Left`/`Right` × `Start`/`Center`/`End`）的主轴/交叉轴碰撞翻转、多显示器负坐标视口安全钳制、安全边距内缩与指示箭头偏移。
 
-1. **增量虚拟滚动与二维网格切片（Virtualizer）**：面向海量源集合，支持定高与动态实测尺寸回填、千万像素无精度抖动的窗口切片计算、`scroll_to_index` 与尺寸变动滚动锚定补偿，增量派生可见窗口 `RxList`（仅对进出视口项发出最小结构化增删 Patch，且不因上方高度微调无谓触发存活可见行的 `SetAt` 重建）。
-2. **层级树增量拍平投影（Tree Projection）**：将响应式层级树与展开键集合以 `O(|Δ_visible|)` 复杂度增量投影为可见扁平 `RxList`，折叠或展开子树仅产生对应可见区间的局部 Patch 且绝不泄漏已折叠分支的响应式订阅。
-3. **集合内部游标导航与键控区间选区（Collection Cursor & Range Selection）**：提供跨 Web `aria-activedescendant` 与 Desktop 场景图通用的有序集合/树形游标步进代数（上下项、父子层级进退、首尾翻页）以及基于业务键的 单选 / 多选 / `anchor + active` 连续区间选区状态机。
-4. **多维数据表格无头模型（Table Model）**：响应式列宽、显隐、左/右钉选、列顺序重排，以及多列组合排序与过滤投影管道。
-5. **逆 Patch 事务历史栈（Undo / Redo History）**：基于 `@delta` 变更事件与逆操作构建支持高频连续变更合并窗口、回放防重入保护与作用域销毁自动清空驻留闭包的撤销/重做引擎。
-6. **细粒度响应式表单校验模型（Form Model）**：支持逐字段独立值、触碰态、支持保存后原位重锚定基准值的脏态（`dirty`）、跨字段联动校验及动态字段数组的增量聚合状态。
+### 明确非目标
 
-### 明确的非目标（首期黑名单——防过早空对空抽象）
+- 严禁依赖 `fluxionlab/layout`、`fluxionlab/locus`、浏览器 DOM 或任何操作系统原生 API / `extern "C"` / `extern "js"`。
+- **不封装强耦合宿主物理机制的状态机**：不提供框架级 `Form` 表单校验模型（MoonBit 强类型结构体 + `@delta` 信号已天然覆盖），不强行输出接管宿主行视图卸载握手的“派生窗口 `RxList`”，不纳入桌面专有窗口 `FocusRing`/`FocusTrap`、移动端异步原生输入框版本号对账或平台无障碍树桥接。
 
-- 严禁依赖 `fluxionlab/layout`、`fluxionlab/locus`、浏览器 DOM 或任何操作系统原生 API；
-- **首期严禁闭门设计强耦合宿主窗口或输入硬件物理特性的交互模块**——包括窗口级 Tab 焦点环与焦点陷阱（归属 Desktop L3 与浏览器 DOM）、浮层视口碰撞定位（Popover Positioning）、触摸手势弹簧物理中断控制器以及原生页面导航栈。此类能力须待首个 Native L3 与 Web `facet` 均跑出真实业务实现后，严格按 Rule of Two（出现两处以上同构状态机）再行下沉。
+## 3. 技术目标与验收口径
 
-## 3. 技术目标
-
-1. **Perceus 零泄漏保证**：所有投影实例、历史栈与表单模型必须支持挂靠 `@delta.OwnerScope` 确定性清理（包括清空历史栈驻留闭包与退订动态子集合监听）；单测须同时验证本库 `RetainedDiagnostics` 与 `@delta.Runtime::diagnostics()` 严格归零。
-2. **严格的增量时间复杂度**：虚拟窗口步进、树节点折叠展开、选区切换与单字段表单编辑的派生重算次数必须严格与可见变更规模 `O(|Δ|)`（或动态尺寸索引的 `O(log N)`）成正比，严禁以 `ReplaceAll` 全量重算冒充增量投影；每类算子须有显式的闭包执行计数与 Patch 断言测试。
-3. **跨仓度量衡与极值鲁棒性**：严格遵守 [`docs/l2-architecture-and-seam-contract.md`](l2-architecture-and-seam-contract.md)（索引/深度采用 `Int32`、滚动像素与尺寸采用 `Double`），并对 `NaN`、`±Infinity`、整型边界溢出与越界橡皮筋滚动保持完全免疫。
-4. **三后端一等公民全绿**：全部源码与测试必须在 `--target native`、`--target js`、`--target wasm-gc` 三个后端下编译零警告且测试 100% 通过。
+1. **Perceus RC 零泄漏保证**：所有持有 `@delta` 订阅、子作用域或命令闭包的实例必须绑定 `@delta.OwnerScope`（统一使用 `rt.try_create_child_scope(owner~)` 拒绝已销毁或 `DISPOSING` 父作用域）；销毁后本库 `RetainedDiagnostics::is_clean()` 与 `rt.diagnostics().is_clean()` 均须为真，且驻留命令/回调闭包引用计数归零。
+2. **严格增量复杂度**：十万级规模下单点行高更新、偏移二分定位与最大跨度更新均为 `O(log N)`；键控列表单条插入/重排与树节点单子树折叠的回调执行次数严格正比于实际变更规模 `O(|Δ|)`，严禁退化为全量重建。
+3. **数值鲁棒性与三后端全绿**：索引/UTF-16 偏移统一用 `Int32`，逻辑像素几何用 `Double`；所有实现 `Eq` 的结构严禁混入 `NaN`（对 `NaN`/`±Infinity`/负尺寸做有限值校验或规范化）；全仓代码与测试在 `native`、`js`、`wasm-gc` 三后端 `--deny-warn` 零警告 100% 通过。
 
 ## 4. 代码职责
 
-各业务投影领域彼此正交（均仅依赖 `fluxionlab/delta` 与基础存活诊断包），支持在 `src/` 下按独立子包完全并行演进且互不产生 `.mbti` 合并冲突：
+`moon.mod` 设置 `source = "src"`，子包依赖严格单向无环（各领域子包彼此独立，仅依赖 `fluxionlab/delta`）：
 
-- 基础存活诊断计数层（`RetainedDiagnostics`）；
-- 虚拟滚动与二维网格窗口投影子包；
-- 层级树增量拍平与树游标子包；
-- 多维数据表格与键控区间选区子包；
-- 逆 Patch 事务撤销/重做历史栈子包；
-- 细粒度响应式表单与校验聚合子包；
-- `src/`（根包 `fluxionlab/headless`）：轻量统一门面（Facade）。
+| 位置 | 职责与约束 |
+| --- | --- |
+| `src/fenwick/` | `FenwickHeights`、`SpanMaxTree` 与滚动锚点补偿算术 |
+| `src/reconcile/` | `KeyedReconciler`（批末延迟销毁 `OwnerScope`）与非递归 `TreeProjection` |
+| `src/utf16/` | UTF-16 代理对/`CRLF`/扩展字素簇与 CJK/ASCII 词边界纯函数 |
+| `src/undo/` | 绑定 `OwnerScope` 自动清零闭包的合并撤销/重做栈 `UndoStack` |
+| `src/overlay/` | 12 方位浮层翻转、负坐标多屏视口钳制与箭头偏移纯几何 |
+| `src/` 根包 | 轻量同构统一门面（Facade），重导出各子包核心公开类型与构造器 |
 
-## 5. 编码与修改原则
+## 5. 编码与门禁纪律
 
-1. **根因修复原则**：遇到多余的 `ReplaceAll` / `SetAt` Patch、重复订阅或边界下标偏移时，必须在增量 Patch 状态转移层面定位根因，不得退回全量快照重算。
-2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/delta`。
-3. **只读状态保护**：对外暴露的派生状态信号不得泄露可被调用方直接 `.set()` 篡改从而破坏容器内部不变量的底层私有缓存句柄。
-4. **外部仓库只读纪律**：上游 `fluxionlab/delta`（工作区软链 `.deps/delta`）对本仓库严格只读，严禁修改本仓库之外的任何文件。
-
-## 6. 调研入口
-
-- **本仓与跨仓权威规范**：`docs/agent-project-profile.md`、`docs/l2-architecture-and-seam-contract.md`、`AGENTS.md`、`scripts/ci.sh`。
-- **上游 `@delta` 接口契约（严格只读）**：`.deps/delta/src/pkg.generated.mbti` 及 `.deps/delta/src/{core,patch,list,list_ops,map,set,selection}/pkg.generated.mbti`（运行 `bash scripts/ensure-deps.sh` 后自动就绪；立项设计时注意核对 `RxList::derived` 与 `PatchTrackContext` 各追踪方法的全量回退 vs 增量路由差异、`track_channel` 的作用域绑定生命周期、`Selection` 的 `Hash + Eq` 类型约束，以及 `RxMap`/`RxSet` 插入序与删除 Patch 的信息边界）。
-
-## 7. 测试与运行环境
-
-- **标准门禁命令（A 类可执行验收契约）**：
-  ```bash
-  bash scripts/ci.sh
-  ```
-  依次强制检查：`.deps/delta` 工作区链接、`moon fmt --check`、全子包 `.mbti` 接口零漂移且无未跟踪残留、三后端（`native` / `js` / `wasm-gc`）`moon check --deny-warn` 与 `moon test` 全量通过，以及上游 `.deps/delta` 零改动。
-- **外部资源与并发说明**：全部测试均为纯内存确定性响应式与集合代数断言，支持多个 Git worktree 完全并行独立运行 `bash scripts/ci.sh`。
+1. 顶层项以 `///|` 分隔，公开函数写明完整类型签名。
+2. 修改源码后统一执行 `bash scripts/update-mbti.sh` 更新并提交 `pkg.generated.mbti`；严禁手工编辑 `.mbti` 或无路径裸跑 `moon info` 触碰只读上游 `.deps/delta`。
+3. 每步与每个里程碑结束前必须通过 `bash scripts/ci.sh`（覆盖格式、`.mbti` 零漂移、三后端 `--deny-warn` 检查与全量测试、`.deps/delta` 零污染），支持多 Git worktree 完全并行独立执行。
