@@ -1,0 +1,30 @@
+=== PR #2 Merge & Verification Evidence ===
+pr_head_sha: 0334e64e786a77c8d82852f7c8f0eb8c4b706886
+origin/main: ac8ed6630a6028d735497317022ce69afd0f092d
+merge-base --is-ancestor 0334e64e786a77c8d82852f7c8f0eb8c4b706886 origin/main: EXIT 0 (PASS)
+merge-base --is-ancestor 3dfeed653c167957775042148aec3a0528a533f7 origin/main: EXIT 0 (PASS)
+--- gh pr checks ---
+check (macos-latest)	pass	39s	https://github.com/fluxionlab/headless/actions/runs/49727929885/job/153186835602	
+check (ubuntu-latest)	pass	36s	https://github.com/fluxionlab/headless/actions/runs/49727929885/job/153186835901	
+--- gh pr view (JSON) ---
+{"baseRefName":"main","headRefName":"headless-utf16-and-undo","headRefOid":"0334e64e786a77c8d82852f7c8f0eb8c4b706886","mergeCommit":{"oid":"ac8ed6630a6028d735497317022ce69afd0f092d"},"mergedAt":"2026-12-16T05:38:20Z","number":2,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-16T05:37:55Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/headless/actions/runs/49727929885/job/153186835901","name":"check (ubuntu-latest)","startedAt":"2026-12-16T05:37:19Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T05:37:59Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/headless/actions/runs/49727929885/job/153186835602","name":"check (macos-latest)","startedAt":"2026-12-16T05:37:20Z","status":"COMPLETED","workflowName":"CI"}],"url":"https://github.com/fluxionlab/headless/pull/2"}
+--- git log origin/main -n 5 --oneline --graph --decorate ---
+*   ac8ed66 (origin/main, origin/HEAD) Merge pull request #2 from fluxionlab/headless-utf16-and-undo
+|\  
+| *   0334e64 (HEAD -> headless-utf16-and-undo, origin/headless-utf16-and-undo) Merge remote-tracking branch 'origin/main' into headless-utf16-and-undo
+| |\  
+| |/  
+|/|   
+* |   2e3444e Merge pull request #1 from fluxionlab/headless-fenwick-and-span
+|\ \  
+| * \   64dade3 Merge remote-tracking branch 'origin/main' into headless-fenwick-and-span
+| |\ \  
+| |/ /  
+|/| |   
+| * | ef7da2e docs(headless-fenwick-and-span): record Cycle 2 acceptance and M-03 dispatch
+--- worktree branch preserved ---
+  codex/l2-text-contract    4936d0f docs: clarify shared text shaping identifiers and resource retirement
++ headless-fenwick-and-span f1765dd (/Users/draco/Work/fluxionlab/headless/headless-fenwick-and-span) [origin/headless-fenwick-and-span] docs(headless-fenwick-and-span): mark M-03 pending review and record M-03-S1 PR merge evidence/proposal
++ headless-keyed-reconcile  fe3b2c7 (/Users/draco/Work/fluxionlab/headless/headless-keyed-reconcile) [origin/headless-keyed-reconcile] docs(headless-keyed-reconcile): record M-01.2 worker proposal, evidence, and mark M-01 pending review
+* headless-utf16-and-undo   0334e64 [origin/headless-utf16-and-undo] Merge remote-tracking branch 'origin/main' into headless-utf16-and-undo
++ main                      2b3ecdd (/Users/draco/Work/fluxionlab/headless/main) [origin/main: behind 11] queue(headless): mark Q-03 headless-utf16-and-undo 修复中

@@ -1,0 +1,11 @@
+=== Path isolation check (diff vs origin/main) ===
+=== gh auth check ===
+github.com
+  ✓ Logged in to github.com account sskyy (keyring)
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************
+  - Token scopes: 'gist', 'read:org', 'repo'
+=== .deps/delta read-only link check ===
+lrwxr-xr-x@ 1 draco  staff  34 Dec 16 13:03 .deps/delta -> /Users/draco/Work/fluxionlab/delta
+0

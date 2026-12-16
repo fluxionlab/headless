@@ -1,0 +1,66 @@
+=== c3 Independent Verifier Report (M-03 & Final Verification) ===
+Date: 2026-12-16
+Role: 验收者 (c3)
+Scope: M-03 (PR + CI merge to main, REQ-09, R-04) + Final end-to-end verification (C-01, C-02, C-03, REQ-01..REQ-09)
+
+1. Branch & Git Ancestry Verification (independent `git fetch origin`):
+   - Worktree HEAD (`headless-utf16-and-undo`): 0334e64e786a77c8d82852f7c8f0eb8c4b706886
+   - `origin/headless-utf16-and-undo`: 0334e64e786a77c8d82852f7c8f0eb8c4b706886
+   - `0334e64e` parents: 3dfeed653c167957775042148aec3a0528a533f7 (M-02) & 2e3444e74e591d9516dd37319a25b465b574c968 (pre-merge origin/main) -> confirmed true merge (no rebase)
+   - PR #2 merge commit (`ac8ed6630a6028d735497317022ce69afd0f092d`) parents: 2e3444e74e591d9516dd37319a25b465b574c968 & 0334e64e786a77c8d82852f7c8f0eb8c4b706886 -> confirmed `--merge`
+   - Current `origin/main` HEAD at verification time: 9849ed23b9c75a3a6da93eb817829e4e5a8b15cd (includes subsequent concurrent queue updates)
+   - Ancestry checks against `origin/main`:
+     - M-01 checkpoint (`2b87448a366f07e3b433883605c012a7b3c4fed1`): PASS (exit 0)
+     - M-02 checkpoint (`3dfeed653c167957775042148aec3a0528a533f7`): PASS (exit 0)
+     - M-03 PR head (`0334e64e786a77c8d82852f7c8f0eb8c4b706886`): PASS (exit 0)
+     - PR #2 merge commit (`ac8ed6630a6028d735497317022ce69afd0f092d`): PASS (exit 0)
+   - Diff between `0334e64e` and `origin/main` on `src/utf16` & `src/undo`: empty (0 drift)
+   - Worktree & branch `headless-utf16-and-undo` preserved (`--delete-branch` not used)
+
+2. GitHub PR #2 & CI Checks Verification (`gh pr view 2`, `gh pr checks 2`, `gh run list --branch main`):
+   - PR URL: https://github.com/fluxionlab/headless/pull/2
+   - Base: `main`, Head: `headless-utf16-and-undo` (`headRefOid: 0334e64e786a77c8d82852f7c8f0eb8c4b706886`)
+   - State: `MERGED` (`mergedAt: 2026-12-16T05:38:20Z`, `mergeCommit: ac8ed6630a6028d735497317022ce69afd0f092d`)
+   - PR Checks: 2/2 SUCCESS, 0 failed, 0 skipped, 0 pending:
+     - `CI/check (ubuntu-latest)`: SUCCESS (36s)
+     - `CI/check (macos-latest)`: SUCCESS (39s)
+   - Post-merge `main` push CI for PR #2 (`4972807...`): SUCCESS (45s)
+
+3. Path Isolation & Dependency Boundary Verification (REQ-01, REQ-06, REQ-09):
+   - `git diff --name-only ac8ed663^1..ac8ed663` (13 files, all ADDED):
+     - `src/utf16/`: `moon.pkg`, `offset.mbt`, `grapheme.mbt`, `word.mbt`, `pkg.generated.mbti`, `utf16_test.mbt`, `utf16_wbtest.mbt` (7 files)
+     - `src/undo/`: `moon.pkg`, `diagnostics.mbt`, `undo_stack.mbt`, `pkg.generated.mbti`, `undo_test.mbt`, `undo_wbtest.mbt` (6 files)
+   - Out-of-scope paths in PR diff: 0 (root `src/moon.pkg`, `src/headless.mbt`, `README.mbt.md`, `src/fenwick/`, queue doc untouched)
+   - `src/utf16/moon.pkg`: zero external imports
+   - `src/undo/moon.pkg`: imports only `"fluxionlab/delta"`
+   - `extern "` FFI occurrences in `src/utf16/` & `src/undo/`: 0
+   - `.deps/delta` (`/Users/draco/Work/fluxionlab/delta`) `git status --porcelain`: clean (0 modifications)
+
+4. Independent Clean Clone Verification on `origin/main` (`9849ed23b9c75a3a6da93eb817829e4e5a8b15cd`):
+   - Temporary clone path: `/tmp/headless-utf16-and-undo-verify-c3` (removed after verification)
+   - Discovered packages (`find ./src -name "moon.pkg"`):
+     - `./src/fenwick/moon.pkg`
+     - `./src/moon.pkg`
+     - `./src/undo/moon.pkg`
+     - `./src/utf16/moon.pkg`
+   - Command: `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`
+   - Result: EXIT 0
+     - `[1/6] moon fmt --check ./src`: PASS
+     - `[2/6] .mbti update & zero-drift check`: PASS (21 exported functions in `src/utf16/pkg.generated.mbti`, all `Int32`; `UndoDiagnostics` + `UndoStack[Entry]` full API in `src/undo/pkg.generated.mbti`)
+     - `[3/6] moon check --deny-warn` (native / js / wasm-gc + README doctests): PASS (0 warnings)
+     - `[4/6] native moon test`: Total tests: 39, passed: 39, failed: 0
+     - `[5/6] js moon test`: Total tests: 39, passed: 39, failed: 0
+     - `[6/6] wasm-gc moon test`: Total tests: 39, passed: 39, failed: 0
+   - Per-package verbose verification (`moon test --target <t> -v src/utf16 src/undo`):
+     - `native`: 20/20 passed (`src/utf16` 10 + `src/undo` 10), 0 failed
+     - `js`: 20/20 passed (`src/utf16` 10 + `src/undo` 10), 0 failed
+     - `wasm-gc`: 20/20 passed (`src/utf16` 10 + `src/undo` 10), 0 failed
+   - Clean clone `git status --short` after CI: empty (0 drift)
+   - `/Users/draco/Work/fluxionlab/delta` `git status --porcelain` after CI: empty (0 pollution)
+
+5. Final Acceptance Summary:
+   - Core Goals 1, 2, 3 & Contracts C-01, C-02, C-03: ALL PASS (0 residual defects, 0 USD paid verification)
+   - Requirements REQ-01..REQ-09: ALL PASS (no relaxations)
+   - Milestones M-01, M-02, M-03: ALL `已完成` (3/3)
+   - Risks R-00..R-04: ALL `已退休` (5/5)
+   - Verdict: `已完成`
