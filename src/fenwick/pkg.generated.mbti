@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/headless/fenwick"
+
+import {
+  "fluxionlab/delta/patch",
+}
+
+// Values
+pub fn sanitize_size(Double) -> Double
+
+pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
+
+// Errors
+
+// Types and methods
+pub struct FenwickHeights {
+  // private fields
+}
+pub fn FenwickHeights::apply_reorder(Self, @patch.ReorderInfo) -> Bool
+pub fn FenwickHeights::clear(Self) -> Unit
+pub fn FenwickHeights::from_sizes(Array[Double]) -> Self
+pub fn FenwickHeights::index_at_offset(Self, Double) -> Int32
+pub fn FenwickHeights::is_empty(Self) -> Bool
+pub fn FenwickHeights::length(Self) -> Int32
+pub fn FenwickHeights::new(Int32, Double) -> Self
+pub fn FenwickHeights::offset_of(Self, Int32) -> Double
+pub fn FenwickHeights::replace_all(Self, Array[Double]) -> Unit
+pub fn FenwickHeights::set_size(Self, Int32, Double) -> Bool
+pub fn FenwickHeights::size_at(Self, Int32) -> Double?
+pub fn FenwickHeights::splice(Self, Int32, Int32, Array[Double]) -> Bool
+pub fn FenwickHeights::swap(Self, Int32, Int32) -> Bool
+pub fn FenwickHeights::total_size(Self) -> Double
+pub fn FenwickHeights::visible_range(Self, Double, Double, overscan? : Int32) -> (Int32, Int32)
+
+// Type aliases
+
+// Traits

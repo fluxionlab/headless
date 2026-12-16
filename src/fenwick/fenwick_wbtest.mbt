@@ -1,0 +1,233 @@
+///|
+fn FenwickHeights::last_op_steps(self : FenwickHeights) -> Int32 {
+  self.last_op_steps
+}
+
+///|
+/// Deterministic xorshift32 PRNG for reproducible whitebox stress tests.
+fn wb_next_u32(state : Ref[UInt]) -> UInt {
+  let mut x = state.val
+  x = x ^ (x << 13)
+  x = x ^ (x >> 17)
+  x = x ^ (x << 5)
+  state.val = x
+  x
+}
+
+///|
+fn wb_rand_int(state : Ref[UInt], bound : Int32) -> Int32 {
+  (wb_next_u32(state) % bound.reinterpret_as_uint()).reinterpret_as_int()
+}
+
+///|
+fn wb_abs(x : Double) -> Double {
+  if x < 0.0 {
+    -x
+  } else {
+    x
+  }
+}
+
+///|
+test "wb: max_power_of_two edge cases" {
+  assert_eq(max_power_of_two(1), 1)
+  assert_eq(max_power_of_two(2), 2)
+  assert_eq(max_power_of_two(3), 2)
+  assert_eq(max_power_of_two(4), 4)
+  assert_eq(max_power_of_two(5), 4)
+  assert_eq(max_power_of_two(65_535), 32_768)
+  assert_eq(max_power_of_two(65_536), 65_536)
+  assert_eq(max_power_of_two(65_537), 65_536)
+  assert_eq(max_power_of_two(100_000), 65_536)
+  assert_eq(max_power_of_two(2_147_483_647), 1_073_741_824)
+}
+
+///|
+test "wb: 100k rows O(log N) step count bounds on real production loops" {
+  let n : Int32 = 100_000
+  let tree = FenwickHeights::new(n, 32.0)
+  let rng : Ref[UInt] = { val: 0x1357_9BDFU }
+
+  // 1. Out-of-bounds and unchanged set_size do zero BIT steps.
+  assert_false(tree.set_size(-1, 50.0))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_false(tree.set_size(n, 50.0))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_false(tree.set_size(42, 32.0))
+  assert_eq(tree.last_op_steps(), 0)
+
+  // 2. 1,000 deterministic random single-point updates + critical indices.
+  let mut max_set_steps : Int32 = 0
+  let critical : Array[Int32] = [0, 1, 2, 32_767, 65_535, 65_536, 99_998, 99_999]
+  for i = 0; i < critical.length(); i = i + 1 {
+    let idx = critical[i]
+    let next_h = 40.0 + i.to_double() * 3.25
+    assert_true(tree.set_size(idx, next_h))
+    let steps = tree.last_op_steps()
+    assert_true(steps >= 1 && steps <= 18)
+    if steps > max_set_steps {
+      max_set_steps = steps
+    }
+  }
+  for k = 0; k < 1_000; k = k + 1 {
+    let idx = wb_rand_int(rng, n)
+    let cur = tree.size_at(idx).unwrap()
+    let delta = 1.0 + wb_rand_int(rng, 200).to_double() * 0.1
+    let next_h = if k % 3 == 0 { 0.0 } else { cur + delta }
+    if next_h != cur {
+      assert_true(tree.set_size(idx, next_h))
+      let steps = tree.last_op_steps()
+      assert_true(steps >= 1 && steps <= 18)
+      if steps > max_set_steps {
+        max_set_steps = steps
+      }
+    }
+  }
+  assert_true(max_set_steps >= 1 && max_set_steps <= 18)
+
+  // 3. offset_of and total_size step bounds (<= 18).
+  let total = tree.total_size()
+  let total_steps = tree.last_op_steps()
+  assert_true(total > 0.0)
+  assert_true(total_steps >= 1 && total_steps <= 18)
+
+  let offset_probes : Array[Int32] = [
+    1, 7, 1_023, 32_767, 65_535, 65_536, 99_999, 100_000,
+  ]
+  for i = 0; i < offset_probes.length(); i = i + 1 {
+    let _ = tree.offset_of(offset_probes[i])
+    let steps = tree.last_op_steps()
+    assert_true(steps >= 1 && steps <= 18)
+  }
+
+  // 4. index_at_offset step bounds (<= 18) across the full coordinate span.
+  for k = 0; k < 200; k = k + 1 {
+    let frac = (k + 1).to_double() / 201.0
+    let y = total * frac
+    let idx = tree.index_at_offset(y)
+    let steps = tree.last_op_steps()
+    assert_true(idx >= 0 && idx < n)
+    assert_true(steps >= 1 && steps <= 18)
+  }
+
+  // 5. visible_range aggregated step bounds (<= 54 across at most 3 BIT traversals).
+  let vr_offsets : Array[Double] = [
+    0.0,
+    128.0,
+    total * 0.25,
+    total * 0.5,
+    total * 0.99,
+    total + 500.0,
+  ]
+  for i = 0; i < vr_offsets.length(); i = i + 1 {
+    let (s, e) = tree.visible_range(vr_offsets[i], 800.0, overscan=5)
+    let steps = tree.last_op_steps()
+    assert_true(s >= 0 && s <= e && e <= n)
+    assert_true(steps >= 1 && steps <= 54)
+    // Mid-list queries traverse total_size + index_at_offset + lower_bound_lt (> 18 steps total).
+    if i >= 1 && i <= 4 {
+      assert_true(steps > 18 && steps <= 54)
+    }
+  }
+
+  // 5b. Worst-case popcount below 100,000 (n = 65,535 = 2^16 - 1, 16 bits set).
+  let dense_bits = FenwickHeights::new(65_535, 24.0)
+  let _ = dense_bits.total_size()
+  assert_eq(dense_bits.last_op_steps(), 16)
+  let _ = dense_bits.offset_of(65_535)
+  assert_eq(dense_bits.last_op_steps(), 16)
+  let _ = dense_bits.index_at_offset(500_000.0)
+  assert_eq(dense_bits.last_op_steps(), 16)
+  let _ = dense_bits.visible_range(500_000.0, 600.0, overscan=3)
+  assert_eq(dense_bits.last_op_steps(), 48)
+  assert_true(dense_bits.last_op_steps() <= 54)
+
+  // 6. swap step bounds (<= 36 for two BIT updates).
+  assert_true(tree.set_size(10, 12.5))
+  assert_true(tree.set_size(90_000, 88.25))
+  assert_true(tree.swap(10, 90_000))
+  let swap_steps = tree.last_op_steps()
+  assert_true(swap_steps >= 2 && swap_steps <= 36)
+}
+
+///|
+test "wb: R-01 100k rows 1e7 px precision & BIT invariant after 2000 non-dyadic updates" {
+  let n : Int32 = 100_000
+  let initial_h = 100.0
+  let tree = FenwickHeights::new(n, initial_h)
+  let naive : Array[Double] = Array::make(n, initial_h)
+  let rng : Ref[UInt] = { val: 0x2468_ACE1U }
+
+  // 2,000 deterministic non-dyadic updates (0.1, 0.3, 0.7, 33.7, 179.9, etc.).
+  let non_dyadic : Array[Double] = [
+    0.0, 0.1, 0.3, 17.7, 33.33, 44.7, 99.9, 100.1, 142.85, 250.3, 512.7,
+  ]
+  let updated_indices : Array[Int32] = []
+  for k = 0; k < 2_000; k = k + 1 {
+    let idx = wb_rand_int(rng, n)
+    let next_h = non_dyadic[wb_rand_int(rng, non_dyadic.length())]
+    let old_h = naive[idx]
+    let changed = tree.set_size(idx, next_h)
+    assert_eq(changed, next_h != old_h)
+    if changed {
+      assert_true(tree.last_op_steps() >= 1 && tree.last_op_steps() <= 18)
+    }
+    naive[idx] = next_h
+    if k < 40 {
+      updated_indices.push(idx)
+    }
+  }
+
+  // Build exact naive prefix sums for all 100,000 rows.
+  let prefix : Array[Double] = Array::make(n + 1, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    prefix[i + 1] = prefix[i] + naive[i]
+  }
+  assert_true(prefix[n] > 9_000_000.0 && prefix[n] < 12_000_000.0)
+
+  // Verify total_size and sampled prefix offsets are within < 1e-6 px.
+  let total_err = wb_abs(tree.total_size() - prefix[n])
+  assert_true(total_err < 1.0e-6)
+  assert_true(tree.last_op_steps() <= 18)
+
+  for i = 0; i <= n; i = i + 250 {
+    let err = wb_abs(tree.offset_of(i) - prefix[i])
+    assert_true(err < 1.0e-6)
+  }
+  for i = 0; i < updated_indices.length(); i = i + 1 {
+    let idx = updated_indices[i]
+    assert_true(wb_abs(tree.offset_of(idx) - prefix[idx]) < 1.0e-6)
+    assert_true(wb_abs(tree.offset_of(idx + 1) - prefix[idx + 1]) < 1.0e-6)
+  }
+
+  // Verify index_at_offset at midpoints of positive-height rows across the 1e7 span.
+  for i = 0; i < n; i = i + 500 {
+    if naive[i] > 1.0e-3 {
+      let mid = prefix[i] + naive[i] * 0.5
+      let found = tree.index_at_offset(mid)
+      assert_eq(found, i)
+      assert_true(tree.last_op_steps() <= 18)
+    }
+  }
+
+  // Verify BIT internal buckets match naive interval sums within < 1e-6 px.
+  for i = 1; i <= n; i = i + 1 {
+    let lo = i - (i & -i)
+    let expected_bucket = prefix[i] - prefix[lo]
+    assert_true(wb_abs(tree.bit[i] - expected_bucket) < 1.0e-6)
+  }
+
+  // Hot-index repeated non-dyadic updates on row 0 (hits bit[65536] every step)
+  // over 2,000 iterations at 1e7 px scale.
+  for k = 0; k < 2_000; k = k + 1 {
+    let next_h = non_dyadic[k % non_dyadic.length()]
+    ignore(tree.set_size(0, next_h))
+    naive[0] = next_h
+  }
+  let mut exact_total = 0.0
+  for i = 0; i < n; i = i + 1 {
+    exact_total = exact_total + naive[i]
+  }
+  assert_true(wb_abs(tree.total_size() - exact_total) < 1.0e-6)
+  assert_true(wb_abs(tree.offset_of(65_536) - (prefix[65_536] - prefix[1] + naive[0])) < 1.0e-6)
+}
