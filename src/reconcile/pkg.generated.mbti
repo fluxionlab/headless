@@ -5,6 +5,7 @@ import {
   "fluxionlab/delta/core",
   "fluxionlab/delta/list",
   "fluxionlab/delta/patch",
+  "fluxionlab/delta/set",
   "moonbitlang/core/debug",
 }
 
@@ -14,6 +15,16 @@ pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
 // Errors
 
 // Types and methods
+pub struct FlattenedTreeNode[T, K] {
+  key : K
+  parent : K?
+  depth : Int32
+  scope_id : @core.ScopeId
+  data : @core.Atom[T]
+  expanded : @core.Atom[Bool]
+  has_children : @core.Atom[Bool]
+}
+
 pub struct KeyedMountCtx[T, K] {
   key : K
   scope : @core.OwnerScope
@@ -79,6 +90,74 @@ pub(all) struct RetainedDiagnostics {
   retained_closures : Int32
 }
 pub fn RetainedDiagnostics::is_clean(Self) -> Bool
+
+pub(all) struct TreeNodeInput[T, K] {
+  key : K
+  data : T
+  expanded : Bool
+  children : Array[TreeNodeInput[T, K]]
+}
+pub fn[T, K] TreeNodeInput::new(key~ : K, data~ : T, expanded? : Bool, children? : Array[Self[T, K]]) -> Self[T, K]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TreeNodeSnapshot[T, K] {
+  key : K
+  parent : K?
+  data : T
+  depth : Int32
+  expanded : Bool
+  has_children : Bool
+  child_count : Int32
+  visible : Bool
+  scope_id : @core.ScopeId?
+}
+
+pub struct TreeProjection[T, K] {
+  // private fields
+}
+pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(Self[T, K], Array[@patch.SetPatch[K]]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeProjection::clear_error(Self[T, K]) -> Unit
+pub fn[T, K : Hash + Eq] TreeProjection::collapse(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeProjection::contains_key(Self[T, K], K) -> Bool
+pub fn[T, K] TreeProjection::diagnostics(Self[T, K]) -> RetainedDiagnostics
+pub fn[T, K] TreeProjection::dispose(Self[T, K]) -> Unit
+pub fn[T, K : Hash + Eq] TreeProjection::expand(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K] TreeProjection::expanded_keys(Self[T, K]) -> @set.RxSet[K]
+pub fn[T, K : Hash + Eq] TreeProjection::insert_subtree(Self[T, K], parent? : K, index? : Int32, TreeNodeInput[T, K]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeProjection::insert_subtree_with_accessor(Self[T, K], parent? : K, index? : Int32, T, key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeProjection::is_alive(Self[T, K]) -> Bool
+pub fn[T, K : Hash + Eq] TreeProjection::is_expanded(Self[T, K], K) -> Bool
+pub fn[T, K : Hash + Eq] TreeProjection::is_visible(Self[T, K], K) -> Bool
+pub fn[T, K] TreeProjection::last_error(Self[T, K]) -> ReconcileError[K]?
+pub fn[T, K] TreeProjection::node_count(Self[T, K]) -> Int32
+pub fn[T, K : Hash + Eq] TreeProjection::node_snapshot(Self[T, K], K) -> TreeNodeSnapshot[T, K]?
+pub fn[T, K : Hash + Eq] TreeProjection::remove_subtree(Self[T, K], K) -> Result[Int32, ReconcileError[K]]
+pub fn[T, K] TreeProjection::scope(Self[T, K]) -> @core.OwnerScope
+pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(Self[T, K], K, Bool) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K] TreeProjection::stats(Self[T, K]) -> TreeProjectionStats
+pub fn[T, K] TreeProjection::target(Self[T, K]) -> @list.RxList[FlattenedTreeNode[T, K]]
+pub fn[T, K : Hash + Eq] TreeProjection::toggle(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeProjection::try_new(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[TreeNodeInput[T, K]], expanded_keys? : @set.RxSet[K], target? : @list.RxList[FlattenedTreeNode[T, K]], data_eq? : (T, T) -> Bool, scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeProjection::try_new_with_accessor(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[T], key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool, expanded_keys? : @set.RxSet[K], target? : @list.RxList[FlattenedTreeNode[T, K]], data_eq? : (T, T) -> Bool, scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeProjection::update_data(Self[T, K], K, T) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeProjection::visible_count(Self[T, K]) -> Int32
+pub fn[T, K : Hash + Eq] TreeProjection::visible_index_of(Self[T, K], K) -> Int32?
+pub fn[T, K] TreeProjection::visible_key_at(Self[T, K], Int32) -> K?
+pub fn[T, K] TreeProjection::visible_keys(Self[T, K]) -> Array[K]
+pub fn[T, K : Hash + Eq] TreeProjection::visible_scope_id(Self[T, K], K) -> @core.ScopeId?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TreeProjectionStats {
+  total_node_count : Int32
+  visible_count : Int32
+  total_splices : Int32
+  expand_ops : Int32
+  collapse_ops : Int32
+  insert_ops : Int32
+  remove_ops : Int32
+  update_ops : Int32
+  rejected_ops : Int32
+}
 
 // Type aliases
 

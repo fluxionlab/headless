@@ -66,3 +66,75 @@ pub struct KeyedMountCtx[T, K] {
   index : @delta.Atom[Int32]
   runtime : @delta.Runtime
 }
+
+///|
+/// Declarative input node used to initialize or incrementally insert subtrees
+/// into `TreeProjection`.
+pub(all) struct TreeNodeInput[T, K] {
+  key : K
+  data : T
+  expanded : Bool
+  children : Array[TreeNodeInput[T, K]]
+}
+
+///|
+/// Constructs a `TreeNodeInput` with optional default `expanded = false` and
+/// empty `children = []`.
+pub fn[T, K] TreeNodeInput::new(
+  key~ : K,
+  data~ : T,
+  expanded~ : Bool = false,
+  children~ : Array[TreeNodeInput[T, K]] = [],
+) -> TreeNodeInput[T, K] {
+  { key, data, expanded, children, }
+}
+
+///|
+/// Flattened visible tree row emitted into the target `@delta.RxList` by
+/// `TreeProjection`.
+///
+/// Dynamic per-row metadata (`data`, `expanded`, `has_children`) are exposed as
+/// fine-grained `@delta.Atom` instances owned by this node's dedicated child
+/// `@delta.OwnerScope` (`scope_id`), avoiding `ListPatch::SetAt` row rebuilds
+/// and guaranteeing deterministic disposal when the node is collapsed or
+/// removed.
+pub struct FlattenedTreeNode[T, K] {
+  key : K
+  parent : K?
+  depth : Int32
+  scope_id : @delta.ScopeId
+  data : @delta.Atom[T]
+  expanded : @delta.Atom[Bool]
+  has_children : @delta.Atom[Bool]
+}
+
+///|
+/// Read-only inspection snapshot of any node (visible or collapsed) stored in
+/// `TreeProjection`'s authoritative tree table.
+#derive(Eq, Debug)
+pub(all) struct TreeNodeSnapshot[T, K] {
+  key : K
+  parent : K?
+  data : T
+  depth : Int32
+  expanded : Bool
+  has_children : Bool
+  child_count : Int32
+  visible : Bool
+  scope_id : @delta.ScopeId?
+}
+
+///|
+/// Cumulative diagnostics and activity counters for `TreeProjection`.
+#derive(Eq, Debug)
+pub(all) struct TreeProjectionStats {
+  total_node_count : Int32
+  visible_count : Int32
+  total_splices : Int32
+  expand_ops : Int32
+  collapse_ops : Int32
+  insert_ops : Int32
+  remove_ops : Int32
+  update_ops : Int32
+  rejected_ops : Int32
+}
