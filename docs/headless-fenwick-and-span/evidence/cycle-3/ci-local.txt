@@ -1,0 +1,33 @@
+# Cycle 3 (M-03-S1) Local CI Evidence
+
+- Branch: `headless-fenwick-and-span`
+- Pre-merge Cycle 2 docs checkpoint commit: `ef7da2e`
+- Merge commit (`git fetch origin && git merge --no-edit origin/main`): `64dade3e12f28c15ebf5cdaf06330fc8169eba5d`
+- Merged `origin/main` commit: `2e3444e74e591d9516dd37319a25b465b574c968`
+
+## 1. Post-origin/main-merge (Pre-PR push) Local CI (`64dade3`)
+Command: `bash scripts/ci.sh`
+Exit code: 0
+```text
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/6] Running test suite on native backend...
+Total tests: 19, passed: 19, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 19, passed: 19, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 19, passed: 19, failed: 0.
+==> All CI gates passed.
+```
+
+## 2. Post-PR-merge Parity & Local CI Verification
+- `git diff origin/main..HEAD -- src/fenwick/`: empty (byte-for-byte identical)
+- `git -C .deps/delta status --short`: empty (zero pollution)
+- `bash scripts/ci.sh`: Exit code 0 (19/19 passed on native, js, wasm-gc)

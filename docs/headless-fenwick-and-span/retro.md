@@ -177,3 +177,81 @@
 - **用量**：无。
 - **活动墙钟**：< 1 分钟。
 - **下一步**：等待 `M-03-S1` 工作者结束，核对检查点提交与「工作者提案」后派发 Cycle 3 验收者进行 `origin/main` 干净克隆终验。
+
+## Cycle 3 工作 — 工作者（M-03-S1）
+
+- **轮次与角色**：Cycle 3 · 工作者（`M-03-S1`）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：完成 `M-03-S1` 全部动作——提交 Cycle 2 验收文档（`ef7da2e`）、以 `git fetch origin && git merge --no-edit origin/main` 合入最新 `origin/main`（`64dade3`，零冲突）、本地 `bash scripts/ci.sh`（19/19 × 3 后端）与目录边界（0 越界）全绿、推送 `origin headless-fenwick-and-span`、创建 PR #1（`https://github.com/fluxionlab/headless/pull/1`）、等待 GitHub Actions `CI/check (ubuntu-latest)` 与 `CI/check (macos-latest)` 100% 通过后执行 `gh pr merge headless-fenwick-and-span --merge` 合入 `origin/main`（mergeCommit `2e3444e74e591d9516dd37319a25b465b574c968`）；已在设计文档将 `M-03` 标为 `待审`，归档全部 Cycle 3 证据并提交「工作者提案」推送至 `origin headless-fenwick-and-span`。
+- **上一轮预期核对**：本角色为工作者，不自判预期完成，留待 Cycle 3 验收者在 `origin/main` 干净克隆上独立核对。
+- **本轮预期与预计投入**：预期 Cycle 3 验收者核验 PR #1 `MERGED` 状态、GitHub Actions 全绿、PR 变更目录零越界，并在 `origin/main`（`2e3444e`）独立干净克隆上运行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 全绿后将 `M-03` 标为 `已完成`、任务置为 `已完成`；预计验收投入 1 圈（约 1–3 分钟）。
+- **偏离说明**：无。
+- **证据位置**：`docs/headless-fenwick-and-span/evidence/cycle-3/ci-local.txt`、`docs/headless-fenwick-and-span/evidence/cycle-3/boundary-check.txt`、`docs/headless-fenwick-and-span/evidence/cycle-3/pr-checks-and-merge.txt`、`docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`（「工作者提案」段）。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 3 分钟（含远端 CI 57 秒）。
+- **下一步**：交由主 agent 派发 Cycle 3 验收者在 `origin/main` 干净克隆上独立终验 `M-03`。
+
+---
+
+## Cycle 3 派发验收者 — 主 agent
+
+- **轮次与角色**：Cycle 3 验收派发 · 主 agent
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：核对 `M-03-S1` 工作者已留下分支合并提交 `64dade3`、PR #1 合入 `origin/main`（`2e3444e`）与文档/证据检查点提交 `f1765dd`（已推送至 `origin headless-fenwick-and-span`，工作树干净）及完整「工作者提案」，`M-03` 已标为 `待审`。派发全新验收者（Gemini 4 Neon / High）执行 Cycle 3 独立终验（含 `origin/main` 干净克隆复验）。
+- **上一轮预期核对**：命中 — 工作者完成合并最新 `origin/main`、PR #1 双平台 CI 全绿合入与证据归档（活动墙钟约 3 分钟）。
+- **本轮预期与预计投入**：独立验收者在 `origin/main` 干净克隆上复验 PR 状态、边界、三后端全量 CI 与核心目标 1–3 全量达成情况并作出最终裁决；预计投入 1–3 分钟。
+- **偏离说明**：无。
+- **证据位置**：PR #1、`origin/main` 提交 `2e3444e`、分支提交 `f1765dd`、`docs/headless-fenwick-and-span/evidence/cycle-3/`。
+- **用量**：无。
+- **活动墙钟**：< 1 分钟。
+- **下一步**：等待 Cycle 3 验收者结束并按其结论执行。
+
+
+## Cycle 3 验收 — 验收者（M-03 / 终验）
+
+- **轮次与角色**：Cycle 3 · 验收者（`M-03` / 终验）
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-03` 标为 `已完成`；状态头推进至 `status: 已完成`、`cycle: 3/3`、`current-milestone: M-03`、`milestones: 3/3`、`risks: 2/2`、`progress: remaining-milestones(down): 3, 2, 1, 0`）。
+- **上一轮预期核对**（核对 `headless-fenwick-and-span-acceptance.md` Cycle 3 三条预期）：
+  1. `gh pr view` 返回 `state == "MERGED"`、GitHub Actions checks（`ubuntu-latest` 与 `macos-latest`）100% 通过且 PR diff 0 越界文件：**命中**（`gh pr view headless-fenwick-and-span` 返回 PR #1 `state == "MERGED"`、`mergedAt == "2026-12-16T05:33:22Z"`、`mergeCommit.oid == "2e3444e74e591d9516dd37319a25b465b574c968"`；`gh pr checks` 显示 `CI/check (ubuntu-latest)` 31s 与 `CI/check (macos-latest)` 38s 均 `SUCCESS`；`git diff --name-only 2b3ecdd..2e3444e` 共 22 个文件全部位于 `src/fenwick/` 与 `docs/headless-fenwick-and-span/`，0 越界文件；分支合入最新 `origin/main` 为常规 merge `64dade3`，无 rebase；证据：`evidence/cycle-3/verifier-origin-main-clean-clone.txt`）。
+  2. 独立验收者在临时目录干净克隆 `origin/main` 执行 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh` 退出码 `0` 且 19/19 × 3 后端全绿：**命中**（独立临时目录干净克隆 `origin/main` 提交 `2e3444e`，`src/fenwick/` 8 文件与 Cycle 2 已验收提交 `ce5247a` 字节级一致、`moon.pkg` 仅依赖 `fluxionlab/delta`、0 `extern` FFI，`ensure-deps.sh && ci.sh` 退出码 `0`、耗时 `2306 ms`，`native`/`js`/`wasm-gc` 三后端 `--deny-warn` 零警告、`.mbti` 零漂移、`.deps/delta` 零污染、19/19 × 3 后端全量测试全绿；证据：`evidence/cycle-3/verifier-origin-main-clean-clone.txt`）。
+  3. 核心目标 1、2、3 全部契约（`C-01`、`C-02`、`C-03`）与 `REQ-01..REQ-06` 全部达成、`M-01..M-03` 全部 `已完成`、风险 `2/2` 已退休，任务进入终态 `已完成`：**命中**（证据：`evidence/cycle-3/verifier-origin-main-clean-clone.txt`、`evidence/cycle-1/verifier-clean-clone.txt`、`evidence/cycle-2/verifier-clean-clone.txt`）。
+- **偏离核对与本轮偏离**：工作者本步无偏离；本轮验收无偏离。
+- **本轮预期与预计投入**：无后续实现/验收圈（任务已终态 `已完成`；由主 agent 执行终态总结、终态文档合入 `main` 与队列接力）。
+- **证据位置**：`docs/headless-fenwick-and-span/evidence/cycle-3/verifier-origin-main-clean-clone.txt`、`docs/headless-fenwick-and-span/headless-fenwick-and-span-acceptance.md`、`docs/headless-fenwick-and-span/headless-fenwick-and-span.md`。
+- **用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 2 分钟。
+- **下一步**：交由主 agent 按任务文件「运行记录」与「任务特定说明 §2/§3」补充终态总结、向用户报告、将终态记录合入并推送至 `main` 后触发队列接力。
+
+---
+
+## 终态总结 — 主 agent
+
+- **终止状态与原因**：`已完成` — 全部 3 条核心目标验收契约（`C-01`、`C-02`、`C-03`）、`REQ-01..REQ-06`、风险 `R-01..R-02` 及里程碑 `M-01..M-03` 均经独立验收者在干净克隆与 `origin/main`（PR #1 `2e3444e74e591d9516dd37319a25b465b574c968`）上独立复验通过。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`0/3`（D0 首次独立评审直接通过）
+  - 执行圈数：`3/3`（实际 `3` 圈，与初始估算 `C = 3` 完全一致）
+  - 里程碑最终状态：`M-01: 已完成`、`M-02: 已完成`、`M-03: 已完成`（`3/3`）；风险：`R-01: 已退休`、`R-02: 已退休`（`2/2`）
+- **预期核对命中情况**：
+  - 立项评审预期：1/1 命中（D0 评审）
+  - 实现与验收阶段预期：9/9 命中（Cycle 1: 3/3 命中；Cycle 2: 3/3 命中；Cycle 3: 3/3 命中；0 未命中、0 无法判断）
+  - 主 agent 派发预期：6/6 命中
+- **评审账本统计**：阻塞问题 `0` 项、注意事项（`note`）`3` 项（`N-01..N-03`，均在 `M-01`/`M-02` 落实验证）、驳回 `0` 项、转换为风险 `0` 项、范围外发现 `0` 项。
+- **再入次数与原因**：`0` 次（`reentries: 0`）。
+- **实现缺陷与验证缺口**：
+  - 实现缺陷：`0` 项；验证缺口：`0` 项；契约定义缺陷：`0` 项
+  - 逃逸类别分布：A 类 `0`、B 类 `0`、C 类 `0`
+  - 「机制·模块」分布与结构性修改：无（0 缺陷）
+- **进度量完整序列**：`remaining-milestones(down): 3, 2, 1, 0`（无换量）。
+- **主干既有缺陷及登记**：无（基线与终验 `bash scripts/ci.sh` 在三后端均 0 失败）。
+- **对编号要求的取舍、理由与证据位置**：无任何取舍或降级（`REQ-01..REQ-06` 100% 原样达成）。仅在 `D-05` 的实现细节上有 1 处经两圈验收者核验接受的无害偏离：将包私有步数读取器 `last_op_steps` 放于 `src/fenwick/fenwick_wbtest.mbt` 中直接读取 `priv mut last_op_steps` 字段，以通过 `moon check --deny-warn` 的 `unused_value` 检查，完整保持生产循环直接计数、无影子副本、零 `.mbti` 暴露的原定目的（证据：`evidence/cycle-1/verifier-clean-clone.txt`、`evidence/cycle-2/verifier-clean-clone.txt`）。
+- **各角色用量合计与实测单位成本**（供后续队列任务估算引用）：
+  - 用量（token/费用）：执行环境未上报 token；付费验证费用 `0 美元`（硬预算 `0 美元`）。
+  - 独立评审：1 次（D0 首次立项评审约 2 分钟）；运行期复评 `0` 次，复评次数与圈数之比 `0/3 = 0.0`。
+  - 工作者：3 步（`M-01-S1` 约 4 分钟、`M-02-S1` 约 4 分钟、`M-03-S1` 约 3 分钟含远端 CI 57 秒），平均每步墙钟 **3.7 分钟**。
+  - 验收者：3 圈（Cycle 1 约 2 分钟、Cycle 2 约 2 分钟、Cycle 3 约 2 分钟；干净克隆 `bash scripts/ci.sh` 实测 `2.28s / 2.40s / 2.31s`），平均每圈验收墙钟 **2.0 分钟**。
+  - 主 agent：立项约 3 分钟 + 6 次派发与终态收口约 4 分钟，合计约 7 分钟。
+- **人工介入次数**：`0` 次（全程无人值守自动完成）。
+- **对协议的改进建议**：
+  1. 针对 MoonBit `--deny-warn` 对仅白盒测试调用的包私有辅助函数报 `unused_value` 警告，在设计中若需白盒观测内部状态，建议直接约定“结构体保留 `priv mut` 字段、白盒测试文件内定义访问器”，可减少工作者与验收者重复记录与核对同一偏离（证据：Cycle 1 与 Cycle 2 `retro.md` 偏离说明）。
+  2. 针对隔离 worktree + PR 合入模式，`scripts/ci.sh` 会检查未跟踪 `.mbti` 文件，建议在任务特定说明或项目画像中提示新建子包执行 `bash scripts/update-mbti.sh` 后需先 `git add` 再跑 `scripts/ci.sh`（证据：账本 `N-03`）。

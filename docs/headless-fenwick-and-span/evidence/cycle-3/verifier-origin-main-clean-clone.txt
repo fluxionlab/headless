@@ -1,0 +1,74 @@
+# Cycle 3 (M-03) 独立验收者终验记录（origin/main 干净克隆）
+
+- 验收时间：2026-12-16
+- 验收角色：独立验收者（Cycle 3 / 终验）
+- 远端仓库：`git@github.com:fluxionlab/headless.git`
+- `origin/main` 核验提交：`2e3444e74e591d9516dd37319a25b465b574c968`
+- 分支检查点提交：`f1765dd15d50754d452d6877934e0f3ded1cbc7b`（分支合入前 `origin/main` 合并提交：`64dade3e12f28c15ebf5cdaf06330fc8169eba5d`）
+
+## 1. GitHub PR #1 状态与远端 CI 复验
+
+### `gh pr view headless-fenwick-and-span --json number,url,state,mergedAt,mergeCommit,baseRefName,headRefName,headRefOid,statusCheckRollup`
+- `number`: `1`
+- `url`: `https://github.com/fluxionlab/headless/pull/1`
+- `baseRefName`: `main`
+- `headRefName`: `headless-fenwick-and-span`
+- `headRefOid`: `64dade3e12f28c15ebf5cdaf06330fc8169eba5d`
+- `state`: `MERGED`
+- `mergedAt`: `2026-12-16T05:33:22Z`
+- `mergeCommit.oid`: `2e3444e74e591d9516dd37319a25b465b574c968`
+
+### `gh pr checks headless-fenwick-and-span`
+- `All checks were successful`
+- `0 cancelled, 0 failing, 2 successful, 0 skipped, and 0 pending checks`
+  - `CI/check (ubuntu-latest)`: `SUCCESS` (`31s`, `https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184462818`)
+  - `CI/check (macos-latest)`: `SUCCESS` (`38s`, `https://github.com/fluxionlab/headless/actions/runs/49727201033/job/153184463387`)
+
+## 2. 合并历史与目录边界独立复验
+
+- 合并提交父节点：`2e3444e74e591d9516dd37319a25b465b574c968`
+  - Parent 1（合入前 `main`）：`2b3ecddcb6d914aa74fb910772789f1790c5e45d`
+  - Parent 2（PR head）：`64dade3e12f28c15ebf5cdaf06330fc8169eba5d`（先经 `git merge --no-edit origin/main` 合入 `2b3ecdd`，零 rebase）
+- PR diff（`git diff --name-only 2b3ecdd..2e3444e`）：共 22 个文件，全部位于 `src/fenwick/`（8 个文件）与 `docs/headless-fenwick-and-span/`（14 个文件），**0 个越界文件**。
+- 受保护文件（`src/moon.pkg`、`src/headless.mbt`、`README.mbt.md`、`docs/headless/headless.md`、`.deps/delta`）：0 改动。
+- 字节级一致性：
+  - `git diff ce5247a6aad84042ef11295afa93ff669e9b871a..origin/main -- src/fenwick/`：空（与 Cycle 2 已验收代码字节级一致）。
+  - `git diff origin/main..HEAD -- src/fenwick/`：空（与分支当前代码字节级一致）。
+- 工作树分支相对 `merge-base(origin/main, HEAD)`（`64dade3`）的后续文档提交 `f1765dd`：全部位于 `docs/headless-fenwick-and-span/`，0 越界文件。
+
+## 3. `origin/main` 独立临时目录干净克隆终验
+
+在独立临时目录执行 `git clone --branch main --single-branch git@github.com:fluxionlab/headless.git "$TMP_CLONE"`（克隆后已清理临时目录）：
+
+- `CLONE_HEAD`: `2e3444e74e591d9516dd37319a25b465b574c968`（与 `origin/main` 完全一致）
+- `src/fenwick/` 文件清单（8/8 齐全）：
+  - `fenwick.mbt`
+  - `fenwick_test.mbt`
+  - `fenwick_wbtest.mbt`
+  - `moon.pkg`（仅导入 `"fluxionlab/delta"`）
+  - `pkg.generated.mbti`（完整导出 `FenwickHeights`、`SpanMaxTree`、`validate_reorder_info`、`compute_anchor_scroll_adjustment`、`sanitize_size`）
+  - `sanitize.mbt`
+  - `scroll_anchor.mbt`
+  - `span_max_tree.mbt`
+- FFI 扫描：`grep -rnE '\bextern\b' src/fenwick/` → `0` 条命中。
+- 门禁执行：`DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && bash scripts/ci.sh`
+  - 退出码：`0`
+  - 耗时：`2306 ms`
+  - `[0/6] Ensuring local workspace dependencies (.deps/delta)`：通过
+  - `[1/6] Checking formatting (moon fmt --check ./src)`：通过
+  - `[2/6] Updating & verifying package interfaces (.mbti)`：零漂移通过
+  - `[3/6] Typechecking all packages & README doctests across targets`：`native` / `js` / `wasm-gc` 三后端 `--deny-warn` 零警告通过
+  - `[4/6] Running test suite on native backend`：`Total tests: 19, passed: 19, failed: 0.`
+  - `[5/6] Running test suite on js backend`：`Total tests: 19, passed: 19, failed: 0.`
+  - `[6/6] Running test suite on wasm-gc backend`：`Total tests: 19, passed: 19, failed: 0.`
+- 完整三后端 `-v` 测试核验（含 13 个 `fenwick_test.mbt` 黑盒测试 + 5 个 `fenwick_wbtest.mbt` 白盒测试 + 1 个 `headless_test.mbt` 根包测试）：`native` / `js` / `wasm-gc` 100% 通过，0 失败。
+- 干净克隆 `git status --short`：空；`/Users/draco/Work/fluxionlab/delta` `git status --short`：空（`.deps/delta` 零污染）。
+
+## 4. 终验裁决
+
+- 核心目标 1（`C-01` / `REQ-01`、`REQ-02`、`REQ-05`）：通过。
+- 核心目标 2（`C-02` / `REQ-03`、`REQ-04`、`REQ-05`）：通过。
+- 核心目标 3（`C-03` / `REQ-06`）：通过。
+- 风险清单：`R-01`、`R-02` 均已退休（`2/2`）。
+- 里程碑：`M-01`、`M-02`、`M-03` 全部 `已完成`（`3/3`）。
+- 最终结论：`已完成`（0 实现缺陷、0 契约定义缺陷、0 验证缺口）。

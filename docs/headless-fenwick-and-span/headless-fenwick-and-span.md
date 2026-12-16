@@ -1,15 +1,15 @@
 # headless-fenwick-and-span 设计文档
 
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 2/3
+cycle: 3/3
 current-milestone: M-03
-milestones: 2/3
+milestones: 3/3
 risks: 2/2
-progress: remaining-milestones(down): 3, 2, 1
+progress: remaining-milestones(down): 3, 2, 1, 0
 reentries: 0
-next-step: M-03-S1：合并最新 origin/main（git fetch origin && git merge --no-edit origin/main，不用 rebase），确认本地 bash scripts/ci.sh 与目录边界全绿后推送 origin headless-fenwick-and-span，创建 PR 并轮询等待 gh pr checks headless-fenwick-and-span --watch 全绿后执行 gh pr merge headless-fenwick-and-span --merge 合入 main
+next-step: 无（全部里程碑与核心目标已终验通过；待主 agent 写入终态总结、同步终态文档至 main 并触发队列接力）
 ```
 
 ## 1. 背景与基线
@@ -176,7 +176,7 @@ next-step: M-03-S1：合并最新 origin/main（git fetch origin && git merge --
 |---|---|---|---|---|---|---|
 | `M-01` | `已完成` | 无 | `REQ-01`, `REQ-02`, `REQ-05(a,b,e)`, `REQ-06(本地边界与CI)` | `R-01`, `R-02` | `remaining-milestones(down)` | 1 |
 | `M-02` | `已完成` | `M-01` | `REQ-03`, `REQ-04`, `REQ-05(a-e)`, `REQ-06(本地边界与CI)` | 无 | `remaining-milestones(down)` | 1 |
-| `M-03` | `开放` | `M-02` | `REQ-06(合入main与干净克隆验收)` | 无 | `remaining-milestones(down)` | 1 |
+| `M-03` | `已完成` | `M-02` | `REQ-06(合入main与干净克隆终验)` | 无 | `remaining-milestones(down)` | 1 |
 
 ### M-01（竖切：`FenwickHeights` + `validate_reorder_info` + 100k / `1e7 px` 验证）
 - **可观察结果**：`src/fenwick/` 可独立编译并被 `scripts/ci.sh` 自动纳管；`FenwickHeights` 与 `validate_reorder_info` 实现全部 API 与净化规则；`100,000` 行随机更新与 `index_at_offset` 白盒步数 `<= 18` 且与朴素前缀和 100% 一致；`1e7 px` 大坐标精度与三后端行为一致；非法 `splice`/`ReorderInfo` 全部被拒。
