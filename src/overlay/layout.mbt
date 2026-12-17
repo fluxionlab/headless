@@ -179,8 +179,31 @@ fn compute_arrow_offset(
 }
 
 ///|
+/// Resolves the output primary-axis size according to `main_axis_fit`.
+///
+/// - `Shift`: preserves full requested size up to `safe_len` (`min(req_main, safe_len)`).
+/// - `ShrinkToAvailable`: clips to single-side space `avail_chosen` (`min(req_main, avail_chosen)`).
+fn resolve_main_axis_size(
+  req_main : Double,
+  avail_chosen : Double,
+  safe_len : Double,
+  main_axis_fit : MainAxisFitPolicy,
+) -> Double {
+  let limit = match main_axis_fit {
+    MainAxisFitPolicy::Shift => safe_len
+    MainAxisFitPolicy::ShrinkToAvailable => avail_chosen
+  }
+  if req_main < limit {
+    req_main
+  } else {
+    limit
+  }
+}
+
+///|
 /// Computes pure 12-placement anchored overlay geometry with primary/cross-axis
 /// collision flipping, best-side max-space selection when both sides overflow,
+/// configurable primary-axis fit (`Shift` default vs `ShrinkToAvailable`),
 /// asymmetric safe-edge padding, negative multi-monitor viewport clamping, and
 /// indicator arrow local offset calculation.
 pub fn compute_overlay_layout(
@@ -193,6 +216,7 @@ pub fn compute_overlay_layout(
   viewport_padding~ : OverlayEdges = OverlayEdges::zero(),
   flip~ : FlipAxisPolicy = FlipAxisPolicy::Both,
   arrow_padding~ : Double = 0.0,
+  main_axis_fit~ : MainAxisFitPolicy = MainAxisFitPolicy::Shift,
 ) -> OverlayLayoutResult {
   let safe_x = compute_safe_interval(
     viewport.min_x(),
@@ -257,7 +281,9 @@ pub fn compute_overlay_layout(
 
     let max_sz = OverlaySize::new(safe_x.len, avail_chosen)
     let w = if req_w < safe_x.len { req_w } else { safe_x.len }
-    let h = if req_h < avail_chosen { req_h } else { avail_chosen }
+    let h = resolve_main_axis_size(
+      req_h, avail_chosen, safe_y.len, main_axis_fit,
+    )
 
     let cy = if is_positive_main_side(resolved) {
       ay_max + main_off
@@ -310,7 +336,9 @@ pub fn compute_overlay_layout(
     }
 
     let max_sz = OverlaySize::new(avail_chosen, safe_y.len)
-    let w = if req_w < avail_chosen { req_w } else { avail_chosen }
+    let w = resolve_main_axis_size(
+      req_w, avail_chosen, safe_x.len, main_axis_fit,
+    )
     let h = if req_h < safe_y.len { req_h } else { safe_y.len }
 
     let cx = if is_positive_main_side(resolved) {
@@ -335,12 +363,28 @@ pub fn compute_overlay_layout(
     (max_sz, w, h, cx, cy, did_flip_main, did_flip_cross)
   }
 
-  let raw_max_x = safe_x.max - out_w
-  let clamp_hi_x = if raw_max_x > safe_x.min { raw_max_x } else { safe_x.min }
+  let clamp_hi_x = if out_w >= safe_x.len {
+    safe_x.min
+  } else {
+    let raw_max_x = safe_x.max - out_w
+    if raw_max_x > safe_x.min {
+      raw_max_x
+    } else {
+      safe_x.min
+    }
+  }
   let final_x = clamp_finite(chosen_x, safe_x.min, clamp_hi_x)
 
-  let raw_max_y = safe_y.max - out_h
-  let clamp_hi_y = if raw_max_y > safe_y.min { raw_max_y } else { safe_y.min }
+  let clamp_hi_y = if out_h >= safe_y.len {
+    safe_y.min
+  } else {
+    let raw_max_y = safe_y.max - out_h
+    if raw_max_y > safe_y.min {
+      raw_max_y
+    } else {
+      safe_y.min
+    }
+  }
   let final_y = clamp_finite(chosen_y, safe_y.min, clamp_hi_y)
 
   let clamped_x = final_x != chosen_x || out_w != req_w
@@ -399,6 +443,7 @@ pub fn compute_overlay_layout_for_point(
   viewport_padding~ : OverlayEdges = OverlayEdges::zero(),
   flip~ : FlipAxisPolicy = FlipAxisPolicy::Both,
   arrow_padding~ : Double = 0.0,
+  main_axis_fit~ : MainAxisFitPolicy = MainAxisFitPolicy::Shift,
 ) -> OverlayLayoutResult {
   compute_overlay_layout(
     OverlayRect::from_point(point_x, point_y),
@@ -410,5 +455,6 @@ pub fn compute_overlay_layout_for_point(
     viewport_padding~,
     flip~,
     arrow_padding~,
+    main_axis_fit~,
   )
 }
