@@ -1,0 +1,22 @@
+=== Pre-merge check ===
+{"headRefOid":"cb790061b97022c8f59ffb2f69c0564b9ac6b2ec","mergeStateStatus":"UNKNOWN","mergeable":"UNKNOWN","number":6,"state":"OPEN","url":"https://github.com/fluxionlab/headless/pull/6"}
+=== Merging PR #6 (no --delete-branch) ===
+=== Post-merge PR view ===
+{"files":[{"path":"src/reconcile/expanded_set_filter.mbt","additions":307,"deletions":0,"changeType":"ADDED"},{"path":"src/reconcile/keyed_reconciler.mbt","additions":177,"deletions":80,"changeType":"MODIFIED"},{"path":"src/reconcile/keyed_reconciler_adversarial_test.mbt","additions":337,"deletions":6,"changeType":"MODIFIED"},{"path":"src/reconcile/keyed_reconciler_test.mbt","additions":519,"deletions":0,"changeType":"MODIFIED"},{"path":"src/reconcile/keyed_reconciler_wbtest.mbt","additions":94,"deletions":0,"changeType":"ADDED"},{"path":"src/reconcile/pkg.generated.mbti","additions":43,"deletions":0,"changeType":"MODIFIED"},{"path":"src/reconcile/tree_key_projection.mbt","additions":1842,"deletions":0,"changeType":"ADDED"},{"path":"src/reconcile/tree_key_projection_test.mbt","additions":1299,"deletions":0,"changeType":"ADDED"},{"path":"src/reconcile/tree_key_projection_wbtest.mbt","additions":265,"deletions":0,"changeType":"ADDED"},{"path":"src/reconcile/tree_projection.mbt","additions":46,"deletions":33,"changeType":"MODIFIED"},{"path":"src/reconcile/tree_projection_test.mbt","additions":107,"deletions":0,"changeType":"MODIFIED"},{"path":"src/reconcile/tree_projection_wbtest.mbt","additions":584,"deletions":0,"changeType":"MODIFIED"}],"mergeCommit":{"oid":"d6217e46fbc81d5cc76bc63880ed43613a5083a4"},"mergedAt":"2026-12-17T10:23:45Z","number":6,"state":"MERGED","url":"https://github.com/fluxionlab/headless/pull/6"}
+=== Fetch origin & verify origin/main ===
+From github.com:fluxionlab/headless
+   f61aceb..d6217e4  main       -> origin/main
+origin/main=d6217e46fbc81d5cc76bc63880ed43613a5083a4
+HEAD=cb790061b97022c8f59ffb2f69c0564b9ac6b2ec
+d6217e4 Merge pull request #6 from fluxionlab/reconcile-cursor-and-tree-keys
+f61aceb Merge pull request #7 from fluxionlab/fenwick-utf16-undo-overlay-parity
+cb79006 feat(reconcile): add zero-per-row-scope TreeKeyProjection with 100k expand_all
+3d3e9b0 feat(utf16): align slice_utf16 to graphemes, add GB9a/GB9b linear scanner, and add 5 editor operators
+3417830 fix(reconcile): filter self-emitted TreeProjection expanded_set patches with net-diff fallback
+=== Verify local branch & worktree still intact ===
+  codex/l2-text-contract            4936d0f docs: clarify shared text shaping identifiers and resource retirement
++ fenwick-utf16-undo-overlay-parity 3d3e9b0 (/Users/draco/Work/fluxionlab/headless/fenwick-utf16-undo-overlay-parity) [origin/fenwick-utf16-undo-overlay-parity] feat(utf16): align slice_utf16 to graphemes, add GB9a/GB9b linear scanner, and add 5 editor operators
++ main                              7564b4c (/Users/draco/Work/fluxionlab/headless/main) [origin/main: behind 8] queue(headless-v2): dispatch reconcile-cursor-and-tree-keys, fenwick-utf16-undo-overlay-parity
+* reconcile-cursor-and-tree-keys    cb79006 [origin/reconcile-cursor-and-tree-keys] feat(reconcile): add zero-per-row-scope TreeKeyProjection with 100k expand_all
+?? docs/reconcile-cursor-and-tree-keys/
+=== Verify .deps/delta clean ===

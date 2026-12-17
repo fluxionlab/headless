@@ -1,0 +1,25 @@
+=== git fetch & merge origin/main ===
+Already up to date.
+=== git rev-parse HEAD & origin/main ===
+HEAD=cb790061b97022c8f59ffb2f69c0564b9ac6b2ec
+origin/main=7564b4cfe508df79eb37d23261ebf5d119c7f458
+=== git status --short ===
+?? docs/reconcile-cursor-and-tree-keys/
+=== git diff --name-only origin/main...HEAD ===
+src/reconcile/expanded_set_filter.mbt
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+src/reconcile/tree_key_projection.mbt
+src/reconcile/tree_key_projection_test.mbt
+src/reconcile/tree_key_projection_wbtest.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+=== git diff -- src/pkg.generated.mbti ===
+=== git diff --name-only origin/main...HEAD -- ':!src/reconcile/' ===
+=== extern FFI check in src/ ===
+(none)
+=== .deps/delta cleanliness ===

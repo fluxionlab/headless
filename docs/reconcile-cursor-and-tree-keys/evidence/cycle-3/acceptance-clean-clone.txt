@@ -1,0 +1,69 @@
+=== Cycle 3 Independent Clean-Clone Verification ===
+Commit: cb790061b97022c8f59ffb2f69c0564b9ac6b2ec
+TmpDir: /tmp/headless-accept-c3.Ex85dl
+
+Cloning into '/tmp/headless-accept-c3.Ex85dl'...
+done.
+HEAD is now at cb79006 feat(reconcile): add zero-per-row-scope TreeKeyProjection with 100k expand_all
+HEAD: cb790061b97022c8f59ffb2f69c0564b9ac6b2ec
+
+=== ensure-deps.sh ===
+
+=== moon test --target native ./src/reconcile ===
+Total tests: 47, passed: 47, failed: 0.
+real 1.74
+user 3.71
+sys 1.56
+
+=== moon test --target js ./src/reconcile ===
+Total tests: 47, passed: 47, failed: 0.
+real 0.69
+user 1.40
+sys 0.23
+
+=== moon test --target wasm-gc ./src/reconcile ===
+Total tests: 47, passed: 47, failed: 0.
+real 0.69
+user 1.16
+sys 0.21
+
+=== bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 115, passed: 115, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 115, passed: 115, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 115, passed: 115, failed: 0.
+==> All CI gates passed.
+real 3.12
+user 8.90
+sys 3.68
+
+=== Boundary & Cleanliness Checks ===
+-- git diff --name-only origin/main...HEAD --
+src/reconcile/expanded_set_filter.mbt
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+src/reconcile/tree_key_projection.mbt
+src/reconcile/tree_key_projection_test.mbt
+src/reconcile/tree_key_projection_wbtest.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+-- git diff -- src/pkg.generated.mbti --
+-- extern FFI scan --
+ZERO_EXTERN_FFI
+-- .deps/delta status --
+DELTA_STATUS_CLEAN

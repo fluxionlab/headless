@@ -1,0 +1,18 @@
+Warning: [0007]
+     ╭─[ /Users/draco/Work/fluxionlab/headless/reconcile-cursor-and-tree-keys/src/reconcile/tree_projection.mbt:246:12 ]
+     │
+ 246 │   priv mut expanded_patch_apply_runs : Int32
+     │            ────────────┬────────────  
+     │                        ╰────────────── Warning (unused_field): Field 'expanded_patch_apply_runs' is never read
+─────╯
+Warning: [0027]
+     ╭─[ /Users/draco/Work/fluxionlab/headless/reconcile-cursor-and-tree-keys/src/reconcile/tree_projection_wbtest.mbt:518:12 ]
+     │
+ 518 │   rt.batch(fn() {
+     │            ─┬  
+     │             ╰── Warning (deprecated_syntax): This `fn` may raise error but is not annotated with `raise`, this kind of effect inference is deprecated, use arrow function `(..) => ...` instead or add explicit `raise` annotation.
+─────╯
+[fluxionlab/headless] test reconcile/tree_projection_wbtest.mbt:489 ("M-02.1 [C-02]: pure imperative ops trigger 0 redundant apply_expanded_patches under sync, rt.batch, and QueueScheduler") failed: src/reconcile/tree_projection_wbtest.mbt:515:3-515:47@fluxionlab/headless FAILED: `6 != 0`
+diff:
+-6 +0
+Total tests: 34, passed: 33, failed: 1.

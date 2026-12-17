@@ -1,0 +1,33 @@
+=== moon test --target native ./src/reconcile ===
+Total tests: 33, passed: 33, failed: 0.
+=== moon test --target js ./src/reconcile ===
+Total tests: 33, passed: 33, failed: 0.
+=== moon test --target wasm-gc ./src/reconcile ===
+Total tests: 33, passed: 33, failed: 0.
+=== bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: no work to do
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 101, passed: 101, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 101, passed: 101, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 101, passed: 101, failed: 0.
+==> All CI gates passed.
+=== git diff --cached -- src/pkg.generated.mbti ===
+=== git diff -- src/pkg.generated.mbti ===
+=== git diff --cached --name-only ===
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+=== extern check in src/reconcile ===
+ZERO extern found

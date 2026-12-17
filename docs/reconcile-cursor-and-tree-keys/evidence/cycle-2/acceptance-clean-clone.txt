@@ -1,0 +1,57 @@
+=== Clean Clone Verification (Cycle 2 / M-02) ===
+Target commit: 34178304a8e0c0d813be96c34f74b5080ef0ff7e
+Date: 2026-12-17T09:59:18Z
+
+--- 1. git clone --no-hardlinks & checkout ---
+Cloning into '/tmp/headless-accept-c2.33HvFw'...
+done.
+HEAD is now at 3417830 fix(reconcile): filter self-emitted TreeProjection expanded_set patches with net-diff fallback
+34178304a8e0c0d813be96c34f74b5080ef0ff7e
+
+--- 2. ensure-deps.sh ---
+
+--- 3. Three-backend ./src/reconcile tests ---
+[native]
+Total tests: 38, passed: 38, failed: 0.
+[js]
+Total tests: 38, passed: 38, failed: 0.
+[wasm-gc]
+Total tests: 38, passed: 38, failed: 0.
+
+--- 4. Full bash scripts/ci.sh ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 106, passed: 106, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 106, passed: 106, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 106, passed: 106, failed: 0.
+==> All CI gates passed.
+
+--- 5. Static boundary & hygiene checks ---
+syncing_expanded_set occurrences in src/:
+(0 occurrences)
+extern FFI occurrences in src/:
+(0 occurrences)
+git diff -- src/pkg.generated.mbti (vs origin/main):
+Changed files origin/main...34178304a8e0c0d813be96c34f74b5080ef0ff7e:
+src/reconcile/expanded_set_filter.mbt
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+.deps/delta git status --porcelain:
+
+=== Clean Clone Verification PASSED ===

@@ -1,0 +1,79 @@
+=== Cycle 4 Acceptance Verification on Clean Clone of origin/main ===
+Timestamp UTC: 2026-12-17T10:26:16Z
+
+=== 1. Clone from origin/main ===
+Origin URL: git@github.com:fluxionlab/headless.git
+Cloning into '/tmp/headless-m04-accept.lknRei/repo'...
+Cloned HEAD (origin/main): e936a6d7393876fbec54a38d948aea2ce4f8b013
+PR #6 mergeCommit ancestor check (d6217e46fbc81d5cc76bc63880ed43613a5083a4):
+YES: d6217e4 is ancestor of origin/main
+PR #6 headCommit ancestor check (cb790061b97022c8f59ffb2f69c0564b9ac6b2ec):
+YES: cb79006 is ancestor of origin/main
+
+=== 2. Boundary Check of PR #6 (d6217e4^1..d6217e4) ===
+src/reconcile/expanded_set_filter.mbt
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+src/reconcile/tree_key_projection.mbt
+src/reconcile/tree_key_projection_test.mbt
+src/reconcile/tree_key_projection_wbtest.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+--- non-src/reconcile files in PR #6 ---
+(none - 100% within src/reconcile/)
+--- src/pkg.generated.mbti diff in PR #6 ---
+--- files changed after d6217e4..HEAD on origin/main ---
+docs/fenwick-utf16-undo-overlay-parity/fenwick-utf16-undo-overlay-parity-acceptance.md
+docs/fenwick-utf16-undo-overlay-parity/fenwick-utf16-undo-overlay-parity-review.md
+docs/fenwick-utf16-undo-overlay-parity/fenwick-utf16-undo-overlay-parity-task.md
+docs/fenwick-utf16-undo-overlay-parity/fenwick-utf16-undo-overlay-parity.md
+docs/fenwick-utf16-undo-overlay-parity/retro.md
+
+=== 3. Zero extern FFI check across entire src/ ===
+0 extern FFI hits in src/
+
+=== 4. Setup .deps/delta and run full bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 133, passed: 133, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 133, passed: 133, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 133, passed: 133, failed: 0.
+==> All CI gates passed.
+
+=== 5. Explicit three-backend ./src/reconcile test run (all C-01/C-02/C-03 tests) ===
+--- moon test --target native ./src/reconcile ---
+Total tests: 47, passed: 47, failed: 0.
+--- moon test --target js ./src/reconcile ---
+Total tests: 47, passed: 47, failed: 0.
+--- moon test --target wasm-gc ./src/reconcile ---
+Total tests: 47, passed: 47, failed: 0.
+
+=== 6. Read-only upstream & cross-repo cleanliness ===
+.deps/delta status: 0 dirty lines
+basis/main status: 0 dirty lines
+prism/main status: 0 dirty lines
+clean clone git status: 0 dirty lines
+
+=== 7. Independent GitHub PR #6 & Actions CI Verification ===
+{"baseRefName":"main","headRefName":"reconcile-cursor-and-tree-keys","headRefOid":"cb790061b97022c8f59ffb2f69c0564b9ac6b2ec","mergeCommit":{"oid":"d6217e46fbc81d5cc76bc63880ed43613a5083a4"},"mergedAt":"2026-12-17T10:23:45Z","number":6,"state":"MERGED","url":"https://github.com/fluxionlab/headless/pull/6"}
+--- gh pr checks 6 ---
+check (macos-latest)	pass	42s	https://github.com/fluxionlab/headless/actions/runs/50029711261/job/154224007805	
+check (ubuntu-latest)	pass	25s	https://github.com/fluxionlab/headless/actions/runs/50029711261/job/154224008368	
+--- remote branch preserved ---
+cb790061b97022c8f59ffb2f69c0564b9ac6b2ec	refs/heads/reconcile-cursor-and-tree-keys
+--- GitHub Actions runs (PR #6 & post-merge push) ---
+[{"conclusion":"","databaseId":50031400840,"displayTitle":"queue(headless-v2): mark Q-02 fenwick-utf16-undo-overlay-parity as 已修复","event":"push","headSha":"85a856f5019f0900dda36770cf54ba5c25f63ec6","status":"queued"},{"conclusion":"","databaseId":50031119693,"displayTitle":"Merge remote-tracking branch 'origin/main' into fenwick-utf16-undo-ov…","event":"push","headSha":"e936a6d7393876fbec54a38d948aea2ce4f8b013","status":"queued"},{"conclusion":"success","databaseId":50030846011,"displayTitle":"Merge pull request #6 from fluxionlab/reconcile-cursor-and-tree-keys","event":"push","headSha":"d6217e46fbc81d5cc76bc63880ed43613a5083a4","status":"completed"},{"conclusion":"success","databaseId":50030265984,"displayTitle":"Merge pull request #7 from fluxionlab/fenwick-utf16-undo-overlay-parity","event":"push","headSha":"f61aceb687f9f2c3944cd4231f706e816972c6d3","status":"completed"},{"conclusion":"success","databaseId":50029994281,"displayTitle":"fenwick utf16 undo overlay parity","event":"pull_request","headSha":"3d3e9b0d728851584fbfd42cc6883de7010a48df","status":"completed"},{"conclusion":"success","databaseId":50029711261,"displayTitle":"reconcile cursor and tree keys","event":"pull_request","headSha":"cb790061b97022c8f59ffb2f69c0564b9ac6b2ec","status":"completed"}]

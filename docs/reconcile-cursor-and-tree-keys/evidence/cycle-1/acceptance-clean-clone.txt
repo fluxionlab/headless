@@ -1,0 +1,29 @@
+# Cycle 1 Independent Clean-Clone Verification
+
+- Verified commit: `5c159443f359cc007f7ae2b4a8d7a77e5097fe8d`
+- Remote `origin/reconcile-cursor-and-tree-keys`: `5c159443f359cc007f7ae2b4a8d7a77e5097fe8d` (matched)
+- Clean clone directory: `/tmp/headless-accept-c1-OeSblQ` (removed on exit)
+- Command: `git clone --no-hardlinks /Users/draco/Work/fluxionlab/headless/reconcile-cursor-and-tree-keys <tmp> && git checkout 5c159443f359cc007f7ae2b4a8d7a77e5097fe8d && DELTA_DIR=/Users/draco/Work/fluxionlab/delta bash scripts/ensure-deps.sh && moon test --target {native,js,wasm-gc} ./src/reconcile && bash scripts/ci.sh`
+
+## Results
+- `moon test --target native ./src/reconcile`: Total tests: 33, passed: 33, failed: 0.
+- `moon test --target js ./src/reconcile`: Total tests: 33, passed: 33, failed: 0.
+- `moon test --target wasm-gc ./src/reconcile`: Total tests: 33, passed: 33, failed: 0.
+- `bash scripts/ci.sh`:
+  - `[0/6] ensure-deps`: OK
+  - `[1/6] moon fmt --check ./src`: OK
+  - `[2/6] .mbti update & drift check`: OK
+  - `[3/6] moon check --deny-warn` (`native`, `js`, `wasm-gc` + README doctests): OK
+  - `[4/6] native`: Total tests: 101, passed: 101, failed: 0.
+  - `[5/6] js`: Total tests: 101, passed: 101, failed: 0.
+  - `[6/6] wasm-gc`: Total tests: 101, passed: 101, failed: 0.
+- Clean clone `git status --short`: empty
+- `.deps/delta` `git status --short`: empty
+- `git diff --name-only origin/main...5c159443f359cc007f7ae2b4a8d7a77e5097fe8d`:
+  - `src/reconcile/keyed_reconciler.mbt`
+  - `src/reconcile/keyed_reconciler_adversarial_test.mbt`
+  - `src/reconcile/keyed_reconciler_test.mbt`
+  - `src/reconcile/keyed_reconciler_wbtest.mbt`
+  - `src/reconcile/pkg.generated.mbti`
+- `git diff origin/main...5c159443f359cc007f7ae2b4a8d7a77e5097fe8d -- src/pkg.generated.mbti`: 0 lines (empty)
+- `grep -rnE '\bextern\s+"' src/`: ZERO extern FFI found

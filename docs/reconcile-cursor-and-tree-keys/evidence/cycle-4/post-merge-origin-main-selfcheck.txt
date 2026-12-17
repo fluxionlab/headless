@@ -1,0 +1,53 @@
+=== Self-checking merged origin/main (d6217e4) in /tmp/headless-m04-selfcheck.gi3VL9 ===
+Cloning into '/tmp/headless-m04-selfcheck.gi3VL9'...
+done.
+Note: switching to 'd6217e46fbc81d5cc76bc63880ed43613a5083a4'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at d6217e4 Merge pull request #6 from fluxionlab/reconcile-cursor-and-tree-keys
+=== Commit parents ===
+d6217e46fbc81d5cc76bc63880ed43613a5083a4 f61aceb687f9f2c3944cd4231f706e816972c6d3 cb790061b97022c8f59ffb2f69c0564b9ac6b2ec
+=== Diff introduced by PR #6 (HEAD^1..HEAD) ===
+src/reconcile/expanded_set_filter.mbt
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_adversarial_test.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/keyed_reconciler_wbtest.mbt
+src/reconcile/pkg.generated.mbti
+src/reconcile/tree_key_projection.mbt
+src/reconcile/tree_key_projection_test.mbt
+src/reconcile/tree_key_projection_wbtest.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+=== Running ensure-deps & ci.sh on merged origin/main ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 133, passed: 133, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 133, passed: 133, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 133, passed: 133, failed: 0.
+==> All CI gates passed.

@@ -1,0 +1,7 @@
+[fluxionlab/headless] test reconcile/keyed_reconciler_test.mbt:792 ("M-01.1 [P0-1]: head-insert duplicate then splice(1, 1) self-heals without killing surviving ScopeIds or spurious updates") failed: src/reconcile/keyed_reconciler_test.mbt:840:3-840:41@fluxionlab/headless FAILED: `["a", "c"] != ["a", "b", "c"]`
+diff:
+["a", -"c" +"b", +"c"]
+[fluxionlab/headless] test reconcile/keyed_reconciler_test.mbt:872 ("M-01.1 [P0-1]: tail-insert duplicate then pop() or set(last, fresh) self-heals without InvalidPatch") failed: src/reconcile/keyed_reconciler_test.mbt:900:3-900:63@fluxionlab/headless FAILED: `2 != 1`
+diff:
+-2 +1
+Total tests: 29, passed: 27, failed: 2.

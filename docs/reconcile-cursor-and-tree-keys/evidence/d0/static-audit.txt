@@ -1,0 +1,60 @@
+=== Baseline Git Revision & Tree State ===
+7564b4cfe508df79eb37d23261ebf5d119c7f458
+?? docs/reconcile-cursor-and-tree-keys/
+=== [Headless-P0-1] KeyedReconciler rollback & adversarial desync lines ===
+97:      return Err(DuplicateKey(k))
+404:fn[T, K] KeyedReconciler::rollback(
+530:          self.rollback(undo_ops)
+531:          return self.record_error(InvalidPatch("splice start out of range"))
+534:          self.rollback(undo_ops)
+536:            InvalidPatch("splice delete_count out of range"),
+590:          self.rollback(undo_ops)
+591:          return self.record_error(InvalidPatch("set_at index out of range"))
+612:            self.rollback(undo_ops)
+613:            return self.record_error(InvalidPatch(msg))
+679:        self.rollback(undo_ops)
+680:        return self.record_error(DuplicateKey(k))
+699:        self.rollback(undo_ops)
+700:        return self.record_error(DuplicateKey(k))
+703:        self.rollback(undo_ops)
+704:        return self.record_error(InvalidPatch("negative net key count"))
+716:    self.rollback(undo_ops)
+736:        self.rollback(undo_ops)
+
+      // Repair source tail with a fresh unique key (SetAt at old_len is rejected as InvalidPatch
+      // because rec did not grow, leaving source diverged), then recover via rec.resync().
+      let fresh = pick_unused_key(model.keys)
+      source.set(source.length().peek() - 1, row(fresh, next_label()))
+      assert_true(rec.last_error() is Some(InvalidPatch(_)))
+      verify_against_model()
+      assert_true(rec.resync() is Ok(_))
+      let snap = source.peek_array()
+      let (rk, ri) = naive_simulate_batch(model.keys, model.items, [
+        @delta.ListPatch::ReplaceAll(old_items=[], new_items=snap),
+=== [Headless-P1-7] TreeProjection syncing_expanded_set sites ===
+245:  priv mut syncing_expanded_set : Bool
+427:    syncing_expanded_set: false,
+1136:      self.syncing_expanded_set = true
+1142:      self.syncing_expanded_set = false
+1176:    self.syncing_expanded_set = true
+1182:    self.syncing_expanded_set = false
+1243:  if self.syncing_expanded_set {
+1644:      self.syncing_expanded_set = true
+1648:      self.syncing_expanded_set = false
+1862:      self.syncing_expanded_set = true
+1870:      self.syncing_expanded_set = false
+=== [R-01] src/headless.mbt @reconcile re-exports (types only, no free fns) ===
+pub using @reconcile {
+  type FlattenedTreeNode,
+  type KeyedMountCtx,
+  type KeyedReconciler,
+  type MountedEntry,
+  type ReconcileError,
+  type ReconcilerStats,
+  type RetainedDiagnostics,
+  type TreeNodeInput,
+  type TreeNodeSnapshot,
+  type TreeProjection,
+  type TreeProjectionStats,
+}
+
