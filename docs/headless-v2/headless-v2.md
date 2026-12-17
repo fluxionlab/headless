@@ -116,8 +116,8 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 | id | 优先级 | 状态 | 类型 | 任务名 | 依赖 | 隔离 | 范围 |
 |---|---|---|---|---|---|---|---|
-| Q-01 | P0 | 未修复 | 编排 | reconcile-cursor-and-tree-keys | 无 | worktree | 阅读本文 Q-01 正文 |
-| Q-02 | P1 | 未修复 | 编排 | fenwick-utf16-undo-overlay-parity | 无 | worktree | 阅读本文 Q-02 正文 |
+| Q-01 | P0 | 修复中 | 编排 | reconcile-cursor-and-tree-keys | 无 | worktree | 阅读本文 Q-01 正文 |
+| Q-02 | P1 | 修复中 | 编排 | fenwick-utf16-undo-overlay-parity | 无 | worktree | 阅读本文 Q-02 正文 |
 | Q-03 | P2 | 未修复 | 编排 | headless-v2-facade-and-ci | Q-01, Q-02 | main | 阅读本文 Q-03 正文 |
 
 ### 各项共同约定
