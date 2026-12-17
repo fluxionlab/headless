@@ -974,3 +974,110 @@ test "P1-1: TreeProjection rejects all 9 mutating methods in cross-sibling DISPO
     assert_true(rt.diagnostics().is_clean())
   }
 }
+
+///|
+test "M-02.1 [C-02 / B-01]: Black-box mixed external & imperative expanded_set batches converge cleanly under QueueScheduler and rt.batch" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let queue = @delta.QueueScheduler::new()
+  let ext_set = owner.with_scope(() => @delta.rx_set_empty(rt))
+  let proj = @reconcile.TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      tnode("a", "A", children=[tnode("a1", "A1")]),
+      tnode("b", "B", children=[tnode("b1", "B1")]),
+      tnode("c", "C", children=[tnode("c1", "C1")]),
+    ],
+    expanded_keys=ext_set,
+    scheduler=queue,
+  ).unwrap()
+
+  // 1. B-01 counterexample under QueueScheduler
+  assert_eq(proj.expand("a"), Ok(true))
+  ext_set.delete("a")
+  assert_eq(proj.collapse("a"), Ok(true))
+  ext_set.add("a")
+  queue.flush()
+  assert_true(proj.is_expanded("a"))
+  assert_true(ext_set.peek_has("a"))
+  assert_eq(proj.visible_keys(), ["a", "a1", "b", "c"])
+  assert_eq(target_keys(proj.target()), ["a", "a1", "b", "c"])
+
+  // 2. Replace mixed with imperative expand/collapse in one deferred wave
+  assert_eq(proj.expand("b"), Ok(true))
+  ext_set.replace(["b", "c", "unknown_key"])
+  assert_eq(proj.collapse("b"), Ok(true))
+  queue.flush()
+  assert_false(proj.is_expanded("a"))
+  assert_false(proj.is_expanded("b"))
+  assert_true(proj.is_expanded("c"))
+  assert_false(ext_set.peek_has("a"))
+  assert_false(ext_set.peek_has("b"))
+  assert_true(ext_set.peek_has("c"))
+  assert_eq(proj.visible_keys(), ["a", "b", "c", "c1"])
+  assert_eq(target_keys(proj.target()), ["a", "b", "c", "c1"])
+
+  // 3. External add -> imperative expand, and imperative collapse -> external add
+  ext_set.add("a")
+  assert_eq(proj.expand("a"), Ok(true))
+  assert_eq(proj.collapse("c"), Ok(true))
+  ext_set.add("c")
+  queue.flush()
+  assert_true(proj.is_expanded("a"))
+  assert_false(proj.is_expanded("b"))
+  assert_true(proj.is_expanded("c"))
+  assert_eq(proj.visible_keys(), ["a", "a1", "b", "c", "c1"])
+
+  // 4. Synchronous outer rt.batch mixed wave (Replace + clear + imperative)
+  let sync_set = owner.with_scope(() => @delta.rx_set(rt, ["a"]))
+  let sync_proj = @reconcile.TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      tnode("a", "A", children=[tnode("a1", "A1")]),
+      tnode("b", "B", children=[tnode("b1", "B1")]),
+      tnode("c", "C", children=[tnode("c1", "C1")]),
+    ],
+    expanded_keys=sync_set,
+  ).unwrap()
+  let splice_events : Ref[Int32] = Ref(0)
+  let obs_scope = rt.create_scope()
+  obs_scope.with_scope(fn() {
+    ignore(sync_proj.target().on_change(fn(_) { splice_events.val += 1 }))
+  })
+  rt.batch(fn() {
+    ignore(sync_proj.expand("b"))
+    sync_set.replace(["c"])
+    ignore(sync_proj.expand("a"))
+  })
+  assert_true(sync_proj.is_expanded("a"))
+  assert_false(sync_proj.is_expanded("b"))
+  assert_true(sync_proj.is_expanded("c"))
+  assert_eq(sync_proj.visible_keys(), ["a", "a1", "b", "c", "c1"])
+  assert_eq(target_keys(sync_proj.target()), ["a", "a1", "b", "c", "c1"])
+
+  // Pure imperative batch emits strictly one coalesced target on_change and zero redundant re-applies.
+  let before_pure = splice_events.val
+  rt.batch(fn() {
+    ignore(sync_proj.collapse("a"))
+    ignore(sync_proj.expand("b"))
+  })
+  assert_eq(splice_events.val, before_pure + 1)
+  assert_eq(sync_proj.visible_keys(), ["a", "b", "b1", "c", "c1"])
+
+  // 5. Public apply_expanded_patches works while deferred self-emitted patch is queued,
+  //    and dispose while pending leaves both diagnostics clean.
+  assert_eq(proj.collapse("a"), Ok(true))
+  assert_eq(proj.apply_expanded_patches([@delta.SetPatch::Add("b")]), Ok(()))
+  assert_true(proj.is_expanded("b"))
+  proj.dispose()
+  queue.flush()
+  assert_true(proj.diagnostics().is_clean())
+
+  obs_scope.dispose()
+  sync_proj.dispose()
+  owner.dispose()
+  assert_true(sync_proj.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

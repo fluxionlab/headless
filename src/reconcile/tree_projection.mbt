@@ -242,7 +242,8 @@ pub struct TreeProjection[T, K] {
   priv visible_entries : Map[K, VisibleNodeRecord[T, K]]
   priv mut dirty_index_from : Int32
   priv mut index_relabel_steps : Int32
-  priv mut syncing_expanded_set : Bool
+  priv expanded_filter : SelfExpandedPatchFilter[K]
+  priv mut expanded_patch_apply_runs : Int32
   priv mut alive : Bool
   priv mut cleaned_up : Bool
   priv mut last_error : ReconcileError[K]?
@@ -424,7 +425,8 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
     visible_entries: vis_entries,
     dirty_index_from: init_visible_keys.length(),
     index_relabel_steps: 0,
-    syncing_expanded_set: false,
+    expanded_filter: SelfExpandedPatchFilter::new(),
+    expanded_patch_apply_runs: 0,
     alive: true,
     cleaned_up: false,
     last_error: None,
@@ -446,7 +448,16 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
 
   let sub = projection_scope.with_scope(fn() {
     exp_set.on_change(scheduler?, fn(patches) {
-      ignore(self.apply_expanded_patches(patches))
+      match
+        self.expanded_filter.filter_incoming(patches, fn(k) {
+          match self.nodes.get(k) {
+            Some(rec) => Some(rec.expanded)
+            None => None
+          }
+        }) {
+        Some(effective) => ignore(self.apply_expanded_patches(effective))
+        None => ()
+      }
     })
   })
   self.expanded_sub = Some(sub)
@@ -567,6 +578,7 @@ fn[T, K] TreeProjection::cleanup_resources(self : TreeProjection[T, K]) -> Unit 
   let sub_opt = self.expanded_sub
   // Sever all closure slots and subscription references first to break Perceus RC cycles.
   self.expanded_sub = None
+  self.expanded_filter.clear()
   self.liveness = None
   self.data_eq = None
   self.on_error = None
@@ -846,6 +858,16 @@ pub fn[T, K] TreeProjection::diagnostics(
     retained_closures += 1
   }
   { active_scopes, active_entries, active_subscriptions, retained_closures, }
+}
+
+///|
+fn[T, K] TreeProjection::has_active_expanded_sub(
+  self : TreeProjection[T, K],
+) -> Bool {
+  match self.expanded_sub {
+    Some(s) => s.is_alive()
+    None => false
+  }
 }
 
 ///|
@@ -1131,16 +1153,12 @@ pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(
     return self.record_error(InvalidPatch("expanded_keys RxSet is readonly"))
   }
   if node_rec.expanded == expanded {
-    let set_has = self.expanded_set.peek_has(key)
-    if set_has != expanded {
-      self.syncing_expanded_set = true
-      if expanded {
-        self.expanded_set.add(key)
-      } else {
-        self.expanded_set.delete(key)
-      }
-      self.syncing_expanded_set = false
-    }
+    self.expanded_filter.emit_set_key(
+      self.expanded_set,
+      key,
+      expanded,
+      self.has_active_expanded_sub(),
+    )
     return Ok(false)
   }
 
@@ -1173,13 +1191,12 @@ pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(
       self.expanded_set.is_readonly() {
       return
     }
-    self.syncing_expanded_set = true
-    if expanded {
-      self.expanded_set.add(key)
-    } else {
-      self.expanded_set.delete(key)
-    }
-    self.syncing_expanded_set = false
+    self.expanded_filter.emit_set_key(
+      self.expanded_set,
+      key,
+      expanded,
+      self.has_active_expanded_sub(),
+    )
   })
   match apply_err {
     Some(err) => self.record_error(err)
@@ -1240,9 +1257,8 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
   self : TreeProjection[T, K],
   patches : Array[@delta.SetPatch[K]],
 ) -> Result[Unit, ReconcileError[K]] {
-  if self.syncing_expanded_set {
-    return Ok(())
-  }
+  let runs = self.expanded_patch_apply_runs
+  self.expanded_patch_apply_runs = runs + 1
   if !self.is_parent_active() {
     return self.record_error(ParentScopeDisposed)
   }
@@ -1641,11 +1657,11 @@ fn[T, K : Hash + Eq] TreeProjection::commit_parsed_subtree_insert(
       !exp_keys.is_empty() &&
       self.expanded_set.is_alive() &&
       !self.expanded_set.is_readonly() {
-      self.syncing_expanded_set = true
-      for i = 0; i < exp_keys.length(); i = i + 1 {
-        self.expanded_set.add(exp_keys[i])
-      }
-      self.syncing_expanded_set = false
+      self.expanded_filter.emit_batch(
+        self.expanded_set,
+        add=exp_keys,
+        has_active_sub=self.has_active_expanded_sub(),
+      )
     }
   })
 
@@ -1859,15 +1875,12 @@ pub fn[T, K : Hash + Eq] TreeProjection::remove_subtree(
     if self.owns_expanded_set &&
       self.expanded_set.is_alive() &&
       !self.expanded_set.is_readonly() {
-      self.syncing_expanded_set = true
+      let has_sub = self.has_active_expanded_sub()
       for i = 0; i < all_keys.length(); i = i + 1 {
         let rk = all_keys[i]
         self.nodes.remove(rk)
-        if self.expanded_set.peek_has(rk) {
-          self.expanded_set.delete(rk)
-        }
+        self.expanded_filter.emit_delete(self.expanded_set, rk, has_sub)
       }
-      self.syncing_expanded_set = false
     } else {
       for i = 0; i < all_keys.length(); i = i + 1 {
         self.nodes.remove(all_keys[i])
