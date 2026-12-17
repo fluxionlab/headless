@@ -1,0 +1,56 @@
+=== PUSH TIMESTAMP ===
+2026-12-17T10:59:17Z
+=== GIT PUSH ORIGIN MAIN ===
+To github.com:fluxionlab/headless.git
+   6ab398b..9ac7acb  main -> main
+PUSH_RC=0
+=== POST-PUSH REFS ===
+HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+origin/main=9ac7acb75eeb352d1723039e412b507e30836aaa
+SHA_MATCH=OK
+=== EVIDENCE TIMESTAMP ===
+2026-12-17T11:00:31Z
+=== GH RUN LIST ===
+[{"conclusion":"success","createdAt":"2026-12-17T10:59:23Z","databaseId":50037115515,"headSha":"9ac7acb75eeb352d1723039e412b507e30836aaa","status":"completed","updatedAt":"2026-12-17T11:00:18Z","url":"https://github.com/fluxionlab/headless/actions/runs/50037115515"}]
+=== GH RUN VIEW ===
+{"conclusion":"success","databaseId":50037115515,"headSha":"9ac7acb75eeb352d1723039e412b507e30836aaa","jobs":[{"completedAt":"2026-12-17T11:00:12Z","conclusion":"success","databaseId":154249521367,"name":"check (ubuntu-latest)","startedAt":"2026-12-17T10:59:27Z","status":"completed","steps":[{"completedAt":"2026-12-17T10:59:30Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T10:59:27Z","status":"completed"},{"completedAt":"2026-12-17T10:59:34Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T10:59:30Z","status":"completed"},{"completedAt":"2026-12-17T10:59:35Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T10:59:34Z","status":"completed"},{"completedAt":"2026-12-17T10:59:41Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T10:59:35Z","status":"completed"},{"completedAt":"2026-12-17T10:59:45Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T10:59:41Z","status":"completed"},{"completedAt":"2026-12-17T11:00:08Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T10:59:45Z","status":"completed"},{"completedAt":"2026-12-17T11:00:08Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T11:00:08Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T11:00:08Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T11:00:09Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T11:00:09Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/50037115515/job/154249521367"},{"completedAt":"2026-12-17T11:00:18Z","conclusion":"success","databaseId":154249521857,"name":"check (macos-latest)","startedAt":"2026-12-17T10:59:26Z","status":"completed","steps":[{"completedAt":"2026-12-17T10:59:28Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T10:59:27Z","status":"completed"},{"completedAt":"2026-12-17T10:59:31Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T10:59:28Z","status":"completed"},{"completedAt":"2026-12-17T10:59:32Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T10:59:31Z","status":"completed"},{"completedAt":"2026-12-17T10:59:46Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T10:59:32Z","status":"completed"},{"completedAt":"2026-12-17T10:59:47Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T10:59:46Z","status":"completed"},{"completedAt":"2026-12-17T11:00:12Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T10:59:47Z","status":"completed"},{"completedAt":"2026-12-17T11:00:13Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T11:00:12Z","status":"completed"},{"completedAt":"2026-12-17T11:00:14Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T11:00:13Z","status":"completed"},{"completedAt":"2026-12-17T11:00:14Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T11:00:14Z","status":"completed"},{"completedAt":"2026-12-17T11:00:15Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T11:00:14Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/50037115515/job/154249521857"}],"status":"completed","url":"https://github.com/fluxionlab/headless/actions/runs/50037115515"}
+=== REMOTE CI LOG SUMMARY (Total tests / All CI gates passed) ===
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2829874Z ==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2863517Z ==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2892320Z ==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.3258107Z ==> [3/7] Updating & verifying package interfaces (.mbti)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.6369713Z ==> [4/7] Typechecking all packages & README doctests across targets...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:46.9146802Z ==> [5/7] Running test suite on native backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:04.3879136Z Total tests: 134, passed: 134, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:04.3893061Z ==> [6/7] Running test suite on js backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:06.8167431Z Total tests: 134, passed: 134, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:06.8180963Z ==> [7/7] Running test suite on wasm-gc backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:08.8692902Z Total tests: 134, passed: 134, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:08.8832323Z ==> All CI gates passed.
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.6958880Z ==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.7068380Z ==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.7190120Z ==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.8564920Z ==> [3/7] Updating & verifying package interfaces (.mbti)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:48.6526560Z ==> [4/7] Typechecking all packages & README doctests across targets...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:50.5476890Z ==> [5/7] Running test suite on native backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:05.7807690Z Total tests: 134, passed: 134, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T11:00:05.7829660Z ==> [6/7] Running test suite on js backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:09.4513130Z Total tests: 134, passed: 134, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T11:00:09.4614440Z ==> [7/7] Running test suite on wasm-gc backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:12.7850950Z Total tests: 134, passed: 134, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T11:00:12.9496580Z ==> All CI gates passed.
+=== FINAL GIT REFS & STATUS ===
+HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+origin/main=9ac7acb75eeb352d1723039e412b507e30836aaa
+## main...origin/main
+?? docs/headless-v2-facade-and-ci/
+=== DIFF BOUNDARY ===
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+=== EXTERN FFI CHECK ===
+EXTERN_FFI=NONE
+=== DELTA STATUS ===

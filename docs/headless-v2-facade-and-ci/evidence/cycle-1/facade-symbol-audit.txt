@@ -1,0 +1,20 @@
+=== Audit [NEGATIVE_CONTROL_BASELINE_6ab398b] ===
+Distinct subpkg symbols: 34 values + 23 types = 57
+Root exported: 29 values (incl. version=true) + 21 types + 0 aliases = 50
+Unknown declarations (0): NONE
+Missing values (6): cluster_column_on_line, offset_at_cluster_column, replace_utf16_range, sanitize_single_line, slice_utf16_codepoints, word_range_at
+Missing types (2): MainAxisFitPolicy, TreeKeyProjection
+Has FenwickSizes -> @fenwick.FenwickHeights alias: false
+Has SpanMaxTree::query_max in fenwick mbti: true
+validate_reorder_info in @fenwick: true, in @reconcile: false
+RESULT: FAIL (missing_total=9, unknown=0)
+=== Audit [HEAD_5b8b4ff] ===
+Distinct subpkg symbols: 34 values + 23 types = 57
+Root exported: 35 values (incl. version=true) + 23 types + 1 aliases = 59
+Unknown declarations (0): NONE
+Missing values (0): NONE
+Missing types (0): NONE
+Has FenwickSizes -> @fenwick.FenwickHeights alias: true
+Has SpanMaxTree::query_max in fenwick mbti: true
+validate_reorder_info in @fenwick: false, in @reconcile: true
+RESULT: PASS (missing_total=0, unknown=0)

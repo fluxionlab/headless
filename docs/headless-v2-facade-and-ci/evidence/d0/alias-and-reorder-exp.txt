@@ -1,0 +1,7 @@
+=== EXPERIMENT 2: MoonBit 1.0 pub type FenwickSizes + @reconcile::validate_reorder_info + SpanMaxTree::query_max ===
+Finished. moon: ran 17 tasks, now up to date
+Finished. moon: ran 17 tasks, now up to date
+Total tests: 7, passed: 7, failed: 0.
+pub fn validate_reorder_info(@patch.ReorderInfo, Int32) -> Result[Unit, String]
+pub using @fenwick {type FenwickHeights as FenwickSizes}
+pub using @reconcile {type TreeKeyProjection}

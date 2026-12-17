@@ -1,0 +1,6 @@
+=== EXPERIMENT 3: Baseline ensure-deps.sh stale _build symlink & ci.sh README drift ===
+Before ensure-deps.sh: /tmp/headless-d0-scr.3T8reX/ws/_build/stale-delta
+After baseline ensure-deps.sh: /tmp/headless-d0-scr.3T8reX/ws/_build/stale-delta
+REPRO_CONFIRMED: baseline ensure-deps.sh failed to heal stale */_build/* symlink
+--- README consistency check in baseline scripts/ci.sh ---
+REPRO_CONFIRMED: baseline scripts/ci.sh has 0 explicit checks for src/README.mbt.md

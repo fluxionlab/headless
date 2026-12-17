@@ -1,0 +1,28 @@
+=== PART A: scripts/ensure-deps.sh verification ===
+PASS A1 (abs */_build/* symlink self-heal): /tmp/headless-m02-verify.xNOzoF/ws/delta
+PASS A2 (rel ../../_build/* symlink self-heal): /tmp/headless-m02-verify.xNOzoF/ws/delta
+PASS A3 (indirect _build symlink + _build candidate skipped): /tmp/headless-m02-verify.xNOzoF/ws3/delta/main
+PASS A4 (no valid candidate exits non-zero rc=1): error: cannot locate fluxionlab/delta checkout (set DELTA_DIR or place delta as sibling in workspace/hub)
+PASS A5 (normal sibling symlink idempotent): /tmp/headless-m02-verify.xNOzoF/ws/delta
+PASS A6 (real non-symlink .deps/delta directory preserved intact)
+PASS A7 (explicit DELTA_DIR override): /tmp/headless-m02-verify.xNOzoF/ws/custom-delta
+
+=== PART B: scripts/ci.sh src/README.mbt.md consistency & format verification ===
+PASS B1 (missing src/README.mbt.md rejected rc=1): error: src/README.mbt.md is missing. Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS B2 (broken symlink rejected rc=1): error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '../NONEXISTENT_README.md'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS B3 (wrong symlink target rejected rc=1): error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '../moon.mod.json'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS B4 (drifted regular file rejected rc=1): error: src/README.mbt.md must be a symlink to ../README.mbt.md (found non-symlink). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS B5 (unformatted README.mbt.md rejected at [2/7] rc=255)
+==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [3/7] Updating & verifying package interfaces (.mbti)...
+==> [4/7] Typechecking all packages & README doctests across targets...
+==> [5/7] Running test suite on native backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [6/7] Running test suite on js backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [7/7] Running test suite on wasm-gc backend...
+Total tests: 134, passed: 134, failed: 0.
+==> All CI gates passed.
+PASS B6 (normal state full ci.sh passed on isolated clone)

@@ -1,0 +1,17 @@
+CHECKPOINT_COMMIT=9ac7acb75eeb352d1723039e412b507e30836aaa
+=== git diff --name-only 6ab398bea2060b1470d6ef2294f9233ca7fd41a9..HEAD ===
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+=== git ls-tree HEAD src/README.mbt.md ===
+120000 blob 71f75e5a145cb476779493374284e39fb274c2d5	src/README.mbt.md
+=== readlink src/README.mbt.md ===
+../README.mbt.md
+=== extern FFI check ===
+EXTERN_FFI=NONE
+=== .deps/delta status ===
+=== working tree status ===
+?? docs/headless-v2-facade-and-ci/

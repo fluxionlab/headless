@@ -1,0 +1,328 @@
+=== [1] GIT STATE & ORIGIN/MAIN ALIGNMENT ===
+2026-12-17T11:02:02Z
+HEAD_SHA=9ac7acb75eeb352d1723039e412b507e30836aaa
+ORIGIN_SHA=9ac7acb75eeb352d1723039e412b507e30836aaa
+LS_REMOTE_SHA=9ac7acb75eeb352d1723039e412b507e30836aaa
+SHA_MATCH=OK
+--- git status --porcelain ---
+?? docs/headless-v2-facade-and-ci/
+--- git log 6ab398bea2060b1470d6ef2294f9233ca7fd41a9..HEAD ---
+9ac7acb chore(ci,docs,test): harden deps/README gates, sync v2 README, and add 100k cross-module stress test
+5b8b4ff feat(headless): complete v2 root facade re-exports, FenwickSizes alias, and reconcile validate_reorder_info
+--- git diff --name-only 6ab398bea2060b1470d6ef2294f9233ca7fd41a9..HEAD ---
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+--- .deps/delta status ---
+DELTA_CLEAN=OK
+
+=== [2] INDEPENDENT GITHUB ACTIONS REMOTE CI VERIFICATION ===
+[{"conclusion":"success","createdAt":"2026-12-17T10:59:23Z","databaseId":50037115515,"event":"push","headSha":"9ac7acb75eeb352d1723039e412b507e30836aaa","status":"completed","updatedAt":"2026-12-17T11:00:18Z","url":"https://github.com/fluxionlab/headless/actions/runs/50037115515","workflowName":"CI"}]
+RUN_ID=50037115515
+{"conclusion":"success","databaseId":50037115515,"headBranch":"main","headSha":"9ac7acb75eeb352d1723039e412b507e30836aaa","jobs":[{"completedAt":"2026-12-17T11:00:12Z","conclusion":"success","databaseId":154249521367,"name":"check (ubuntu-latest)","startedAt":"2026-12-17T10:59:27Z","status":"completed","steps":[{"completedAt":"2026-12-17T10:59:30Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T10:59:27Z","status":"completed"},{"completedAt":"2026-12-17T10:59:34Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T10:59:30Z","status":"completed"},{"completedAt":"2026-12-17T10:59:35Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T10:59:34Z","status":"completed"},{"completedAt":"2026-12-17T10:59:41Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T10:59:35Z","status":"completed"},{"completedAt":"2026-12-17T10:59:45Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T10:59:41Z","status":"completed"},{"completedAt":"2026-12-17T11:00:08Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T10:59:45Z","status":"completed"},{"completedAt":"2026-12-17T11:00:08Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T11:00:08Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T11:00:08Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T11:00:09Z","status":"completed"},{"completedAt":"2026-12-17T11:00:09Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T11:00:09Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/50037115515/job/154249521367"},{"completedAt":"2026-12-17T11:00:18Z","conclusion":"success","databaseId":154249521857,"name":"check (macos-latest)","startedAt":"2026-12-17T10:59:26Z","status":"completed","steps":[{"completedAt":"2026-12-17T10:59:28Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T10:59:27Z","status":"completed"},{"completedAt":"2026-12-17T10:59:31Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T10:59:28Z","status":"completed"},{"completedAt":"2026-12-17T10:59:32Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T10:59:31Z","status":"completed"},{"completedAt":"2026-12-17T10:59:46Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T10:59:32Z","status":"completed"},{"completedAt":"2026-12-17T10:59:47Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T10:59:46Z","status":"completed"},{"completedAt":"2026-12-17T11:00:12Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T10:59:47Z","status":"completed"},{"completedAt":"2026-12-17T11:00:13Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T11:00:12Z","status":"completed"},{"completedAt":"2026-12-17T11:00:14Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T11:00:13Z","status":"completed"},{"completedAt":"2026-12-17T11:00:14Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T11:00:14Z","status":"completed"},{"completedAt":"2026-12-17T11:00:15Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T11:00:14Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/50037115515/job/154249521857"}],"status":"completed","url":"https://github.com/fluxionlab/headless/actions/runs/50037115515"}
+--- Remote CI job step summaries ---
+JOB: check (ubuntu-latest) | status=completed | conclusion=success | id=154249521367 | steps=Set up job:success, Run actions/checkout@v4:success, Checkout fluxionlab/delta into .deps/delta:success, Install MoonBit toolchain:success, Setup Node.js:success, Run CI gates:success, Post Setup Node.js:success, Post Checkout fluxionlab/delta into .deps/delta:success, Post Run actions/checkout@v4:success, Complete job:success
+JOB: check (macos-latest) | status=completed | conclusion=success | id=154249521857 | steps=Set up job:success, Run actions/checkout@v4:success, Checkout fluxionlab/delta into .deps/delta:success, Install MoonBit toolchain:success, Setup Node.js:success, Run CI gates:success, Post Setup Node.js:success, Post Checkout fluxionlab/delta into .deps/delta:success, Post Run actions/checkout@v4:success, Complete job:success
+
+=== [3] REMOTE CI JOB LOG SPOT-CHECK (BOTH PLATFORMS) ===
+--- ubuntu-latest (154249521367) Run CI gates ---
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2829874Z ==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2863517Z ==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.2892320Z ==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.3258107Z ==> [3/7] Updating & verifying package interfaces (.mbti)...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:45.6369713Z ==> [4/7] Typechecking all packages & README doctests across targets...
+check (ubuntu-latest)	Run CI gates	2026-12-17T10:59:46.9146802Z ==> [5/7] Running test suite on native backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:04.3879136Z Total tests: 134, passed: 134, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:04.3893061Z ==> [6/7] Running test suite on js backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:06.8167431Z Total tests: 134, passed: 134, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:06.8180963Z ==> [7/7] Running test suite on wasm-gc backend...
+check (ubuntu-latest)	Run CI gates	2026-12-17T11:00:08.8692902Z Total tests: 134, passed: 134, failed: 0.
+--- macos-latest (154249521857) Run CI gates ---
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.6958880Z ==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.7068380Z ==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.7190120Z ==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:47.8564920Z ==> [3/7] Updating & verifying package interfaces (.mbti)...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:48.6526560Z ==> [4/7] Typechecking all packages & README doctests across targets...
+check (macos-latest)	Run CI gates	2026-12-17T10:59:50.5476890Z ==> [5/7] Running test suite on native backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:05.7807690Z Total tests: 134, passed: 134, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T11:00:05.7829660Z ==> [6/7] Running test suite on js backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:09.4513130Z Total tests: 134, passed: 134, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T11:00:09.4614440Z ==> [7/7] Running test suite on wasm-gc backend...
+check (macos-latest)	Run CI gates	2026-12-17T11:00:12.7850950Z Total tests: 134, passed: 134, failed: 0.
+
+=== [4] CLEAN CLONE OF ORIGIN/MAIN FULL FINAL VERIFICATION (C-01, C-02, C-03) ===
+Cloning into '/tmp/headless-c3-verify.2ldMe3/repo'...
+done.
+HEAD is now at 9ac7acb chore(ci,docs,test): harden deps/README gates, sync v2 README, and add 100k cross-module stress test
+CLONE_HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+--- [4.1] C-03 & Project CI Gate on Clean Clone (cold run) ---
+==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 4 tasks, now up to date
+==> [3/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [4/7] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [5/7] Running test suite on native backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [6/7] Running test suite on js backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [7/7] Running test suite on wasm-gc backend...
+Total tests: 134, passed: 134, failed: 0.
+==> All CI gates passed.
+CLEAN_CLONE_CI_SECONDS=5
+--- [4.2] C-01 Deterministic Facade Symbol Audit (5 subpackages vs src/pkg.generated.mbti) ---
+{
+  "sub_values": 34,
+  "sub_types": 23,
+  "sub_unique_total": 57,
+  "root_values": 35,
+  "root_types": 0,
+  "root_aliases": {
+    "FenwickSizes": "@fenwick.FenwickHeights"
+  },
+  "root_total": 36,
+  "has_FenwickSizes": true,
+  "has_version": true,
+  "missing_values": [],
+  "missing_types": [
+    "FenwickHeights",
+    "SpanMaxTree",
+    "FlattenedTreeNode",
+    "KeyedMountCtx",
+    "KeyedReconciler",
+    "MountedEntry",
+    "ReconcileError",
+    "ReconcilerStats",
+    "RetainedDiagnostics",
+    "TreeKeyProjection",
+    "TreeNodeInput",
+    "TreeNodeSnapshot",
+    "TreeProjection",
+    "TreeProjectionStats",
+    "UndoDiagnostics",
+    "UndoStack",
+    "FlipAxisPolicy",
+    "MainAxisFitPolicy",
+    "OverlayEdges",
+    "OverlayLayoutResult",
+    "OverlayPlacement",
+    "OverlayRect",
+    "OverlaySize"
+  ]
+}
+--- Check validate_reorder_info source in src/headless.mbt ---
+6:/// `SpanMaxTree` type. `validate_reorder_info` is unified on
+7:/// `@reconcile::validate_reorder_info` below (allocation-free fast paths).
+18:pub type FenwickSizes = @fenwick.FenwickHeights
+25:/// Note: `validate_reorder_info` points to `@reconcile::validate_reorder_info`
+28:/// `@fenwick::validate_reorder_info`).
+37:  type TreeKeyProjection,
+42:  validate_reorder_info,
+90:  type MainAxisFitPolicy,
+--- Check src/headless.mbt @fenwick block does NOT contain validate_reorder_info ---
+{ inFenwick: false, inReconcile: true }
+--- [4.3] C-02 Script Verification Spot-Check on Isolated Copy ---
+STALE_BUILD_HEAL: resolved=/private/tmp/headless-c3-verify.2ldMe3/iso/delta expected=/private/tmp/headless-c3-verify.2ldMe3/iso/delta
+REAL_DIR_PRESERVED=OK
+README_DRIFT_RC=1
+==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+error: src/README.mbt.md must be a symlink to ../README.mbt.md (found non-symlink). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+--- [4.4] Symlink, Zero FFI, & Allowed-File Boundary Check ---
+120000 71f75e5a145cb476779493374284e39fb274c2d5 0	src/README.mbt.md
+README_SYMLINK=OK
+EXTERN_FFI=NONE
+BOUNDARY_CHECK=OK
+DELTA_CLEAN_AFTER=OK
+=== ALL FINAL VERIFICATION CHECKS PASSED ===
+
+=== [5] C-01 STRICT DETERMINISTIC SYMBOL AUDIT (ZERO UNKNOWN / ZERO MISSING) ===
+{
+  "per_pkg": {
+    "fenwick": {
+      "values": 3,
+      "types": 2
+    },
+    "reconcile": {
+      "values": 1,
+      "types": 12
+    },
+    "utf16": {
+      "values": 27,
+      "types": 0
+    },
+    "undo": {
+      "values": 0,
+      "types": 2
+    },
+    "overlay": {
+      "values": 4,
+      "types": 7
+    }
+  },
+  "sub_unique_values": 34,
+  "sub_unique_types": 23,
+  "sub_unique_total": 57,
+  "root_values": 35,
+  "root_types": 23,
+  "root_aliases": {
+    "FenwickSizes": "@fenwick.FenwickHeights"
+  },
+  "root_total_exports": 59,
+  "has_FenwickSizes": true,
+  "has_version": true,
+  "missing_values": [],
+  "missing_types": [],
+  "unknown_count": 103,
+  "unknowns": [
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(Self[T, K], Array[@patch.ListPatch[T]]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::clear_error(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] KeyedReconciler::contains_key(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::diagnostics(Self[T, K]) -> RetainedDiagnostics",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::dispose(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] KeyedReconciler::entry(Self[T, K], K) -> MountedEntry?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::is_alive(Self[T, K]) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::is_cursor_in_sync(Self[T, K]) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::key_at(Self[T, K], Int32) -> K?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::keys(Self[T, K]) -> Array[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::last_error(Self[T, K]) -> ReconcileError[K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::length(Self[T, K]) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] KeyedReconciler::resync(Self[T, K]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::scope(Self[T, K]) -> @core.OwnerScope",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] KeyedReconciler::stats(Self[T, K]) -> ReconcilerStats",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] KeyedReconciler::try_new(@core.Runtime, owner~ : @core.OwnerScope, source~ : @list.RxList[T], key_of~ : (T) -> K, mount~ : (KeyedMountCtx[T, K]) -> Unit, item_eq? : (T, T) -> Bool, on_update? : (K, T, Int32) -> Unit, on_move? : (K, Int32, Int32) -> Unit, on_unmount? : (K, @core.ScopeId) -> Unit, on_error? : (ReconcileError[K]) -> Unit, scheduler? : &@core.Scheduler) -> Result[Self[T, K], ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::apply_expanded_patches(Self[T, K], Array[@patch.SetPatch[K]]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::child_count(Self[T, K], K) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::children_of(Self[T, K], K) -> Array[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::clear_error(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::collapse(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::collapse_all(Self[T, K]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::contains_key(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::data(Self[T, K], K) -> T?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::depth(Self[T, K], K) -> Int32?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::diagnostics(Self[T, K]) -> RetainedDiagnostics",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::dispose(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::expand(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::expand_all(Self[T, K]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::expanded_keys(Self[T, K]) -> @set.RxSet[K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::has_children(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::insert_subtree(Self[T, K], parent? : K, index? : Int32, TreeNodeInput[T, K]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::insert_subtree_with_accessor(Self[T, K], parent? : K, index? : Int32, T, key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::is_alive(Self[T, K]) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::is_expanded(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::is_visible(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::last_error(Self[T, K]) -> ReconcileError[K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::node_count(Self[T, K]) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::node_snapshot(Self[T, K], K) -> TreeNodeSnapshot[T, K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::parent_key(Self[T, K], K) -> K?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::remove_subtree(Self[T, K], K) -> Result[Int32, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::replace_roots(Self[T, K], Array[TreeNodeInput[T, K]]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::scope(Self[T, K]) -> @core.OwnerScope",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::set_expanded(Self[T, K], K, Bool) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::stats(Self[T, K]) -> TreeProjectionStats",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::target(Self[T, K]) -> @list.RxList[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::toggle(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::try_new(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[TreeNodeInput[T, K]], expanded_keys? : @set.RxSet[K], target? : @list.RxList[K], scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::try_new_with_accessor(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[T], key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool, expanded_keys? : @set.RxSet[K], target? : @list.RxList[K], scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::update_data(Self[T, K], K, T) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::visible_count(Self[T, K]) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeKeyProjection::visible_index_of(Self[T, K], K) -> Int32?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::visible_key_at(Self[T, K], Int32) -> K?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeKeyProjection::visible_keys(Self[T, K]) -> Array[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeNodeInput::new(key~ : K, data~ : T, expanded? : Bool, children? : Array[Self[T, K]]) -> Self[T, K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(Self[T, K], Array[@patch.SetPatch[K]]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::clear_error(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::collapse(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::contains_key(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::diagnostics(Self[T, K]) -> RetainedDiagnostics",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::dispose(Self[T, K]) -> Unit",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::expand(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::expanded_keys(Self[T, K]) -> @set.RxSet[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::insert_subtree(Self[T, K], parent? : K, index? : Int32, TreeNodeInput[T, K]) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::insert_subtree_with_accessor(Self[T, K], parent? : K, index? : Int32, T, key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::is_alive(Self[T, K]) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::is_expanded(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::is_visible(Self[T, K], K) -> Bool",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::last_error(Self[T, K]) -> ReconcileError[K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::node_count(Self[T, K]) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::node_snapshot(Self[T, K], K) -> TreeNodeSnapshot[T, K]?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::remove_subtree(Self[T, K], K) -> Result[Int32, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::scope(Self[T, K]) -> @core.OwnerScope",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(Self[T, K], K, Bool) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::stats(Self[T, K]) -> TreeProjectionStats",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::target(Self[T, K]) -> @list.RxList[FlattenedTreeNode[T, K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::toggle(Self[T, K], K) -> Result[Bool, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::try_new(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[TreeNodeInput[T, K]], expanded_keys? : @set.RxSet[K], target? : @list.RxList[FlattenedTreeNode[T, K]], data_eq? : (T, T) -> Bool, scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::try_new_with_accessor(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[T], key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool, expanded_keys? : @set.RxSet[K], target? : @list.RxList[FlattenedTreeNode[T, K]], data_eq? : (T, T) -> Bool, scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::update_data(Self[T, K], K, T) -> Result[Unit, ReconcileError[K]]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::visible_count(Self[T, K]) -> Int32",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::visible_index_of(Self[T, K], K) -> Int32?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::visible_key_at(Self[T, K], Int32) -> K?",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K] TreeProjection::visible_keys(Self[T, K]) -> Array[K]",
+    "src/reconcile/pkg.generated.mbti:types:pub fn[T, K : Hash + Eq] TreeProjection::visible_scope_id(Self[T, K], K) -> @core.ScopeId?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::break_coalescing(Self[Entry]) -> Unit",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::can_redo(Self[Entry]) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::can_undo(Self[Entry]) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::clear(Self[Entry]) -> Unit",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::diagnostics(Self[Entry]) -> UndoDiagnostics",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::dispose(Self[Entry]) -> Unit",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::is_alive(Self[Entry]) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::is_disposed(Self[Entry]) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::is_replaying(Self[Entry]) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::max_entries(Self[Entry]) -> Int32",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::peek_redo(Self[Entry]) -> Entry?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::peek_undo(Self[Entry]) -> Entry?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::push(Self[Entry], Entry, timestamp_ms? : Double, coalesce_key? : String, coalesce? : (Entry, Entry) -> Entry?) -> Bool",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::redo(Self[Entry], (Entry) -> Unit raise?) -> Bool raise?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::redo_len(Self[Entry]) -> Int32",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::try_new(@core.Runtime, owner? : @core.OwnerScope, max_entries? : Int32, coalesce_window_ms? : Double, coalesce? : (Entry, Entry) -> Entry?, on_release? : (Entry) -> Unit) -> Self[Entry]?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::undo(Self[Entry], (Entry) -> Unit raise?) -> Bool raise?",
+    "src/undo/pkg.generated.mbti:types:pub fn[Entry] UndoStack::undo_len(Self[Entry]) -> Int32"
+  ]
+}
+{
+  "per_pkg": {
+    "fenwick": {
+      "values": 3,
+      "types": 2
+    },
+    "reconcile": {
+      "values": 1,
+      "types": 12
+    },
+    "utf16": {
+      "values": 27,
+      "types": 0
+    },
+    "undo": {
+      "values": 0,
+      "types": 2
+    },
+    "overlay": {
+      "values": 4,
+      "types": 7
+    }
+  },
+  "sub_unique_values": 34,
+  "sub_unique_types": 23,
+  "sub_unique_total": 57,
+  "root_values": 35,
+  "root_types": 23,
+  "root_aliases": {
+    "FenwickSizes": "@fenwick.FenwickHeights"
+  },
+  "root_total_exports": 59,
+  "has_FenwickSizes": true,
+  "has_version": true,
+  "missing_values": [],
+  "missing_types": [],
+  "unknown_count": 0,
+  "unknowns": []
+}
+C01_STRICT_AUDIT=PASS

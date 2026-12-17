@@ -1,0 +1,52 @@
+=== AUDIT [NEGATIVE_BASELINE] commit=6ab398bea2060b1470d6ef2294f9233ca7fd41a9 ===
+subpkg fenwick: values=3, types=2, aliases=0, errors=0, traits=0, unknown=0
+subpkg reconcile: values=1, types=12, aliases=0, errors=0, traits=0, unknown=0
+subpkg utf16: values=27, types=0, aliases=0, errors=0, traits=0, unknown=0
+subpkg undo: values=0, types=2, aliases=0, errors=0, traits=0, unknown=0
+subpkg overlay: values=4, types=7, aliases=0, errors=0, traits=0, unknown=0
+subpkgs_unique_total=57 (values=34, types=23)
+root_total=50 (values=29, types=0, aliases=21)
+missing_values=['cluster_column_on_line', 'offset_at_cluster_column', 'replace_utf16_range', 'sanitize_single_line', 'slice_utf16_codepoints', 'word_range_at']
+missing_types=['MainAxisFitPolicy', 'TreeKeyProjection']
+missing_errors=[]
+missing_traits=[]
+extra_values=['version']
+extra_types=[]
+FenwickSizes_target=None
+unknown_count=0
+validate_reorder_info_in_fenwick=True
+validate_reorder_info_in_reconcile=False
+root_symbols_tested_count=50/50
+unreferenced_in_headless_test=[]
+DECIDER_RESULT=FAIL
+
+=== AUDIT [TARGET_M01] commit=5b8b4fff5229ecfbe9b72075df649c3f496f3efb ===
+subpkg fenwick: values=3, types=2, aliases=0, errors=0, traits=0, unknown=0
+subpkg reconcile: values=1, types=12, aliases=0, errors=0, traits=0, unknown=0
+subpkg utf16: values=27, types=0, aliases=0, errors=0, traits=0, unknown=0
+subpkg undo: values=0, types=2, aliases=0, errors=0, traits=0, unknown=0
+subpkg overlay: values=4, types=7, aliases=0, errors=0, traits=0, unknown=0
+subpkgs_unique_total=57 (values=34, types=23)
+root_total=59 (values=35, types=0, aliases=24)
+missing_values=[]
+missing_types=[]
+missing_errors=[]
+missing_traits=[]
+extra_values=['version']
+extra_types=['FenwickSizes']
+FenwickSizes_target=('@fenwick', 'FenwickHeights')
+unknown_count=0
+validate_reorder_info_in_fenwick=False
+validate_reorder_info_in_reconcile=True
+root_symbols_tested_count=59/59
+unreferenced_in_headless_test=[]
+DECIDER_RESULT=PASS
+
+=== DIFF BOUNDARY (6ab398bea2060b1470d6ef2294f9233ca7fd41a9..5b8b4fff5229ecfbe9b72075df649c3f496f3efb) ===
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+=== EXTERN FFI CHECK ===
+EXTERN_FFI=NONE
+=== CLEAN CLONE CI SUMMARY ===
+Verified in prior step (clean clone 5b8b4fff5229ecfbe9b72075df649c3f496f3efb): scripts/ci.sh PASS on native (133/133), js (133/133), wasm-gc (133/133), --deny-warn 0 warnings, .mbti 0 drift, .deps/delta clean, elapsed 5s.

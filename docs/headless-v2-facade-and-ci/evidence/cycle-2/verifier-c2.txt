@@ -1,0 +1,74 @@
+=== Cycle 2 Independent Verifier Report ===
+Date: 2026-12-17T10:56:41Z
+Target Commit: 9ac7acb75eeb352d1723039e412b507e30836aaa
+Baseline Commit: 6ab398bea2060b1470d6ef2294f9233ca7fd41a9
+
+--- 1. Clean Clone & Boundary / FFI / Symlink Checks ---
+CLONE_HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+DIFF_FILES:
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+PASS: Diff boundary strictly within allowed files (zero subpackage changes)
+LS_TREE_README=120000 blob 71f75e5a145cb476779493374284e39fb274c2d5	src/README.mbt.md
+PASS: src/README.mbt.md mode 120000 -> ../README.mbt.md
+PASS: EXTERN_FFI=NONE
+
+--- 2. M-01 / C-01 Regression & UTF-16 Count Verification ---
+sub_vals=34 sub_types=23 sub_total=57
+utf16_public_functions=27
+missing_vals=[] missing_types=[]
+has_fenwick_sizes=True has_version=True
+reorder_in_reconcile=True reorder_in_fenwick=False
+PASS: C-01 regression check & README utf16 count (27) verified
+
+--- 3. Independent C-02 / R-02 Verification: scripts/ensure-deps.sh ---
+PASS E1 (abs */_build/* symlink self-healed -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/delta)
+PASS E2 (rel ../../_build/* symlink self-healed -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/delta)
+PASS E3 (indirect physical _build symlink self-healed -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/delta)
+PASS E4 (logical _build symlink self-healed -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/delta)
+PASS E5 (_build candidate skipped -> /private/tmp/headless-c2-verifier.h98BfH/e_ws5/delta)
+PASS E6 (broken symlink self-healed -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/delta)
+PASS E7 (no valid candidate exits rc=1: error: cannot locate fluxionlab/delta checkout (set DELTA_DIR or place delta as sibling in workspace/hub))
+PASS E8 (normal valid symlink preserved idempotently -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/custom)
+PASS E9 (real non-symlink .deps/delta directory preserved intact)
+PASS E10 (explicit DELTA_DIR honored -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/custom)
+PASS E11 (invalid DELTA_DIR exits rc=1: error: DELTA_DIR='/tmp/headless-c2-verifier.h98BfH/e_ws/empty-dir' does not contain moon.mod)
+PASS E12 (my_build non-_build component preserved -> /private/tmp/headless-c2-verifier.h98BfH/e_ws/my_build/delta)
+
+--- 4. Independent C-02 / R-02 Verification: scripts/ci.sh README & fmt gates ---
+PASS R1 (missing src/README.mbt.md) (rc=1): error: src/README.mbt.md is missing. Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R2 (missing README.mbt.md) (rc=1): error: README.mbt.md is missing or unreadable.
+PASS R3 (broken symlink) (rc=1): error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '../NONEXISTENT.md'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R4 (wrong target symlink) (rc=1): error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '../moon.mod.json'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R5 (absolute path symlink) (rc=1): error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '/tmp/headless-c2-verifier.h98BfH/ci_fault/README.mbt.md'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R6 (identical regular file copy) (rc=1): error: src/README.mbt.md must be a symlink to ../README.mbt.md (found non-symlink). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R7 (drifted regular file copy) (rc=1): error: src/README.mbt.md must be a symlink to ../README.mbt.md (found non-symlink). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md
+PASS R8 (unformatted README.mbt.md caught at [2/7]) (rc=255): ==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+
+--- 5. Full Clean Clone CI Run (C-01 + C-02 + C-03 local) ---
+==> [0/7] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md...
+==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 4 tasks, now up to date
+==> [3/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [4/7] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [5/7] Running test suite on native backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [6/7] Running test suite on js backend...
+Total tests: 134, passed: 134, failed: 0.
+==> [7/7] Running test suite on wasm-gc backend...
+Total tests: 134, passed: 134, failed: 0.
+==> All CI gates passed.
+CLEAN_CLONE_CI_ELAPSED=5s
+DELTA_GIT_STATUS=
+PASS: .deps/delta working tree completely clean
+
+=== ALL CYCLE 2 INDEPENDENT VERIFICATIONS PASSED ===

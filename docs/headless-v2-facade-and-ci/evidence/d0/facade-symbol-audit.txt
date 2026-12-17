@@ -1,0 +1,16 @@
+[subpkg:fenwick] values=3 types=2
+[subpkg:reconcile] values=1 types=12
+[subpkg:utf16] values=27 types=0
+[subpkg:undo] values=0 types=2
+[subpkg:overlay] values=4 types=7
+
+Total distinct subpkg values: 34
+Total distinct subpkg types: 23
+Total distinct subpkg symbols: 57
+Root exported values: 29 (incl. version)
+Root exported types/aliases: 21
+Cross-subpkg name collisions: [["validate_reorder_info",["fenwick","reconcile"]]]
+Missing values (6): cluster_column_on_line, offset_at_cluster_column, replace_utf16_range, sanitize_single_line, slice_utf16_codepoints, word_range_at
+Missing types (2): MainAxisFitPolicy, TreeKeyProjection
+Has FenwickSizes alias: false
+Has SpanMaxTree::query_max in fenwick mbti: true

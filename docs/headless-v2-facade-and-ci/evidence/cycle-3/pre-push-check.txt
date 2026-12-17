@@ -1,0 +1,26 @@
+=== TIMESTAMP ===
+2026-12-17T10:59:03Z
+=== GIT STATUS ===
+## main...origin/main [ahead 2]
+?? docs/headless-v2-facade-and-ci/
+=== GIT LOG (since baseline) ===
+9ac7acb chore(ci,docs,test): harden deps/README gates, sync v2 README, and add 100k cross-module stress test
+5b8b4ff feat(headless): complete v2 root facade re-exports, FenwickSizes alias, and reconcile validate_reorder_info
+=== PRE-FETCH REFS ===
+HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+origin/main=6ab398bea2060b1470d6ef2294f9233ca7fd41a9
+=== GIT FETCH ORIGIN ===
+=== POST-FETCH REFS ===
+HEAD=9ac7acb75eeb352d1723039e412b507e30836aaa
+origin/main=6ab398bea2060b1470d6ef2294f9233ca7fd41a9
+ANCESTOR_CHECK=OK
+=== DIFF BOUNDARY ===
+README.mbt.md
+scripts/ci.sh
+scripts/ensure-deps.sh
+src/headless.mbt
+src/headless_test.mbt
+src/pkg.generated.mbti
+=== EXTERN FFI CHECK ===
+EXTERN_FFI=NONE
+=== DELTA STATUS ===
