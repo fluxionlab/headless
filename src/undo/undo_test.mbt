@@ -1043,8 +1043,16 @@ test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with 
     let mut undo_ok = true
     let mut redo_ok = true
     let mut nested_try_new_none = false
-    let mut undo_len_after_calls : Int32 = -1
-    let mut redo_len_after_calls : Int32 = -1
+    let mut undo_len_during_disposing : Int32 = -1
+    let mut redo_len_during_disposing : Int32 = -1
+    let mut can_undo_during_disposing = true
+    let mut can_redo_during_disposing = true
+    let mut peek_undo_during_disposing : Int32? = Some(-1)
+    let mut peek_redo_during_disposing : Int32? = Some(-1)
+    let mut diag_retained_undo_during_disposing : Int32 = -1
+    let mut diag_retained_redo_during_disposing : Int32 = -1
+    let mut diag_retained_closures_during_disposing : Int32 = -1
+    let mut diag_clean_during_disposing = true
     let mut releases_during_sibling : Int32 = -1
     let mut scope_alloc_delta : Int32 = -1
     let mut coalesce_delta : Int32 = -1
@@ -1056,6 +1064,10 @@ test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with 
       let d = stack.diagnostics()
       diag_alive_during_disposing = d.alive
       diag_scope_during_disposing = d.active_scope
+      diag_retained_undo_during_disposing = d.retained_undo_entries
+      diag_retained_redo_during_disposing = d.retained_redo_entries
+      diag_retained_closures_during_disposing = d.retained_closures
+      diag_clean_during_disposing = d.is_clean()
       let scopes_before = rt.diagnostics().created_scopes
       let releases_before = released.length()
       let coalesce_before = coalesce_calls.val
@@ -1071,8 +1083,12 @@ test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with 
       )
       nested_try_new_none = nested is None
 
-      undo_len_after_calls = stack.undo_len()
-      redo_len_after_calls = stack.redo_len()
+      undo_len_during_disposing = stack.undo_len()
+      redo_len_during_disposing = stack.redo_len()
+      can_undo_during_disposing = stack.can_undo()
+      can_redo_during_disposing = stack.can_redo()
+      peek_undo_during_disposing = stack.peek_undo()
+      peek_redo_during_disposing = stack.peek_redo()
       releases_during_sibling = released.length() - releases_before
       scope_alloc_delta = rt.diagnostics().created_scopes - scopes_before
       coalesce_delta = coalesce_calls.val - coalesce_before
@@ -1089,12 +1105,20 @@ test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with 
     assert_false(stack_alive_during_disposing)
     assert_false(diag_alive_during_disposing)
     assert_false(diag_scope_during_disposing)
+    assert_eq(diag_retained_undo_during_disposing, 2)
+    assert_eq(diag_retained_redo_during_disposing, 1)
+    assert_eq(diag_retained_closures_during_disposing, 5)
+    assert_false(diag_clean_during_disposing)
     assert_false(push_ok)
     assert_false(undo_ok)
     assert_false(redo_ok)
     assert_true(nested_try_new_none)
-    assert_eq(undo_len_after_calls, 2)
-    assert_eq(redo_len_after_calls, 1)
+    assert_eq(undo_len_during_disposing, 0)
+    assert_eq(redo_len_during_disposing, 0)
+    assert_false(can_undo_during_disposing)
+    assert_false(can_redo_during_disposing)
+    assert_eq(peek_undo_during_disposing, None)
+    assert_eq(peek_redo_during_disposing, None)
     assert_eq(releases_during_sibling, 0)
     assert_eq(scope_alloc_delta, 0)
     assert_eq(coalesce_delta, 0)
@@ -1106,4 +1130,211 @@ test "P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with 
     assert_true(stack.diagnostics().is_clean())
     assert_true(rt.diagnostics().is_clean())
   }
+}
+
+///|
+test "REQ-3: coalesce callback reentrancy guard (stack-level and per-push) and mid-coalesce dispose" {
+  let rt = @delta.Runtime::new()
+
+  // 1. Stack-level coalesce: reentrant push/undo/redo/clear/break_coalescing are blocked,
+  //    is_replaying() remains false, and lock unlocks cleanly on both Some and None returns.
+  let owner1 = rt.create_scope()
+  let released1 : Array[Int32] = []
+  let stack1_ref : Ref[@undo.UndoStack[Int32]?] = Ref(None)
+  let reentrant_results : Array[Bool] = []
+  let saw_replaying = Ref(true)
+  let return_some = Ref(true)
+  let stack1 = match
+    @undo.UndoStack::try_new(
+      rt,
+      owner=owner1,
+      max_entries=10,
+      coalesce=(a : Int32, b : Int32) => {
+        match stack1_ref.val {
+          Some(s) => {
+            saw_replaying.val = s.is_replaying()
+            reentrant_results.push(s.push(999))
+            reentrant_results.push(s.undo(_ => ()))
+            reentrant_results.push(s.redo(_ => ()))
+            s.clear()
+            s.break_coalescing()
+          }
+          None => ()
+        }
+        if return_some.val {
+          Some(a + b)
+        } else {
+          None
+        }
+      },
+      on_release=x => released1.push(x),
+    ) {
+    Some(s) => s
+    None => fail("expected stack1")
+  }
+  stack1_ref.val = Some(stack1)
+  assert_true(stack1.push(10))
+  assert_true(stack1.push(20)) // merges to 30; reentrant calls blocked
+  assert_false(saw_replaying.val)
+  assert_eq(reentrant_results, [false, false, false])
+  assert_eq(stack1.undo_len(), 1)
+  assert_eq(stack1.peek_undo(), Some(30))
+  assert_eq(released1, [])
+  assert_false(stack1.is_replaying())
+
+  // Lock must be released and can_coalesce must NOT have been cleared by blocked break_coalescing().
+  reentrant_results.clear()
+  return_some.val = false
+  assert_true(stack1.push(5)) // coalesce returns None -> pushes 5; reentrant calls still blocked
+  assert_eq(reentrant_results, [false, false, false])
+  assert_eq(stack1.undo_len(), 2)
+  assert_eq(stack1.peek_undo(), Some(5))
+  assert_eq(released1, [])
+
+  // Per-push coalesce override also runs under the reentrancy guard.
+  let per_push_blocked : Array[Bool] = []
+  let mut per_push_replaying = true
+  assert_true(
+    stack1.push(7, coalesce=(a, b) => {
+      per_push_replaying = stack1.is_replaying()
+      per_push_blocked.push(stack1.push(888))
+      per_push_blocked.push(stack1.undo(_ => ()))
+      per_push_blocked.push(stack1.redo(_ => ()))
+      stack1.clear()
+      stack1.break_coalescing()
+      Some(a + b)
+    }),
+  )
+  assert_false(per_push_replaying)
+  assert_eq(per_push_blocked, [false, false, false])
+  assert_eq(stack1.undo_len(), 2)
+  assert_eq(stack1.peek_undo(), Some(12))
+  assert_eq(released1, [])
+
+  // Post-coalesce operations work normally.
+  let undone1 : Array[Int32] = []
+  assert_true(stack1.undo(e => undone1.push(e)))
+  assert_eq(undone1, [12])
+  stack1_ref.val = None
+  owner1.dispose()
+  assert_eq(released1, [30, 12])
+  assert_true(stack1.diagnostics().is_clean())
+
+  // 2. Explicit stack.dispose() inside coalesce (both returning Some and returning None):
+  //    push returns false, zero resurrection, exact single on_release per retained entry.
+  for merge_returns_some in [true, false] {
+    let owner2 = rt.create_scope()
+    let released2 : Array[Int32] = []
+    let stack2_ref : Ref[@undo.UndoStack[Int32]?] = Ref(None)
+    let stack2 = match
+      @undo.UndoStack::try_new(
+        rt,
+        owner=owner2,
+        on_release=x => released2.push(x),
+      ) {
+      Some(s) => s
+      None => fail("expected stack2")
+    }
+    stack2_ref.val = Some(stack2)
+    assert_true(stack2.push(1))
+    stack2.break_coalescing()
+    assert_true(stack2.push(2))
+    let push_ok = stack2.push(3, coalesce=(a, b) => {
+      match stack2_ref.val {
+        Some(s) => s.dispose()
+        None => ()
+      }
+      if merge_returns_some {
+        Some(a + b)
+      } else {
+        None
+      }
+    })
+    assert_false(push_ok)
+    assert_eq(released2, [1, 2])
+    assert_false(stack2.is_alive())
+    assert_true(stack2.is_disposed())
+    assert_eq(stack2.undo_len(), 0)
+    assert_eq(stack2.redo_len(), 0)
+    assert_eq(stack2.peek_undo(), None)
+    assert_true(stack2.diagnostics().is_clean())
+    stack2_ref.val = None
+    owner2.dispose()
+  }
+
+  // 3. Ancestor scope disposal inside coalesce with sibling cleanup observing DISPOSING window.
+  let grand = rt.create_scope()
+  let parent = rt.try_create_child_scope(owner=grand).unwrap()
+  let released3 : Array[Int32] = []
+  let stack3 = match
+    @undo.UndoStack::try_new(
+      rt,
+      owner=parent,
+      on_release=x => released3.push(x),
+    ) {
+    Some(s) => s
+    None => fail("expected stack3")
+  }
+  assert_true(stack3.push(100))
+  stack3.break_coalescing()
+  assert_true(stack3.push(200))
+  let sibling = rt.try_create_child_scope(owner=grand).unwrap()
+  let mut sib_saw_zero_len = false
+  let mut sib_saw_none_peek = false
+  let mut sib_push_blocked = true
+  sibling.on_cleanup(() => {
+    sib_saw_zero_len = stack3.undo_len() == 0 && stack3.redo_len() == 0
+    sib_saw_none_peek = stack3.peek_undo() is None &&
+      stack3.peek_redo() is None &&
+      !stack3.can_undo() &&
+      !stack3.can_redo()
+    sib_push_blocked = stack3.push(777)
+  })
+  assert_false(
+    stack3.push(300, coalesce=(a, b) => {
+      grand.dispose()
+      Some(a + b)
+    }),
+  )
+  assert_true(sib_saw_zero_len)
+  assert_true(sib_saw_none_peek)
+  assert_false(sib_push_blocked)
+  assert_eq(released3, [100, 200])
+  assert_true(stack3.diagnostics().is_clean())
+
+  // 4. Eviction after coalesce returns None: on_release runs with coalescing lock released,
+  //    so on_release can still invoke clear() with exact single release.
+  let owner4 = rt.create_scope()
+  let released4 : Array[Int32] = []
+  let stack4_ref : Ref[@undo.UndoStack[Int32]?] = Ref(None)
+  let stack4 = match
+    @undo.UndoStack::try_new(
+      rt,
+      owner=owner4,
+      max_entries=2,
+      coalesce=(_, _) => None,
+      on_release=x => {
+        released4.push(x)
+        if x == 1 {
+          match stack4_ref.val {
+            Some(s) => s.clear()
+            None => ()
+          }
+        }
+      },
+    ) {
+    Some(s) => s
+    None => fail("expected stack4")
+  }
+  stack4_ref.val = Some(stack4)
+  assert_true(stack4.push(1))
+  assert_true(stack4.push(2))
+  assert_true(stack4.push(3)) // coalesce returns None -> evicts 1 -> on_release(1) clears 2 & 3
+  assert_eq(released4, [1, 2, 3])
+  assert_eq(stack4.undo_len(), 0)
+  stack4_ref.val = None
+  owner4.dispose()
+  assert_true(stack4.diagnostics().is_clean())
+
+  assert_true(rt.diagnostics().is_clean())
 }

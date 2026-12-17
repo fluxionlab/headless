@@ -313,3 +313,59 @@ test "wb P1-1: break_coalescing is a no-op during cross-sibling DISPOSING window
   assert_true(stack.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "wb: REQ-3 merge-triggered dispose with retained redo releases every entry exactly once" {
+  let rt = @delta.Runtime::new()
+
+  for dispose_via_owner in [false, true] {
+    let owner = rt.create_scope()
+    let released : Array[Int32] = []
+    let stack = match
+      UndoStack::try_new(
+        rt,
+        owner~,
+        max_entries=5,
+        on_release=(x : Int32) => released.push(x),
+      ) {
+      Some(s) => s
+      None => fail("expected UndoStack")
+    }
+    assert_true(stack.push(10))
+    stack.break_coalescing()
+    assert_true(stack.push(20))
+    // Whitebox inject a retained redo slot while can_coalesce == true to verify
+    // that merge-triggered disposal never drops redo entries' on_release callbacks.
+    stack.redo.push(Some({ entry: 30, timestamp_ms: None, coalesce_key: None }))
+    assert_true(stack.can_coalesce)
+
+    let mut can_coalesce_after_blocked_break = false
+    let mut saw_coalescing_true = false
+    let push_ok = stack.push(40, coalesce=(a, b) => {
+      saw_coalescing_true = stack.coalescing
+      stack.break_coalescing()
+      can_coalesce_after_blocked_break = stack.can_coalesce
+      if dispose_via_owner {
+        owner.dispose()
+      } else {
+        stack.dispose()
+      }
+      Some(a + b)
+    })
+
+    assert_false(push_ok)
+    assert_true(saw_coalescing_true)
+    assert_false(stack.coalescing)
+    assert_true(can_coalesce_after_blocked_break)
+    // Every retained entry [10, 20, 30] must be released exactly once; neither 40 nor 60 resurrected.
+    assert_eq(released, [10, 20, 30])
+    assert_eq(stack.undo.length(), 0)
+    assert_eq(stack.redo.length(), 0)
+    assert_true(stack.diagnostics().is_clean())
+    if !dispose_via_owner {
+      owner.dispose()
+    }
+  }
+
+  assert_true(rt.diagnostics().is_clean())
+}

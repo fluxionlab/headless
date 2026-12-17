@@ -352,3 +352,116 @@ test "wb: SpanMaxTree 100k O(log N) set_span step bounds and internal invariant"
     assert_eq(tree.tree[tree.leaf_cap + i], 0.0)
   }
 }
+
+///|
+test "wb: REQ-2 precision rebuild preserves O(log N) on normal drops and repairs extreme drops" {
+  let n : Int32 = 100_000
+  let tree = FenwickHeights::new(n, 40.0)
+
+  // Normal drops to 0.0 (including up to 1e12) must remain O(log N) without rebuild.
+  assert_true(tree.set_size(0, 500_000.0))
+  assert_true(tree.last_op_steps() >= 1 && tree.last_op_steps() <= 18)
+  assert_true(tree.set_size(0, 0.0))
+  assert_true(tree.last_op_steps() >= 1 && tree.last_op_steps() <= 18)
+  assert_true(tree.set_size(50_000, 0.0))
+  assert_true(tree.last_op_steps() >= 1 && tree.last_op_steps() <= 18)
+  assert_true(tree.swap(0, 1))
+  assert_true(tree.last_op_steps() >= 2 && tree.last_op_steps() <= 36)
+
+  // Extreme catastrophic drop (1.0e18 -> 40.0) triggers rebuild and restores exact BIT.
+  assert_true(tree.set_size(0, 1.0e18))
+  assert_true(tree.set_size(0, 40.0))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_true(tree.set_size(1, 40.0))
+  assert_true(tree.set_size(50_000, 40.0))
+  assert_eq(tree.total_size(), 4_000_000.0)
+  assert_eq(tree.offset_of(65_536), 65_536.0 * 40.0)
+
+  // Overflow to +Infinity then partial recovery to 5.0e307 rebuilds cleanly.
+  assert_true(tree.set_size(0, 1.0e308))
+  assert_true(tree.set_size(1, 1.0e308))
+  assert_true(tree.bit[2].is_inf())
+  assert_true(tree.set_size(0, 5.0e307))
+  assert_eq(tree.last_op_steps(), 0)
+  assert_false(tree.bit[2].is_inf())
+  assert_eq(tree.offset_of(2), 1.5e308)
+  assert_true(tree.set_size(0, 40.0))
+  assert_true(tree.set_size(1, 40.0))
+  assert_eq(tree.total_size(), 4_000_000.0)
+}
+
+///|
+test "wb: REQ-1 SpanMaxTree::query_max 100k O(log N) step bounds and empty/clamped zero steps" {
+  let int_min : Int32 = -2_147_483_648
+  let int_max : Int32 = 2_147_483_647
+
+  // Empty tree always takes 0 steps.
+  let empty = SpanMaxTree::new(0, 10.0)
+  assert_eq(empty.query_max(0, 10), 0.0)
+  assert_eq(empty.last_op_steps(), 0)
+
+  // Single-element tree: valid query takes 1 step, empty/reversed takes 0.
+  let single = SpanMaxTree::from_spans([42.0])
+  assert_eq(single.query_max(0, 1), 42.0)
+  assert_eq(single.last_op_steps(), 1)
+  assert_eq(single.query_max(1, 1), 0.0)
+  assert_eq(single.last_op_steps(), 0)
+
+  // 100,000 items -> leaf_cap = 131_072 = 2^17 -> ceil(log2(N)) = 17, bound 2*17+2 = 36 (loop <= 18).
+  let n : Int32 = 100_000
+  let tree = SpanMaxTree::new(n, 50.0)
+  assert_true(tree.set_span(12_345, 900.0))
+  assert_true(tree.set_span(65_535, 1_500.0))
+  assert_true(tree.set_span(99_999, 2_200.0))
+
+  // Empty / reversed / out-of-range queries take 0 steps.
+  let zero_step_queries : Array[(Int32, Int32)] = [
+    (0, 0),
+    (50_000, 50_000),
+    (50_000, 10_000),
+    (-100, 0),
+    (n, n + 100),
+    (int_max, int_min),
+  ]
+  for i = 0; i < zero_step_queries.length(); i = i + 1 {
+    let (s, e) = zero_step_queries[i]
+    assert_eq(tree.query_max(s, e), 0.0)
+    assert_eq(tree.last_op_steps(), 0)
+  }
+
+  // Critical and 1,000 deterministic random valid intervals stay within O(log N) bound.
+  let mut max_steps : Int32 = 0
+  let critical : Array[(Int32, Int32, Double)] = [
+    (0, 1, 50.0),
+    (99_999, 100_000, 2_200.0),
+    (0, 100_000, 2_200.0),
+    (1, 99_999, 1_500.0),
+    (12_345, 65_535, 900.0),
+    (12_346, 65_536, 1_500.0),
+    (int_min, int_max, 2_200.0),
+  ]
+  for i = 0; i < critical.length(); i = i + 1 {
+    let (s, e, expected) = critical[i]
+    assert_eq(tree.query_max(s, e), expected)
+    let steps = tree.last_op_steps()
+    assert_true(steps >= 1 && steps <= 36)
+    if steps > max_steps {
+      max_steps = steps
+    }
+  }
+  let rng : Ref[UInt32] = { val: 0x7777_8888U, }
+  for k = 0; k < 1_000; k = k + 1 {
+    let a = wb_rand_int(rng, n)
+    let b = wb_rand_int(rng, n)
+    let lo = if a < b { a } else { b }
+    let hi = (if a < b { b } else { a }) + 1
+    let got = tree.query_max(lo, hi)
+    assert_true(got >= 50.0)
+    let steps = tree.last_op_steps()
+    assert_true(steps >= 1 && steps <= 36)
+    if steps > max_steps {
+      max_steps = steps
+    }
+  }
+  assert_true(max_steps >= 1 && max_steps <= 18)
+}
