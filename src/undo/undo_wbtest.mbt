@@ -284,3 +284,32 @@ test "wb: clear and dispose zero all internal arrays and closure slots" {
   owner.dispose()
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "wb P1-1: break_coalescing is a no-op during cross-sibling DISPOSING window and liveness clears on dispose" {
+  let rt = @delta.Runtime::new()
+  let parent = rt.create_scope()
+  let stack = match UndoStack::try_new(rt, owner=parent) {
+    Some(s) => s
+    None => fail("expected UndoStack")
+  }
+  assert_true(stack.push(1))
+  assert_true(stack.can_coalesce)
+
+  let sibling = rt.try_create_child_scope(owner=parent).unwrap()
+  let mut can_coalesce_after = false
+  let mut alive_in_window = true
+  sibling.on_cleanup(() => {
+    alive_in_window = stack.is_alive()
+    stack.break_coalescing()
+    can_coalesce_after = stack.can_coalesce
+  })
+  parent.dispose()
+
+  assert_false(alive_in_window)
+  assert_true(can_coalesce_after)
+  assert_true(stack.scope is None)
+  assert_true(stack.liveness is None)
+  assert_true(stack.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

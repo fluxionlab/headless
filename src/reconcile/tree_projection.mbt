@@ -12,6 +12,7 @@ priv struct VisibleNodeRecord[T, K] {
   scope : @delta.OwnerScope
   node : FlattenedTreeNode[T, K]
   mut rendered_expanded : Bool
+  mut visible_index : Int32
 }
 
 ///|
@@ -227,7 +228,7 @@ fn[T, K : Hash + Eq] parse_tree_with_accessor(
 pub struct TreeProjection[T, K] {
   priv rt : @delta.Runtime
   priv scope : @delta.OwnerScope
-  priv mut owner : @delta.OwnerScope?
+  priv mut liveness : @delta.ScopedAction?
   priv target : @delta.RxList[FlattenedTreeNode[T, K]]
   priv owns_target : Bool
   priv expanded_set : @delta.RxSet[K]
@@ -239,6 +240,8 @@ pub struct TreeProjection[T, K] {
   priv root_keys : Array[K]
   priv visible_keys : Array[K]
   priv visible_entries : Map[K, VisibleNodeRecord[T, K]]
+  priv mut dirty_index_from : Int32
+  priv mut index_relabel_steps : Int32
   priv mut syncing_expanded_set : Bool
   priv mut alive : Bool
   priv mut cleaned_up : Bool
@@ -304,7 +307,12 @@ fn[T, K : Hash + Eq] build_visible_nodes_for_keys(
       expanded: expanded_atom,
       has_children: has_children_atom,
     }
-    records.push({ scope: ns, node: flat, rendered_expanded: rec.expanded, })
+    records.push({
+      scope: ns,
+      node: flat,
+      rendered_expanded: rec.expanded,
+      visible_index: 0,
+    })
     flattened.push(flat)
   }
   Ok((records, flattened))
@@ -347,6 +355,7 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
     capacity=init_visible_keys.length(),
   )
   for i = 0; i < init_visible_keys.length(); i = i + 1 {
+    vis_records[i].visible_index = i
     vis_entries.set(init_visible_keys[i], vis_records[i])
   }
 
@@ -397,10 +406,11 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
     }
   }
 
+  let liveness = @delta.ScopedAction::empty(rt, owner=projection_scope)
   let self : TreeProjection[T, K] = {
     rt,
     scope: projection_scope,
-    owner: Some(owner),
+    liveness: Some(liveness),
     target: target_list,
     owns_target,
     expanded_set: exp_set,
@@ -412,6 +422,8 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
     root_keys,
     visible_keys: init_visible_keys,
     visible_entries: vis_entries,
+    dirty_index_from: init_visible_keys.length(),
+    index_relabel_steps: 0,
     syncing_expanded_set: false,
     alive: true,
     cleaned_up: false,
@@ -427,7 +439,7 @@ fn[T, K : Hash + Eq] finish_tree_projection_init(
 
   projection_scope.on_cleanup(fn() { self.cleanup_resources() })
 
-  if !self.alive || !projection_scope.is_alive() || !owner.is_alive() {
+  if !self.is_parent_active() {
     self.dispose()
     return Err(ParentScopeDisposed)
   }
@@ -555,7 +567,7 @@ fn[T, K] TreeProjection::cleanup_resources(self : TreeProjection[T, K]) -> Unit 
   let sub_opt = self.expanded_sub
   // Sever all closure slots and subscription references first to break Perceus RC cycles.
   self.expanded_sub = None
-  self.owner = None
+  self.liveness = None
   self.data_eq = None
   self.on_error = None
   match sub_opt {
@@ -575,6 +587,7 @@ fn[T, K] TreeProjection::cleanup_resources(self : TreeProjection[T, K]) -> Unit 
   self.visible_entries.each(fn(_k, rec) { drained_scopes.push(rec.scope) })
   self.visible_entries.clear()
   self.visible_keys.clear()
+  self.dirty_index_from = 0
   self.nodes.clear()
   self.root_keys.clear()
   for i = 0; i < drained_scopes.length(); i = i + 1 {
@@ -595,9 +608,10 @@ pub fn[T, K] TreeProjection::dispose(self : TreeProjection[T, K]) -> Unit {
 }
 
 ///|
-/// Returns `true` iff this projection and its backing scope are still alive.
+/// Returns `true` iff this projection and its backing scope are active
+/// (neither disposed nor currently disposing).
 pub fn[T, K] TreeProjection::is_alive(self : TreeProjection[T, K]) -> Bool {
-  self.alive && self.scope.is_alive()
+  self.is_parent_active()
 }
 
 ///|
@@ -695,21 +709,48 @@ pub fn[T, K] TreeProjection::visible_key_at(
 }
 
 ///|
+/// Lazily synchronizes cached `visible_index` fields for the dirty suffix
+/// `[dirty_index_from, visible_keys.length())`. Returns in O(1) with zero
+/// relabel steps when the index cache is already clean.
+fn[T, K : Hash + Eq] TreeProjection::ensure_visible_indices_synced(
+  self : TreeProjection[T, K],
+) -> Unit {
+  let len = self.visible_keys.length()
+  if self.dirty_index_from >= len {
+    self.dirty_index_from = len
+    return
+  }
+  let mut steps = self.index_relabel_steps
+  let mut i = if self.dirty_index_from < 0 { 0 } else { self.dirty_index_from }
+  while i < len {
+    match self.visible_entries.get(self.visible_keys[i]) {
+      Some(vis) => vis.visible_index = i
+      None => ()
+    }
+    steps += 1
+    self.index_relabel_steps = steps
+    i += 1
+  }
+  self.dirty_index_from = len
+}
+
+///|
 /// Returns the current index of `key` in the flattened visible list, or `None`
-/// if `key` is hidden or absent.
+/// if `key` is hidden or absent. Runs in O(1) when the visible index cache is
+/// synced (amortized O(1) across queries after lazy suffix relabeling).
 pub fn[T, K : Hash + Eq] TreeProjection::visible_index_of(
   self : TreeProjection[T, K],
   key : K,
 ) -> Int32? {
-  if !self.visible_entries.contains(key) {
-    return None
-  }
-  for i = 0; i < self.visible_keys.length(); i = i + 1 {
-    if self.visible_keys[i] == key {
-      return Some(i)
+  match self.visible_entries.get(key) {
+    Some(vis) => {
+      if self.dirty_index_from < self.visible_keys.length() {
+        self.ensure_visible_indices_synced()
+      }
+      Some(vis.visible_index)
     }
+    None => None
   }
-  None
 }
 
 ///|
@@ -790,7 +831,7 @@ pub fn[T, K] TreeProjection::stats(
 pub fn[T, K] TreeProjection::diagnostics(
   self : TreeProjection[T, K],
 ) -> RetainedDiagnostics {
-  let own_scope_alive = if self.alive && self.scope.is_alive() { 1 } else { 0 }
+  let own_scope_alive = if self.is_alive() { 1 } else { 0 }
   let active_entries = self.visible_entries.length()
   let active_scopes = if own_scope_alive == 1 { 1 + active_entries } else { 0 }
   let active_subscriptions = match self.expanded_sub {
@@ -809,11 +850,11 @@ pub fn[T, K] TreeProjection::diagnostics(
 
 ///|
 fn[T, K] TreeProjection::is_parent_active(self : TreeProjection[T, K]) -> Bool {
-  if !self.alive || self.cleaned_up || !self.scope.is_alive() {
+  if !self.alive || self.cleaned_up {
     return false
   }
-  match self.owner {
-    Some(o) => o.is_alive()
+  match self.liveness {
+    Some(s) => s.is_alive()
     None => false
   }
 }
@@ -916,23 +957,24 @@ fn[T, K : Hash + Eq] TreeProjection::visible_descendant_count(
 }
 
 ///|
-fn[T, K : Hash + Eq] TreeProjection::expand_visible_node(
+fn[T, K : Hash + Eq] TreeProjection::expand_visible_node_at(
   self : TreeProjection[T, K],
   key : K,
-) -> Result[Unit, ReconcileError[K]] {
+  hint_pos : Int32,
+) -> Result[Int32, ReconcileError[K]] {
   let vis_rec = match self.visible_entries.get(key) {
     Some(v) => v
-    None => return Ok(())
+    None => return Ok(0)
   }
   if vis_rec.rendered_expanded {
-    return Ok(())
+    return Ok(0)
   }
   let desc_keys = self.collect_visible_descendants(key)
   if desc_keys.is_empty() {
     vis_rec.rendered_expanded = true
     vis_rec.node.expanded.set(true)
     self.expand_ops += 1
-    return Ok(())
+    return Ok(0)
   }
   if !self.target.is_alive() || self.target.is_readonly() {
     return Err(InvalidPatch("target RxList is disposed or readonly"))
@@ -948,46 +990,76 @@ fn[T, K : Hash + Eq] TreeProjection::expand_visible_node(
     Ok(pair) => pair
     Err(err) => return Err(err)
   }
-  let pos = match self.visible_index_of(key) {
-    Some(p) => p
-    None => {
-      for j = new_records.length() - 1; j >= 0; j = j - 1 {
-        new_records[j].scope.dispose()
+  let pos = if hint_pos >= 0 &&
+    hint_pos < self.visible_keys.length() &&
+    self.visible_keys[hint_pos] == key {
+    hint_pos
+  } else {
+    match self.visible_index_of(key) {
+      Some(p) => p
+      None => {
+        for j = new_records.length() - 1; j >= 0; j = j - 1 {
+          new_records[j].scope.dispose()
+        }
+        return Ok(0)
       }
-      return Ok(())
     }
   }
+  let insert_pos = pos + 1
+  let ins_len = desc_keys.length()
   vis_rec.rendered_expanded = true
   vis_rec.node.expanded.set(true)
-  splice_array_in_place(self.visible_keys, pos + 1, 0, desc_keys)
-  for i = 0; i < desc_keys.length(); i = i + 1 {
+  splice_array_in_place(self.visible_keys, insert_pos, 0, desc_keys)
+  for i = 0; i < ins_len; i = i + 1 {
+    new_records[i].visible_index = insert_pos + i
     self.visible_entries.set(desc_keys[i], new_records[i])
   }
-  ignore(self.target.splice(pos + 1, 0, inserted=new_nodes))
+  if insert_pos <= self.dirty_index_from {
+    self.dirty_index_from = insert_pos + ins_len
+  }
+  ignore(self.target.splice(insert_pos, 0, inserted=new_nodes))
   self.total_splices += 1
   self.expand_ops += 1
-  Ok(())
+  Ok(ins_len)
 }
 
 ///|
-fn[T, K : Hash + Eq] TreeProjection::collapse_visible_node(
+fn[T, K : Hash + Eq] TreeProjection::expand_visible_node(
   self : TreeProjection[T, K],
   key : K,
 ) -> Result[Unit, ReconcileError[K]] {
+  match self.expand_visible_node_at(key, -1) {
+    Ok(_) => Ok(())
+    Err(err) => Err(err)
+  }
+}
+
+///|
+fn[T, K : Hash + Eq] TreeProjection::collapse_visible_node_at(
+  self : TreeProjection[T, K],
+  key : K,
+  hint_pos : Int32,
+) -> Result[Int32, ReconcileError[K]] {
   let vis_rec = match self.visible_entries.get(key) {
     Some(v) => v
-    None => return Ok(())
+    None => return Ok(0)
   }
   if !vis_rec.rendered_expanded {
-    return Ok(())
+    return Ok(0)
   }
-  let pos = match self.visible_index_of(key) {
-    Some(p) => p
-    None => return Ok(())
+  let pos = if hint_pos >= 0 &&
+    hint_pos < self.visible_keys.length() &&
+    self.visible_keys[hint_pos] == key {
+    hint_pos
+  } else {
+    match self.visible_index_of(key) {
+      Some(p) => p
+      None => return Ok(0)
+    }
   }
   let base_depth = match self.nodes.get(key) {
     Some(r) => r.depth
-    None => return Ok(())
+    None => return Ok(0)
   }
   let desc_count = self.visible_descendant_count(pos, base_depth)
   if desc_count > 0 && (!self.target.is_alive() || self.target.is_readonly()) {
@@ -996,8 +1068,9 @@ fn[T, K : Hash + Eq] TreeProjection::collapse_visible_node(
   vis_rec.rendered_expanded = false
   vis_rec.node.expanded.set(false)
   if desc_count > 0 {
+    let del_pos = pos + 1
     let removed_scopes : Array[@delta.OwnerScope] = Array(capacity=desc_count)
-    for i = pos + 1; i < pos + 1 + desc_count; i = i + 1 {
+    for i = del_pos; i < del_pos + desc_count; i = i + 1 {
       let dk = self.visible_keys[i]
       match self.visible_entries.get(dk) {
         Some(drec) => {
@@ -1007,15 +1080,29 @@ fn[T, K : Hash + Eq] TreeProjection::collapse_visible_node(
         None => ()
       }
     }
-    splice_array_in_place(self.visible_keys, pos + 1, desc_count, [])
-    ignore(self.target.splice(pos + 1, desc_count, inserted=[]))
+    splice_array_in_place(self.visible_keys, del_pos, desc_count, [])
+    if del_pos < self.dirty_index_from {
+      self.dirty_index_from = del_pos
+    }
+    ignore(self.target.splice(del_pos, desc_count, inserted=[]))
     self.total_splices += 1
     for i = 0; i < removed_scopes.length(); i = i + 1 {
       removed_scopes[i].dispose()
     }
   }
   self.collapse_ops += 1
-  Ok(())
+  Ok(desc_count)
+}
+
+///|
+fn[T, K : Hash + Eq] TreeProjection::collapse_visible_node(
+  self : TreeProjection[T, K],
+  key : K,
+) -> Result[Unit, ReconcileError[K]] {
+  match self.collapse_visible_node_at(key, -1) {
+    Ok(_) => Ok(())
+    Err(err) => Err(err)
+  }
 }
 
 ///|
@@ -1081,7 +1168,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::set_expanded(
     } else {
       self.collapse_ops += 1
     }
-    if !self.alive ||
+    if !self.is_parent_active() ||
       !self.expanded_set.is_alive() ||
       self.expanded_set.is_readonly() {
       return
@@ -1188,9 +1275,9 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
   }
 
   // Phase 1: Update authoritative expanded state for known nodes and collect
-  // depth-ordered collapse/expand worklists.
-  let to_collapse : Array[(K, Int32)] = []
-  let to_expand : Array[(K, Int32)] = []
+  // collapse/expand worklists.
+  let to_collapse : Array[K] = []
+  let to_expand : Array[K] = []
   let changed_prev : Array[(K, Bool)] = []
   for i = 0; i < touched.length(); i = i + 1 {
     let k = touched[i]
@@ -1201,9 +1288,9 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
           changed_prev.push((k, rec.expanded))
           rec.expanded = want
           if want {
-            to_expand.push((k, rec.depth))
+            to_expand.push(k)
           } else {
-            to_collapse.push((k, rec.depth))
+            to_collapse.push(k)
           }
         }
       None => ()
@@ -1219,7 +1306,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
   if !self.target.is_alive() || self.target.is_readonly() {
     let mut needs_target_splice = false
     for i = 0; i < to_collapse.length(); i = i + 1 {
-      let (k, _) = to_collapse[i]
+      let k = to_collapse[i]
       match (self.visible_entries.get(k), self.nodes.get(k)) {
         (Some(vis), Some(rec)) =>
           if vis.rendered_expanded && !rec.children.is_empty() {
@@ -1231,7 +1318,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
     }
     if !needs_target_splice {
       for i = 0; i < to_expand.length(); i = i + 1 {
-        let (k, _) = to_expand[i]
+        let k = to_expand[i]
         match (self.visible_entries.get(k), self.nodes.get(k)) {
           (Some(vis), Some(rec)) =>
             if !vis.rendered_expanded && !rec.children.is_empty() {
@@ -1256,47 +1343,140 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
     }
   }
 
-  // Sort shallow-to-deep so ancestor collapses prune descendants once and
-  // ancestor expansions splice entire visible subtrees in a single pass.
-  if to_collapse.length() > 1 {
-    to_collapse.sort_by(fn(a, b) { a.1.compare(b.1) })
+  // Ensure cached visible indices are synchronized once before Phase 2 so
+  // position-ordered Collapse and Expand passes run with zero per-node rescans.
+  self.ensure_visible_indices_synced()
+
+  let vis_collapses : Array[(K, Int32)] = []
+  let hidden_collapses : Array[K] = []
+  for i = 0; i < to_collapse.length(); i = i + 1 {
+    let k = to_collapse[i]
+    match self.visible_entries.get(k) {
+      Some(vis) =>
+        if vis.rendered_expanded {
+          vis_collapses.push((k, vis.visible_index))
+        }
+      None => hidden_collapses.push(k)
+    }
   }
-  if to_expand.length() > 1 {
-    to_expand.sort_by(fn(a, b) { a.1.compare(b.1) })
+  if vis_collapses.length() > 1 {
+    vis_collapses.sort_by(fn(a, b) { a.1.compare(b.1) })
   }
 
   // Phase 2: Reconcile visible projection inside a single Runtime batch.
   let mut apply_err : ReconcileError[K]? = None
   let mut any_committed = false
   self.rt.batch(fn() {
-    for i = 0; i < to_collapse.length(); i = i + 1 {
-      let (k, _) = to_collapse[i]
-      if self.visible_entries.contains(k) {
-        match self.collapse_visible_node(k) {
-          Ok(_) => any_committed = true
-          Err(err) => {
-            apply_err = Some(err)
-            return
+    if !hidden_collapses.is_empty() {
+      if !self.is_parent_active() {
+        apply_err = Some(ParentScopeDisposed)
+        return
+      }
+      self.collapse_ops += hidden_collapses.length()
+    }
+    let mut cum_deleted : Int32 = 0
+    let mut pruned_until : Int32 = -1
+    for i = 0; i < vis_collapses.length(); i = i + 1 {
+      if !self.is_parent_active() {
+        apply_err = Some(ParentScopeDisposed)
+        return
+      }
+      let (k, init_pos) = vis_collapses[i]
+      match self.visible_entries.get(k) {
+        None => {
+          self.collapse_ops += 1
+          continue
+        }
+        Some(vis) => if !vis.rendered_expanded { continue }
+      }
+      let cur_pos = init_pos - cum_deleted
+      let actual_pos = if init_pos > pruned_until &&
+        cur_pos >= 0 &&
+        cur_pos < self.visible_keys.length() &&
+        self.visible_keys[cur_pos] == k {
+        cur_pos
+      } else {
+        match self.visible_index_of(k) {
+          Some(p) => p
+          None => {
+            self.collapse_ops += 1
+            continue
           }
         }
-      } else {
-        self.collapse_ops += 1
+      }
+      match self.collapse_visible_node_at(k, actual_pos) {
+        Ok(desc_count) => {
+          any_committed = true
+          cum_deleted = init_pos - actual_pos + desc_count
+          if init_pos + desc_count > pruned_until {
+            pruned_until = init_pos + desc_count
+          }
+        }
+        Err(err) => {
+          apply_err = Some(err)
+          return
+        }
       }
     }
-    for i = 0; i < to_expand.length(); i = i + 1 {
-      let (k, _) = to_expand[i]
-      match self.visible_entries.get(k) {
-        Some(vis) =>
-          if !vis.rendered_expanded {
-            match self.expand_visible_node(k) {
-              Ok(_) => any_committed = true
-              Err(err) => {
-                apply_err = Some(err)
-                return
+
+    if !to_expand.is_empty() {
+      if cum_deleted > 0 || self.dirty_index_from < self.visible_keys.length() {
+        self.ensure_visible_indices_synced()
+      }
+      let vis_expands : Array[(K, Int32)] = []
+      let hidden_expands : Array[K] = []
+      for i = 0; i < to_expand.length(); i = i + 1 {
+        let k = to_expand[i]
+        match self.visible_entries.get(k) {
+          Some(vis) =>
+            if !vis.rendered_expanded {
+              vis_expands.push((k, vis.visible_index))
+            }
+          None => hidden_expands.push(k)
+        }
+      }
+      if vis_expands.length() > 1 {
+        vis_expands.sort_by(fn(a, b) { a.1.compare(b.1) })
+      }
+      let mut cum_inserted : Int32 = 0
+      for i = 0; i < vis_expands.length(); i = i + 1 {
+        if !self.is_parent_active() {
+          apply_err = Some(ParentScopeDisposed)
+          return
+        }
+        let (k, init_pos) = vis_expands[i]
+        match self.visible_entries.get(k) {
+          Some(vis) =>
+            if !vis.rendered_expanded {
+              let cur_pos = init_pos + cum_inserted
+              let actual_pos = if cur_pos >= 0 &&
+                cur_pos < self.visible_keys.length() &&
+                self.visible_keys[cur_pos] == k {
+                cur_pos
+              } else {
+                match self.visible_index_of(k) {
+                  Some(p) => p
+                  None => continue
+                }
+              }
+              match self.expand_visible_node_at(k, actual_pos) {
+                Ok(ins_len) => {
+                  any_committed = true
+                  cum_inserted = actual_pos - init_pos + ins_len
+                }
+                Err(err) => {
+                  apply_err = Some(err)
+                  return
+                }
               }
             }
-          }
-        None => self.expand_ops += 1
+          None => ()
+        }
+      }
+      for i = 0; i < hidden_expands.length(); i = i + 1 {
+        if !self.visible_entries.contains(hidden_expands[i]) {
+          self.expand_ops += 1
+        }
       }
     }
   })
@@ -1317,7 +1497,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
         // Symmetrically restore any not-yet-rendered collapse and expansion flags
         // so `nodes[k].expanded == visible_entries[k].rendered_expanded` holds.
         for i = 0; i < to_collapse.length(); i = i + 1 {
-          let (k, _) = to_collapse[i]
+          let k = to_collapse[i]
           match self.visible_entries.get(k) {
             Some(vis) =>
               if vis.rendered_expanded {
@@ -1330,7 +1510,7 @@ pub fn[T, K : Hash + Eq] TreeProjection::apply_expanded_patches(
           }
         }
         for i = 0; i < to_expand.length(); i = i + 1 {
-          let (k, _) = to_expand[i]
+          let k = to_expand[i]
           match self.visible_entries.get(k) {
             Some(vis) =>
               if !vis.rendered_expanded {
@@ -1361,6 +1541,9 @@ fn[T, K : Hash + Eq] TreeProjection::commit_parsed_subtree_insert(
   vis_keys : Array[K],
   exp_keys : Array[K],
 ) -> Result[Unit, ReconcileError[K]] {
+  if !self.is_parent_active() {
+    return self.record_error(ParentScopeDisposed)
+  }
   if top_keys.is_empty() {
     return Ok(())
   }
@@ -1438,9 +1621,14 @@ fn[T, K : Hash + Eq] TreeProjection::commit_parsed_subtree_insert(
     // 3. Emit single local Splice if inserted subtree is visible.
     match prepared_vis {
       Some((new_records, new_nodes, insert_vis_pos)) => {
+        let ins_len = vis_keys.length()
         splice_array_in_place(self.visible_keys, insert_vis_pos, 0, vis_keys)
-        for i = 0; i < vis_keys.length(); i = i + 1 {
+        for i = 0; i < ins_len; i = i + 1 {
+          new_records[i].visible_index = insert_vis_pos + i
           self.visible_entries.set(vis_keys[i], new_records[i])
+        }
+        if insert_vis_pos <= self.dirty_index_from {
+          self.dirty_index_from = insert_vis_pos + ins_len
         }
         ignore(self.target.splice(insert_vis_pos, 0, inserted=new_nodes))
         self.total_splices += 1
@@ -1636,6 +1824,9 @@ pub fn[T, K : Hash + Eq] TreeProjection::remove_subtree(
             }
           }
           splice_array_in_place(self.visible_keys, pos, vis_span, [])
+          if pos < self.dirty_index_from {
+            self.dirty_index_from = pos
+          }
           ignore(self.target.splice(pos, vis_span, inserted=[]))
           self.total_splices += 1
           for i = 0; i < removed_scopes.length(); i = i + 1 {

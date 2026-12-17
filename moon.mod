@@ -11,7 +11,7 @@ keywords = [
   "undo-redo",
   "incremental-computation",
 ]
-description = "Platform-agnostic headless UI projections in MoonBit. O(|Δ|) Virtualizer, TreeProjection, TableModel, UndoRedo & FormModel powered by @delta patches."
+description = "Pure MoonBit host-agnostic algorithms & incremental state structures powered by @delta: fenwick (dynamic sizes & scroll anchors), reconcile (KeyedReconciler & TreeProjection), utf16 (grapheme & word boundaries), undo (scope-bound UndoStack), and overlay (12-placement viewport geometry)."
 
 import {
   "fluxionlab/delta@0.1.0",

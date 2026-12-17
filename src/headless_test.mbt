@@ -1102,3 +1102,142 @@ test "soak: 200 deterministic mount-operate-dispose rounds with 4-layer zero-lea
   assert_eq(total_slots_released, total_slots_allocated)
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "P2-3 [C-03]: @fenwick and @reconcile validate_reorder_info equivalence matrix" {
+  // Every case lists (info, len, expected_ok) across all 4 representations
+  // (PERM, SWAP, REPOSITION, EXPLICIT) and degenerate/out-of-bounds variants.
+  let cases : Array[(@delta.ReorderInfo, Int32, Bool)] = [
+    // Negative length
+    (
+      @delta.ReorderInfo::from_permutation(Sort, FixedArray::from_array([0, 1])),
+      -1,
+      false,
+    ),
+    (@delta.ReorderInfo::from_swap(0, 1, 1), -1, false),
+    (@delta.ReorderInfo::from_reposition(0, 1, 1), -1, false),
+    (@delta.ReorderInfo::from_moves(Reorder, []), -1, false),
+    // PERM
+    (
+      @delta.ReorderInfo::from_permutation(Sort, FixedArray::from_array([])),
+      0,
+      true,
+    ),
+    (
+      @delta.ReorderInfo::from_permutation(
+        Sort,
+        FixedArray::from_array([0, 1, 2]),
+      ),
+      3,
+      true,
+    ),
+    (
+      @delta.ReorderInfo::from_permutation(Sort, FixedArray::from_array([1, 0])),
+      4,
+      true,
+    ),
+    (
+      @delta.ReorderInfo::from_permutation(
+        Sort,
+        FixedArray::from_array([0, 1, 2]),
+      ),
+      2,
+      false,
+    ),
+    (
+      @delta.ReorderInfo::from_permutation(Sort, FixedArray::from_array([1, 0])),
+      0,
+      false,
+    ),
+    // Canonical SWAP
+    (@delta.ReorderInfo::from_swap(0, 3, 2), 5, true),
+    (@delta.ReorderInfo::from_swap(0, 3, 2), 4, false),
+    (@delta.ReorderInfo::from_swap(0, 3, 2), 0, false),
+    // Degenerate EXPLICIT SWAP
+    (@delta.ReorderInfo::from_swap(2, 2, 1), 3, true),
+    (@delta.ReorderInfo::from_swap(0, 2, 0), 3, true),
+    (@delta.ReorderInfo::from_swap(0, 0, 0), 0, true),
+    (@delta.ReorderInfo::from_swap(3, 3, 0), 3, true),
+    (@delta.ReorderInfo::from_swap(99, 99, 1), 3, false),
+    (@delta.ReorderInfo::from_swap(2, 2, 2), 3, false),
+    (@delta.ReorderInfo::from_swap(0, 2, -1), 3, false),
+    (@delta.ReorderInfo::from_swap(0, 2, -1), 0, false),
+    (@delta.ReorderInfo::from_swap(0, 2, 0), 0, false),
+    (@delta.ReorderInfo::from_swap(4, 0, 0), 3, false),
+    // Canonical REPOSITION
+    (@delta.ReorderInfo::from_reposition(0, 3, 2), 5, true),
+    (@delta.ReorderInfo::from_reposition(0, 3, 2), 4, false),
+    (@delta.ReorderInfo::from_reposition(0, 3, 2), 0, false),
+    // Degenerate EXPLICIT REPOSITION
+    (@delta.ReorderInfo::from_reposition(1, 1, 2), 3, true),
+    (@delta.ReorderInfo::from_reposition(0, 2, 0), 3, true),
+    (@delta.ReorderInfo::from_reposition(0, 0, 0), 0, true),
+    (@delta.ReorderInfo::from_reposition(99, 99, 1), 3, false),
+    (@delta.ReorderInfo::from_reposition(2, 2, 2), 3, false),
+    (@delta.ReorderInfo::from_reposition(0, 2, -1), 3, false),
+    (@delta.ReorderInfo::from_reposition(0, 2, 0), 0, false),
+    // EXPLICIT moves with metadata (incl. overlapping swap metadata & negative start)
+    (
+      @delta.ReorderInfo::from_moves(
+        Swap,
+        [(0, 1), (1, 0)],
+        start=0,
+        new_start=1,
+        limit=2,
+      ),
+      3,
+      false,
+    ),
+    (
+      @delta.ReorderInfo::from_moves(Swap, [], start=0, new_start=1, limit=2),
+      3,
+      false,
+    ),
+    (
+      @delta.ReorderInfo::from_moves(
+        Reposition,
+        [],
+        start=-1,
+        new_start=0,
+        limit=0,
+      ),
+      3,
+      false,
+    ),
+    // EXPLICIT moves valid & invalid
+    (@delta.ReorderInfo::from_moves(Reorder, []), 0, true),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 1), (1, 2), (2, 0)]), 3, true),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 1), (1, 0), (2, 2)]), 3, true),
+    (
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 1), (1, 0), (2, 2)]),
+      2,
+      false,
+    ),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 5), (5, 0)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(-1, 0), (0, -1)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(99, 99)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 0)]), 0, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(-1, -1)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 0), (0, 0)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 1), (0, 2)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 2), (1, 2)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 1), (1, 2)]), 5, false),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 1)]), 5, false),
+    (
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 1), (1, 2), (2, 0)]),
+      0,
+      false,
+    ),
+  ]
+
+  for i = 0; i < cases.length(); i = i + 1 {
+    let (info, len, expected_ok) = cases[i]
+    let f_ok = @fenwick.validate_reorder_info(info, len) is Ok(_)
+    let r_ok = @reconcile.validate_reorder_info(info, len) is Ok(_)
+    let h_ok = @headless.validate_reorder_info(info, len) is Ok(_)
+    assert_eq(f_ok, expected_ok)
+    assert_eq(r_ok, expected_ok)
+    assert_eq(h_ok, expected_ok)
+    assert_eq(f_ok, r_ok)
+  }
+}

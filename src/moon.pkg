@@ -8,4 +8,6 @@ import {
 
 import {
   "fluxionlab/delta",
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
 } for "test"

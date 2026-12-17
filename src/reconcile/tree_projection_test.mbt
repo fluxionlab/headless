@@ -798,3 +798,179 @@ test "M-02.1 [G6]: Collapse releases hidden node scopes/Atoms immediately and du
   owner.dispose()
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "P1-1: TreeProjection rejects all 9 mutating methods in cross-sibling DISPOSING window with zero side effects" {
+  let rt = @delta.Runtime::new()
+
+  // Test both direct parent teardown (depth = 0) and grandparent teardown (depth = 1).
+  for depth = 0; depth < 2; depth = depth + 1 {
+    let root = rt.create_scope()
+    let parent = if depth == 0 {
+      root
+    } else {
+      rt.try_create_child_scope(owner=root).unwrap()
+    }
+    let ext_scope = rt.create_scope()
+    let ext_target : @delta.RxList[@reconcile.FlattenedTreeNode[String, String]] = ext_scope.with_scope(() => {
+        @delta.rx_list_empty(rt)
+      },
+    )
+    let ext_exp = ext_scope.with_scope(() => @delta.rx_set(rt, ["r1"]))
+    let errors : Array[@reconcile.ReconcileError[String]] = []
+
+    let proj = match
+      @reconcile.TreeProjection::try_new(
+        rt,
+        owner=parent,
+        roots=[
+          tnode("r1", "R1", expanded=true, children=[
+            tnode("c1", "C1"),
+            tnode("c2", "C2"),
+          ]),
+          tnode("leaf", "LEAF", expanded=false),
+        ],
+        expanded_keys=ext_exp,
+        target=ext_target,
+        on_error=fn(err) { errors.push(err) },
+      ) {
+      Ok(p) => p
+      Err(_) => fail("expected TreeProjection")
+    }
+    assert_eq(proj.visible_keys(), ["r1", "c1", "c2", "leaf"])
+    assert_eq(ext_target.peek_length(), 4)
+
+    let sibling = rt.try_create_child_scope(owner=root).unwrap()
+    let mut ran_cleanup = false
+    let mut parent_alive_raw = false
+    let mut scope_alive_raw = false
+    let mut proj_alive_in_window = true
+    let mut diag_scopes_in_window : Int32 = -1
+    let mut res_collapse : Result[Bool, @reconcile.ReconcileError[String]] = Ok(
+      true,
+    )
+    let mut res_expand_leaf : Result[Bool, @reconcile.ReconcileError[String]] = Ok(
+      true,
+    )
+    let mut res_toggle : Result[Bool, @reconcile.ReconcileError[String]] = Ok(
+      true,
+    )
+    let mut res_set_exp : Result[Bool, @reconcile.ReconcileError[String]] = Ok(
+      true,
+    )
+    let mut res_patches : Result[Unit, @reconcile.ReconcileError[String]] = Ok(
+      (),
+    )
+    let mut res_update : Result[Unit, @reconcile.ReconcileError[String]] = Ok(
+      (),
+    )
+    let mut res_remove : Result[Int32, @reconcile.ReconcileError[String]] = Ok(0)
+    let mut res_insert : Result[Unit, @reconcile.ReconcileError[String]] = Ok(
+      (),
+    )
+    let mut res_insert_acc : Result[Unit, @reconcile.ReconcileError[String]] = Ok(
+      (),
+    )
+    let mut vis_after : Array[String] = []
+    let mut node_count_after : Int32 = -1
+    let mut ext_target_len_after : Int32 = -1
+    let mut r1_data_after = ""
+    let mut r1_exp_after = false
+    let mut leaf_exp_after = true
+    let mut ext_exp_has_r1 = false
+    let mut ext_exp_has_leaf = true
+    let mut scope_alloc_delta : Int32 = -1
+    let mut stats_splices : Int32 = -1
+    let mut stats_ops_sum : Int32 = -1
+    let mut errors_in_window : Int32 = -1
+
+    sibling.on_cleanup(fn() {
+      ran_cleanup = true
+      parent_alive_raw = parent.is_alive()
+      scope_alive_raw = proj.scope().is_alive()
+      proj_alive_in_window = proj.is_alive()
+      diag_scopes_in_window = proj.diagnostics().active_scopes
+
+      let scopes_before = rt.diagnostics().created_scopes
+      let e0 = errors.length()
+
+      // Non-allocating mutating methods (previously bypassed allocation guards):
+      res_collapse = proj.collapse("r1")
+      res_expand_leaf = proj.expand("leaf")
+      res_toggle = proj.toggle("r1")
+      res_set_exp = proj.set_expanded("r1", false)
+      res_patches = proj.apply_expanded_patches([
+        @delta.SetPatch::Delete("r1"),
+        @delta.SetPatch::Add("leaf"),
+      ])
+      res_update = proj.update_data("r1", "GHOST_DATA")
+      res_remove = proj.remove_subtree("c1")
+      // Allocating mutating methods:
+      res_insert = proj.insert_subtree(tnode("g1", "G1"))
+      res_insert_acc = proj.insert_subtree_with_accessor(
+        parent="r1",
+        "g2",
+        key_of=fn(s) { s },
+        children_of=fn(_) { [] },
+      )
+
+      vis_after = proj.visible_keys()
+      node_count_after = proj.node_count()
+      ext_target_len_after = ext_target.peek_length()
+      r1_data_after = proj.node_snapshot("r1").unwrap().data
+      r1_exp_after = proj.is_expanded("r1")
+      leaf_exp_after = proj.is_expanded("leaf")
+      ext_exp_has_r1 = ext_exp.peek_has("r1")
+      ext_exp_has_leaf = ext_exp.peek_has("leaf")
+      scope_alloc_delta = rt.diagnostics().created_scopes - scopes_before
+      let st = proj.stats()
+      stats_splices = st.total_splices
+      stats_ops_sum = st.expand_ops +
+        st.collapse_ops +
+        st.insert_ops +
+        st.remove_ops +
+        st.update_ops
+      errors_in_window = errors.length() - e0
+    })
+
+    root.dispose()
+
+    assert_true(ran_cleanup)
+    if depth == 0 {
+      assert_false(parent_alive_raw)
+    } else {
+      assert_true(parent_alive_raw)
+    }
+    assert_true(scope_alive_raw)
+    assert_false(proj_alive_in_window)
+    assert_eq(diag_scopes_in_window, 0)
+    assert_eq(res_collapse, Err(ParentScopeDisposed))
+    assert_eq(res_expand_leaf, Err(ParentScopeDisposed))
+    assert_eq(res_toggle, Err(ParentScopeDisposed))
+    assert_eq(res_set_exp, Err(ParentScopeDisposed))
+    assert_eq(res_patches, Err(ParentScopeDisposed))
+    assert_eq(res_update, Err(ParentScopeDisposed))
+    assert_eq(res_remove, Err(ParentScopeDisposed))
+    assert_eq(res_insert, Err(ParentScopeDisposed))
+    assert_eq(res_insert_acc, Err(ParentScopeDisposed))
+    assert_eq(vis_after, ["r1", "c1", "c2", "leaf"])
+    assert_eq(node_count_after, 4)
+    assert_eq(ext_target_len_after, 4)
+    assert_eq(r1_data_after, "R1")
+    assert_true(r1_exp_after)
+    assert_false(leaf_exp_after)
+    assert_true(ext_exp_has_r1)
+    assert_false(ext_exp_has_leaf)
+    assert_eq(scope_alloc_delta, 0)
+    assert_eq(stats_splices, 0)
+    assert_eq(stats_ops_sum, 0)
+    assert_eq(errors_in_window, 9)
+    for i = 0; i < errors.length(); i = i + 1 {
+      assert_eq(errors[i], ParentScopeDisposed)
+    }
+    assert_false(proj.is_alive())
+    assert_true(proj.diagnostics().is_clean())
+    ext_scope.dispose()
+    assert_true(rt.diagnostics().is_clean())
+  }
+}

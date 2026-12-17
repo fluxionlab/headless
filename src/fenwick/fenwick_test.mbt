@@ -73,7 +73,11 @@ fn naive_visible_range(
   if vh <= 0.0 {
     return (0, 0)
   }
-  let sy = @fenwick.sanitize_size(scroll_offset)
+  let sy = if scroll_offset.is_nan() || scroll_offset <= 0.0 {
+    0.0
+  } else {
+    scroll_offset
+  }
   let ov = if overscan < 0 { 0 } else { overscan }
   let total = naive_offset_of(sizes, n)
   if total > 0.0 && sy >= total {
@@ -229,13 +233,17 @@ test "FenwickHeights index_at_offset and visible_range boundary cases" {
   assert_eq(tree.visible_range(0.0, pos_inf), (0, 0))
   assert_eq(tree.visible_range(0.0, neg_inf), (0, 0))
 
-  // scroll_offset sanitization (NaN, +/-Inf, negative -> 0.0).
+  // scroll_offset sanitization: NaN, -Inf, negative, -0.0 -> 0.0; +Inf clamps to end.
   let vr0 = tree.visible_range(0.0, 10.0)
   assert_eq(vr0, (0, 3))
   assert_eq(tree.visible_range(nan, 10.0), vr0)
-  assert_eq(tree.visible_range(pos_inf, 10.0), vr0)
   assert_eq(tree.visible_range(neg_inf, 10.0), vr0)
   assert_eq(tree.visible_range(-50.0, 10.0), vr0)
+  assert_eq(tree.visible_range(-0.0, 10.0), vr0)
+  assert_eq(tree.visible_range(pos_inf, 10.0), (6, 6))
+  assert_eq(tree.visible_range(pos_inf, 10.0, overscan=2), (4, 6))
+  assert_eq(tree.visible_range(pos_inf, 10.0, overscan=2_147_483_647), (0, 6))
+  assert_eq(tree.visible_range(pos_inf, 10.0, overscan=-5), (6, 6))
 
   // Past-end scroll_offset with various overscan values (including Int32::max_value).
   assert_eq(tree.visible_range(30.0, 10.0, overscan=0), (6, 6))
@@ -252,9 +260,38 @@ test "FenwickHeights index_at_offset and visible_range boundary cases" {
   let zeros = @fenwick.FenwickHeights::new(4, 0.0)
   assert_eq(zeros.index_at_offset(0.0), 0)
   assert_eq(zeros.index_at_offset(1.0), 3)
+  assert_eq(zeros.index_at_offset(pos_inf), 3)
   assert_eq(zeros.visible_range(0.0, 10.0), (0, 4))
+  assert_eq(zeros.visible_range(nan, 10.0), (0, 4))
+  assert_eq(zeros.visible_range(neg_inf, 10.0), (0, 4))
+  assert_eq(zeros.visible_range(-0.0, 10.0), (0, 4))
   assert_eq(zeros.visible_range(5.0, 10.0), (3, 4))
   assert_eq(zeros.visible_range(5.0, 10.0, overscan=2), (1, 4))
+  assert_eq(zeros.visible_range(pos_inf, 10.0), (3, 4))
+  assert_eq(zeros.visible_range(pos_inf, 10.0, overscan=2), (1, 4))
+  assert_eq(zeros.visible_range(pos_inf, 10.0, overscan=2_147_483_647), (0, 4))
+  assert_eq(zeros.visible_range(pos_inf, 10.0, overscan=-10), (3, 4))
+
+  // Full domain cross-check against naive_visible_range for both positive-total and all-zero tables.
+  let zero_sizes : Array[Double] = [0.0, 0.0, 0.0, 0.0]
+  let offsets : Array[Double] = [
+    nan, neg_inf, -100.0, -0.0, 0.0, 5.0, 10.0, 30.0, 100.0, pos_inf,
+  ]
+  let overscans : Array[Int32] = [-2_147_483_648, -1, 0, 1, 2, 2_147_483_647]
+  for oi = 0; oi < offsets.length(); oi = oi + 1 {
+    let off = offsets[oi]
+    for ovi = 0; ovi < overscans.length(); ovi = ovi + 1 {
+      let ov = overscans[ovi]
+      assert_eq(
+        tree.visible_range(off, 10.0, overscan=ov),
+        naive_visible_range(sizes, off, 10.0, ov),
+      )
+      assert_eq(
+        zeros.visible_range(off, 10.0, overscan=ov),
+        naive_visible_range(zero_sizes, off, 10.0, ov),
+      )
+    }
+  }
 }
 
 ///|
@@ -328,9 +365,19 @@ test "R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo repre
   let degen_swap_same = @delta.ReorderInfo::from_swap(2, 2, 1)
   let degen_swap_zero = @delta.ReorderInfo::from_swap(0, 2, 0)
   let degen_swap_neg = @delta.ReorderInfo::from_swap(0, 2, -1)
+  let degen_swap_oob = @delta.ReorderInfo::from_swap(99, 99, 1)
+  let degen_swap_block_oob = @delta.ReorderInfo::from_swap(2, 2, 2)
   assert_eq(@fenwick.validate_reorder_info(degen_swap_same, 3), Ok(()))
   assert_eq(@fenwick.validate_reorder_info(degen_swap_zero, 3), Ok(()))
-  assert_eq(@fenwick.validate_reorder_info(degen_swap_neg, 0), Ok(()))
+  assert_eq(
+    @fenwick.validate_reorder_info(@delta.ReorderInfo::from_swap(0, 0, 0), 0),
+    Ok(()),
+  )
+  assert_true(@fenwick.validate_reorder_info(degen_swap_neg, 0) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_swap_neg, 3) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_swap_oob, 3) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_swap_block_oob, 3) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_swap_zero, 0) is Err(_))
 
   // 4. REPOSITION: canonical valid, degenerate no-op, out-of-bounds, empty-list.
   let block_repo = @delta.ReorderInfo::from_reposition(0, 3, 2)
@@ -339,8 +386,20 @@ test "R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo repre
   assert_true(@fenwick.validate_reorder_info(block_repo, 0) is Err(_))
   let degen_repo_same = @delta.ReorderInfo::from_reposition(1, 1, 2)
   let degen_repo_zero = @delta.ReorderInfo::from_reposition(0, 2, 0)
+  let degen_repo_oob = @delta.ReorderInfo::from_reposition(99, 99, 1)
+  let degen_repo_neg = @delta.ReorderInfo::from_reposition(0, 1, -2)
   assert_eq(@fenwick.validate_reorder_info(degen_repo_same, 3), Ok(()))
-  assert_eq(@fenwick.validate_reorder_info(degen_repo_zero, 0), Ok(()))
+  assert_eq(@fenwick.validate_reorder_info(degen_repo_zero, 3), Ok(()))
+  assert_eq(
+    @fenwick.validate_reorder_info(
+      @delta.ReorderInfo::from_reposition(0, 0, 0),
+      0,
+    ),
+    Ok(()),
+  )
+  assert_true(@fenwick.validate_reorder_info(degen_repo_zero, 0) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_repo_oob, 3) is Err(_))
+  assert_true(@fenwick.validate_reorder_info(degen_repo_neg, 3) is Err(_))
 
   // 5. EXPLICIT moves: valid & all invalid categories (OOB, negative, OOB identity, duplicate identity, dup src/dst, unclosed).
   assert_eq(@fenwick.validate_reorder_info(empty_moves, 0), Ok(()))
