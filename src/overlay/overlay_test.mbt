@@ -9,7 +9,10 @@ fn is_clean_finite(v : Double) -> Bool {
 }
 
 ///|
-fn assert_result_clean(res : @overlay.OverlayLayoutResult) -> Unit raise {
+fn assert_result_clean(
+  res : @overlay.OverlayLayoutResult,
+  fit~ : @overlay.MainAxisFitPolicy = @overlay.MainAxisFitPolicy::Shift,
+) -> Unit raise {
   assert_eq(res, res)
   assert_true(is_clean_finite(res.x))
   assert_true(is_clean_finite(res.y))
@@ -28,8 +31,20 @@ fn assert_result_clean(res : @overlay.OverlayLayoutResult) -> Unit raise {
   assert_true(res.rect.height() >= 0.0)
   assert_true(res.max_size.width() >= 0.0)
   assert_true(res.max_size.height() >= 0.0)
-  assert_true(res.rect.width() <= res.max_size.width())
-  assert_true(res.rect.height() <= res.max_size.height())
+  // Cross axis max_size always equals safe_cross.len, so rect <= max_size on cross axis
+  // under both policies; under ShrinkToAvailable it also holds on the main axis.
+  if res.resolved_placement.is_vertical_main() {
+    assert_true(res.rect.width() <= res.max_size.width())
+  } else {
+    assert_true(res.rect.height() <= res.max_size.height())
+  }
+  match fit {
+    @overlay.MainAxisFitPolicy::ShrinkToAvailable => {
+      assert_true(res.rect.width() <= res.max_size.width())
+      assert_true(res.rect.height() <= res.max_size.height())
+    }
+    @overlay.MainAxisFitPolicy::Shift => ()
+  }
 }
 
 ///|
@@ -211,6 +226,20 @@ test "REQ-01: OverlayPlacement 12 variants and FlipAxisPolicy 4 variants" {
   assert_true(@overlay.FlipAxisPolicy::CrossOnly.allows_cross())
   assert_true(@overlay.FlipAxisPolicy::Both.allows_main())
   assert_true(@overlay.FlipAxisPolicy::Both.allows_cross())
+
+  // MainAxisFitPolicy Eq / Hash / Debug
+  let shift = @overlay.MainAxisFitPolicy::Shift
+  let shrink = @overlay.MainAxisFitPolicy::ShrinkToAvailable
+  assert_eq(shift, @overlay.MainAxisFitPolicy::Shift)
+  assert_eq(shrink, @overlay.MainAxisFitPolicy::ShrinkToAvailable)
+  assert_not_eq(shift, shrink)
+  let fit_map : Map[@overlay.MainAxisFitPolicy, Int] = Map([])
+  fit_map.set(shift, 1)
+  fit_map.set(shrink, 2)
+  assert_eq(fit_map.get(shift), Some(1))
+  assert_eq(fit_map.get(shrink), Some(2))
+  debug_inspect(shift, content="Shift")
+  debug_inspect(shrink, content="ShrinkToAvailable")
 }
 
 ///|
@@ -393,6 +422,7 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     @overlay.OverlayRect::new(600.0, 350.0, 200.0, 150.0),
   )
 
+  // Default Shift: preserves full height 150 and shifts inside safe viewport while max_size reports avail_chosen (60)
   let res_cross = @overlay.compute_overlay_layout(
     corner_anchor,
     overlay,
@@ -400,6 +430,7 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     placement=@overlay.OverlayPlacement::BottomStart,
     flip=@overlay.FlipAxisPolicy::CrossOnly,
   )
+  assert_result_clean(res_cross)
   assert_eq(res_cross.resolved_placement, @overlay.OverlayPlacement::BottomEnd)
   assert_false(res_cross.flipped_main)
   assert_true(res_cross.flipped_cross)
@@ -407,6 +438,28 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
   assert_eq(res_cross.max_size, @overlay.OverlaySize::new(800.0, 60.0))
   assert_eq(
     res_cross.rect,
+    @overlay.OverlayRect::new(580.0, 450.0, 200.0, 150.0),
+  )
+
+  let res_cross_shrink = @overlay.compute_overlay_layout(
+    corner_anchor,
+    overlay,
+    viewport,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    flip=@overlay.FlipAxisPolicy::CrossOnly,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    res_cross_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(
+    res_cross_shrink.resolved_placement,
+    @overlay.OverlayPlacement::BottomEnd,
+  )
+  assert_eq(res_cross_shrink.max_size, @overlay.OverlaySize::new(800.0, 60.0))
+  assert_eq(
+    res_cross_shrink.rect,
     @overlay.OverlayRect::new(580.0, 540.0, 200.0, 60.0),
   )
 
@@ -417,15 +470,38 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     placement=@overlay.OverlayPlacement::BottomStart,
     flip=@overlay.FlipAxisPolicy::None,
   )
+  assert_result_clean(res_none)
   assert_eq(res_none.resolved_placement, @overlay.OverlayPlacement::BottomStart)
   assert_false(res_none.flipped_main)
   assert_false(res_none.flipped_cross)
   assert_true(res_none.clamped_x)
   assert_true(res_none.clamped_y)
   assert_eq(res_none.max_size, @overlay.OverlaySize::new(800.0, 60.0))
-  assert_eq(res_none.rect, @overlay.OverlayRect::new(600.0, 540.0, 200.0, 60.0))
+  assert_eq(
+    res_none.rect,
+    @overlay.OverlayRect::new(600.0, 450.0, 200.0, 150.0),
+  )
+
+  let res_none_shrink = @overlay.compute_overlay_layout(
+    corner_anchor,
+    overlay,
+    viewport,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    res_none_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(res_none_shrink.max_size, @overlay.OverlaySize::new(800.0, 60.0))
+  assert_eq(
+    res_none_shrink.rect,
+    @overlay.OverlayRect::new(600.0, 540.0, 200.0, 60.0),
+  )
 
   // Both sides insufficient: bottom = 160, top = 400, requested height = 500 -> picks Top (400)
+  // Default Shift preserves height 500 (y=0..500); ShrinkToAvailable clips to 400 (y=0..400)
   let mid_low = @overlay.OverlayRect::new(100.0, 400.0, 80.0, 40.0)
   let tall = @overlay.OverlaySize::new(200.0, 500.0)
   let best = @overlay.compute_overlay_layout(
@@ -434,11 +510,32 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     viewport,
     placement=@overlay.OverlayPlacement::BottomStart,
   )
+  assert_result_clean(best)
   assert_eq(best.resolved_placement, @overlay.OverlayPlacement::TopStart)
   assert_true(best.flipped_main)
   assert_eq(best.max_size, @overlay.OverlaySize::new(800.0, 400.0))
-  assert_eq(best.rect, @overlay.OverlayRect::new(100.0, 0.0, 200.0, 400.0))
+  assert_eq(best.rect, @overlay.OverlayRect::new(100.0, 0.0, 200.0, 500.0))
   assert_true(best.clamped_y)
+
+  let best_shrink = @overlay.compute_overlay_layout(
+    mid_low,
+    tall,
+    viewport,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    best_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(best_shrink.resolved_placement, @overlay.OverlayPlacement::TopStart)
+  assert_true(best_shrink.flipped_main)
+  assert_eq(best_shrink.max_size, @overlay.OverlaySize::new(800.0, 400.0))
+  assert_eq(
+    best_shrink.rect,
+    @overlay.OverlayRect::new(100.0, 0.0, 200.0, 400.0),
+  )
+  assert_true(best_shrink.clamped_y)
 
   // Exact tie when both sides insufficient: top = 280, bottom = 280, req = 500 -> keeps preferred Bottom
   let centered = @overlay.OverlayRect::new(100.0, 280.0, 80.0, 40.0)
@@ -448,10 +545,31 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     viewport,
     placement=@overlay.OverlayPlacement::BottomStart,
   )
+  assert_result_clean(tie)
   assert_eq(tie.resolved_placement, @overlay.OverlayPlacement::BottomStart)
   assert_false(tie.flipped_main)
   assert_eq(tie.max_size, @overlay.OverlaySize::new(800.0, 280.0))
-  assert_eq(tie.rect, @overlay.OverlayRect::new(100.0, 320.0, 200.0, 280.0))
+  assert_eq(tie.rect, @overlay.OverlayRect::new(100.0, 100.0, 200.0, 500.0))
+  assert_true(tie.clamped_y)
+
+  let tie_shrink = @overlay.compute_overlay_layout(
+    centered,
+    tall,
+    viewport,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    tie_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(tie_shrink.resolved_placement, @overlay.OverlayPlacement::BottomStart)
+  assert_false(tie_shrink.flipped_main)
+  assert_eq(tie_shrink.max_size, @overlay.OverlaySize::new(800.0, 280.0))
+  assert_eq(
+    tie_shrink.rect,
+    @overlay.OverlayRect::new(100.0, 320.0, 200.0, 280.0),
+  )
 
   // Horizontal both-sides overflow: left = 220, right = 500, req_w = 600 -> flips Left -> Right
   let h_anchor = @overlay.OverlayRect::new(220.0, 200.0, 80.0, 40.0)
@@ -462,10 +580,34 @@ test "REQ-02: main-axis flip, FlipAxisPolicy matrix, best-side max-space selecti
     viewport,
     placement=@overlay.OverlayPlacement::LeftStart,
   )
+  assert_result_clean(h_best)
   assert_eq(h_best.resolved_placement, @overlay.OverlayPlacement::RightStart)
   assert_true(h_best.flipped_main)
   assert_eq(h_best.max_size, @overlay.OverlaySize::new(500.0, 600.0))
-  assert_eq(h_best.rect, @overlay.OverlayRect::new(300.0, 200.0, 500.0, 120.0))
+  assert_eq(h_best.rect, @overlay.OverlayRect::new(200.0, 200.0, 600.0, 120.0))
+  assert_true(h_best.clamped_x)
+
+  let h_best_shrink = @overlay.compute_overlay_layout(
+    h_anchor,
+    wide,
+    viewport,
+    placement=@overlay.OverlayPlacement::LeftStart,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    h_best_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(
+    h_best_shrink.resolved_placement,
+    @overlay.OverlayPlacement::RightStart,
+  )
+  assert_true(h_best_shrink.flipped_main)
+  assert_eq(h_best_shrink.max_size, @overlay.OverlaySize::new(500.0, 600.0))
+  assert_eq(
+    h_best_shrink.rect,
+    @overlay.OverlayRect::new(300.0, 200.0, 500.0, 120.0),
+  )
 }
 
 ///|
@@ -1110,8 +1252,27 @@ test "REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horiz
     } else {
       assert_eq(r.resolved_placement, @overlay.OverlayPlacement::BottomStart)
       assert_eq(r.max_size, @overlay.OverlaySize::new(800.0, 50.0))
-      assert_eq(r.rect, @overlay.OverlayRect::new(300.0, 550.0, 160.0, 50.0))
+      // Default Shift preserves height 120 and shifts into [0, 480]
+      assert_eq(r.rect, @overlay.OverlayRect::new(300.0, 480.0, 160.0, 120.0))
       assert_true(r.clamped_y)
+      let r_shrink = @overlay.compute_overlay_layout(
+        v_main_anchor,
+        v_ov,
+        vp,
+        placement=@overlay.OverlayPlacement::BottomStart,
+        flip=policy,
+        main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      )
+      assert_result_clean(
+        r_shrink,
+        fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      )
+      assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(800.0, 50.0))
+      assert_eq(
+        r_shrink.rect,
+        @overlay.OverlayRect::new(300.0, 550.0, 160.0, 50.0),
+      )
+      assert_true(r_shrink.clamped_y)
     }
   }
 
@@ -1140,8 +1301,27 @@ test "REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horiz
     } else {
       assert_eq(r.resolved_placement, @overlay.OverlayPlacement::RightStart)
       assert_eq(r.max_size, @overlay.OverlaySize::new(50.0, 600.0))
-      assert_eq(r.rect, @overlay.OverlayRect::new(750.0, 240.0, 50.0, 120.0))
+      // Default Shift preserves width 150 and shifts into [0, 650]
+      assert_eq(r.rect, @overlay.OverlayRect::new(650.0, 240.0, 150.0, 120.0))
       assert_true(r.clamped_x)
+      let r_shrink = @overlay.compute_overlay_layout(
+        h_main_anchor,
+        h_ov,
+        vp,
+        placement=@overlay.OverlayPlacement::RightStart,
+        flip=policy,
+        main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      )
+      assert_result_clean(
+        r_shrink,
+        fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      )
+      assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(50.0, 600.0))
+      assert_eq(
+        r_shrink.rect,
+        @overlay.OverlayRect::new(750.0, 240.0, 50.0, 120.0),
+      )
+      assert_true(r_shrink.clamped_x)
     }
   }
 
@@ -1241,14 +1421,40 @@ test "REQ-05: complete FlipAxisPolicy 4-variant matrix across vertical and horiz
     assert_eq(r.flipped_cross, policy.allows_cross())
     if policy.allows_main() {
       assert_eq(r.max_size, @overlay.OverlaySize::new(800.0, 460.0))
-      assert_eq(r.rect.height(), 460.0)
+      assert_eq(r.rect.height(), 520.0)
       assert_eq(r.y, 0.0)
     } else {
       assert_eq(r.max_size, @overlay.OverlaySize::new(800.0, 100.0))
-      assert_eq(r.rect.height(), 100.0)
-      assert_eq(r.y, 500.0)
+      assert_eq(r.rect.height(), 520.0)
+      assert_eq(r.y, 80.0)
     }
+    assert_true(r.clamped_y)
     assert_arrow_invariant(both_ov_anchor, r)
+
+    let r_shrink = @overlay.compute_overlay_layout(
+      both_ov_anchor,
+      huge_ov,
+      vp,
+      placement=@overlay.OverlayPlacement::BottomStart,
+      flip=policy,
+      main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_result_clean(
+      r_shrink,
+      fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_eq(r_shrink.flipped_main, policy.allows_main())
+    assert_eq(r_shrink.flipped_cross, policy.allows_cross())
+    if policy.allows_main() {
+      assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(800.0, 460.0))
+      assert_eq(r_shrink.rect.height(), 460.0)
+      assert_eq(r_shrink.y, 0.0)
+    } else {
+      assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(800.0, 100.0))
+      assert_eq(r_shrink.rect.height(), 100.0)
+      assert_eq(r_shrink.y, 500.0)
+    }
+    assert_arrow_invariant(both_ov_anchor, r_shrink)
   }
 }
 
@@ -1270,6 +1476,7 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   let tall = @overlay.OverlaySize::new(220.0, 400.0)
 
   // Preferred Top -> stays Top (avail_pref 268 > avail_opp 188)
+  // Default Shift preserves height 400 (y=60..460 <= 580); ShrinkToAvailable clips to 268
   let v1_top = @overlay.compute_overlay_layout(
     v_top_bigger,
     tall,
@@ -1282,8 +1489,26 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(v1_top.resolved_placement, @overlay.OverlayPlacement::TopCenter)
   assert_false(v1_top.flipped_main)
   assert_eq(v1_top.max_size, @overlay.OverlaySize::new(760.0, 268.0))
-  assert_eq(v1_top.rect.height(), 268.0)
+  assert_eq(v1_top.rect.height(), 400.0)
   assert_eq(v1_top.y, 60.0)
+  assert_true(v1_top.clamped_y)
+
+  let v1_top_shrink = @overlay.compute_overlay_layout(
+    v_top_bigger,
+    tall,
+    vp,
+    placement=@overlay.OverlayPlacement::TopCenter,
+    main_offset=12.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    v1_top_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(v1_top_shrink.max_size, @overlay.OverlaySize::new(760.0, 268.0))
+  assert_eq(v1_top_shrink.rect.height(), 268.0)
+  assert_eq(v1_top_shrink.y, 60.0)
 
   // Preferred Bottom -> flips to Top (avail_opp 268 > avail_pref 188)
   let v1_bot = @overlay.compute_overlay_layout(
@@ -1298,8 +1523,24 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(v1_bot.resolved_placement, @overlay.OverlayPlacement::TopEnd)
   assert_true(v1_bot.flipped_main)
   assert_eq(v1_bot.max_size, @overlay.OverlaySize::new(760.0, 268.0))
-  assert_eq(v1_bot.rect.height(), 268.0)
+  assert_eq(v1_bot.rect.height(), 400.0)
   assert_eq(v1_bot.y, 60.0)
+
+  let v1_bot_shrink = @overlay.compute_overlay_layout(
+    v_top_bigger,
+    tall,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomEnd,
+    main_offset=12.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    v1_bot_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(v1_bot_shrink.rect.height(), 268.0)
+  assert_eq(v1_bot_shrink.y, 60.0)
 
   // Case V2: Exact vertical tie inside asymmetric safe region (ay = 300 -> top = 300 - 12 - 60 = 228; bottom = 580 - 352 = 228)
   let v_tie_anchor = @overlay.OverlayRect::new(200.0, 300.0, 80.0, 40.0)
@@ -1324,7 +1565,26 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
     assert_false(r.flipped_main)
     assert_eq(r.resolved_placement, p)
     assert_eq(r.max_size, @overlay.OverlaySize::new(760.0, 228.0))
-    assert_eq(r.rect.height(), 228.0)
+    assert_eq(r.rect.height(), 400.0)
+    assert_true(r.rect.min_y() >= 60.0 && r.rect.max_y() <= 580.0)
+
+    let r_shrink = @overlay.compute_overlay_layout(
+      v_tie_anchor,
+      tall,
+      vp,
+      placement=p,
+      main_offset=12.0,
+      viewport_padding=pad,
+      main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_result_clean(
+      r_shrink,
+      fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_false(r_shrink.flipped_main)
+    assert_eq(r_shrink.resolved_placement, p)
+    assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(760.0, 228.0))
+    assert_eq(r_shrink.rect.height(), 228.0)
   }
 
   // Case V3: Negative main_offset = -10.0 increases available space on both sides
@@ -1341,8 +1601,24 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(v_neg_off.resolved_placement, @overlay.OverlayPlacement::TopStart)
   assert_true(v_neg_off.flipped_main)
   assert_eq(v_neg_off.max_size, @overlay.OverlaySize::new(760.0, 290.0))
-  assert_eq(v_neg_off.rect.height(), 290.0)
+  assert_eq(v_neg_off.rect.height(), 400.0)
   assert_eq(v_neg_off.y, 60.0)
+
+  let v_neg_off_shrink = @overlay.compute_overlay_layout(
+    v_top_bigger,
+    tall,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    main_offset=-10.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    v_neg_off_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(v_neg_off_shrink.rect.height(), 290.0)
+  assert_eq(v_neg_off_shrink.y, 60.0)
 
   // --- Horizontal main axis with main_offset = 10.0 ---
   // Safe X = [30, 790]. Anchor width = 60.
@@ -1362,8 +1638,24 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(h1_left.resolved_placement, @overlay.OverlayPlacement::LeftCenter)
   assert_false(h1_left.flipped_main)
   assert_eq(h1_left.max_size, @overlay.OverlaySize::new(420.0, 520.0))
-  assert_eq(h1_left.rect.width(), 420.0)
+  assert_eq(h1_left.rect.width(), 500.0)
   assert_eq(h1_left.x, 30.0)
+
+  let h1_left_shrink = @overlay.compute_overlay_layout(
+    h_left_bigger,
+    wide,
+    vp,
+    placement=@overlay.OverlayPlacement::LeftCenter,
+    main_offset=10.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    h1_left_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(h1_left_shrink.rect.width(), 420.0)
+  assert_eq(h1_left_shrink.x, 30.0)
 
   let h1_right = @overlay.compute_overlay_layout(
     h_left_bigger,
@@ -1377,8 +1669,24 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(h1_right.resolved_placement, @overlay.OverlayPlacement::LeftStart)
   assert_true(h1_right.flipped_main)
   assert_eq(h1_right.max_size, @overlay.OverlaySize::new(420.0, 520.0))
-  assert_eq(h1_right.rect.width(), 420.0)
+  assert_eq(h1_right.rect.width(), 500.0)
   assert_eq(h1_right.x, 30.0)
+
+  let h1_right_shrink = @overlay.compute_overlay_layout(
+    h_left_bigger,
+    wide,
+    vp,
+    placement=@overlay.OverlayPlacement::RightStart,
+    main_offset=10.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    h1_right_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(h1_right_shrink.rect.width(), 420.0)
+  assert_eq(h1_right_shrink.x, 30.0)
 
   // Case H2: Exact horizontal tie inside asymmetric safe region (ax = 380 -> left = 380 - 10 - 30 = 340; right = 790 - 450 = 340)
   let h_tie_anchor = @overlay.OverlayRect::new(380.0, 240.0, 60.0, 50.0)
@@ -1403,7 +1711,26 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
     assert_false(r.flipped_main)
     assert_eq(r.resolved_placement, p)
     assert_eq(r.max_size, @overlay.OverlaySize::new(340.0, 520.0))
-    assert_eq(r.rect.width(), 340.0)
+    assert_eq(r.rect.width(), 500.0)
+    assert_true(r.rect.min_x() >= 30.0 && r.rect.max_x() <= 790.0)
+
+    let r_shrink = @overlay.compute_overlay_layout(
+      h_tie_anchor,
+      wide,
+      vp,
+      placement=p,
+      main_offset=10.0,
+      viewport_padding=pad,
+      main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_result_clean(
+      r_shrink,
+      fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    )
+    assert_false(r_shrink.flipped_main)
+    assert_eq(r_shrink.resolved_placement, p)
+    assert_eq(r_shrink.max_size, @overlay.OverlaySize::new(340.0, 520.0))
+    assert_eq(r_shrink.rect.width(), 340.0)
   }
 
   // Case H3: Negative main_offset = -15.0 on horizontal axis
@@ -1420,8 +1747,24 @@ test "REQ-05: both-sides main overflow best-space selection, tie-breaking, asymm
   assert_eq(h_neg_off.resolved_placement, @overlay.OverlayPlacement::LeftEnd)
   assert_true(h_neg_off.flipped_main)
   assert_eq(h_neg_off.max_size, @overlay.OverlaySize::new(445.0, 520.0))
-  assert_eq(h_neg_off.rect.width(), 445.0)
+  assert_eq(h_neg_off.rect.width(), 500.0)
   assert_eq(h_neg_off.x, 30.0)
+
+  let h_neg_off_shrink = @overlay.compute_overlay_layout(
+    h_left_bigger,
+    wide,
+    vp,
+    placement=@overlay.OverlayPlacement::RightEnd,
+    main_offset=-15.0,
+    viewport_padding=pad,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    h_neg_off_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(h_neg_off_shrink.rect.width(), 445.0)
+  assert_eq(h_neg_off_shrink.x, 30.0)
 
   // Cross-axis overflow tie: symmetric anchor [390, 430] inside safe X [30, 790] with overlay width 760 -> wait:
   // If overlay width = 900, clamped out_w = 760: pref Start = 390 (over = 390+760-790 = 360), alt End = 430-760 = -330 (over = 30-(-330) = 360) -> exact tie => no cross flip
@@ -1893,23 +2236,11 @@ test "REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,0
     let placement = placements[exact_count % 12]
     let flip = policies[exact_count / 12 % 4]
 
-    let res = @overlay.compute_overlay_layout(
-      anchor,
-      overlay_size,
-      vp,
-      placement~,
-      main_offset~,
-      cross_offset~,
-      viewport_padding=pad,
-      flip~,
-      arrow_padding~,
-    )
+    let fit_policies : Array[@overlay.MainAxisFitPolicy] = [
+      @overlay.MainAxisFitPolicy::Shift,
+      @overlay.MainAxisFitPolicy::ShrinkToAvailable,
+    ]
 
-    // 1. Cleanliness, reflexivity, and policy/placement consistency
-    assert_result_clean(res)
-    assert_placement_and_policy_invariants(placement, flip, res)
-
-    // 2. Independent safe-bounds & containment verification (exact!)
     let (sx_min, sx_max, sx_len) = expected_safe_bounds_1d(
       vp.min_x(),
       vp.max_x(),
@@ -1924,121 +2255,177 @@ test "REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,0
       pad.top(),
       pad.bottom(),
     )
-    assert_true(res.rect.min_x() >= sx_min)
-    assert_true(res.rect.max_x() <= sx_max)
-    assert_true(res.rect.min_y() >= sy_min)
-    assert_true(res.rect.max_y() <= sy_max)
 
-    // 3. Independent main-axis availability, flip decision, and max_size oracle
-    if placement.is_vertical_main() {
-      let avail_bot = clamp_double(
-        sy_max - (anchor.max_y() + main_offset),
-        0.0,
-        sy_len,
-      )
-      let avail_top = clamp_double(
-        anchor.min_y() - main_offset - sy_min,
-        0.0,
-        sy_len,
-      )
-      let (avail_pref, avail_opp) = if is_positive_side(placement) {
-        (avail_bot, avail_top)
-      } else {
-        (avail_top, avail_bot)
+    for fit in fit_policies {
+      let res = match fit {
+        @overlay.MainAxisFitPolicy::Shift =>
+          // Verify default parameter equals Shift
+          @overlay.compute_overlay_layout(
+            anchor,
+            overlay_size,
+            vp,
+            placement~,
+            main_offset~,
+            cross_offset~,
+            viewport_padding=pad,
+            flip~,
+            arrow_padding~,
+          )
+        @overlay.MainAxisFitPolicy::ShrinkToAvailable =>
+          @overlay.compute_overlay_layout(
+            anchor,
+            overlay_size,
+            vp,
+            placement~,
+            main_offset~,
+            cross_offset~,
+            viewport_padding=pad,
+            flip~,
+            arrow_padding~,
+            main_axis_fit=fit,
+          )
       }
-      let want_flip = flip.allows_main() &&
-        avail_pref < ov_h &&
-        avail_opp > avail_pref
-      assert_eq(res.flipped_main, want_flip)
-      let avail_chosen = if want_flip { avail_opp } else { avail_pref }
-      assert_eq(res.max_size, @overlay.OverlaySize::new(sx_len, avail_chosen))
-      assert_eq(res.rect.width(), min_double(ov_w, sx_len))
-      assert_eq(res.rect.height(), min_double(ov_h, avail_chosen))
-    } else {
-      let avail_right = clamp_double(
-        sx_max - (anchor.max_x() + main_offset),
-        0.0,
-        sx_len,
-      )
-      let avail_left = clamp_double(
-        anchor.min_x() - main_offset - sx_min,
-        0.0,
-        sx_len,
-      )
-      let (avail_pref, avail_opp) = if is_positive_side(placement) {
-        (avail_right, avail_left)
+
+      // 1. Cleanliness, reflexivity, and policy/placement consistency
+      assert_result_clean(res, fit~)
+      assert_placement_and_policy_invariants(placement, flip, res)
+
+      // 2. Independent safe-bounds & containment verification (exact!)
+      assert_true(res.rect.min_x() >= sx_min)
+      assert_true(res.rect.max_x() <= sx_max)
+      assert_true(res.rect.min_y() >= sy_min)
+      assert_true(res.rect.max_y() <= sy_max)
+
+      // 3. Independent main-axis availability, flip decision, max_size, and rect size oracle
+      if placement.is_vertical_main() {
+        let avail_bot = clamp_double(
+          sy_max - (anchor.max_y() + main_offset),
+          0.0,
+          sy_len,
+        )
+        let avail_top = clamp_double(
+          anchor.min_y() - main_offset - sy_min,
+          0.0,
+          sy_len,
+        )
+        let (avail_pref, avail_opp) = if is_positive_side(placement) {
+          (avail_bot, avail_top)
+        } else {
+          (avail_top, avail_bot)
+        }
+        let want_flip = flip.allows_main() &&
+          avail_pref < ov_h &&
+          avail_opp > avail_pref
+        assert_eq(res.flipped_main, want_flip)
+        let avail_chosen = if want_flip { avail_opp } else { avail_pref }
+        assert_eq(res.max_size, @overlay.OverlaySize::new(sx_len, avail_chosen))
+        assert_eq(res.rect.width(), min_double(ov_w, sx_len))
+        match fit {
+          @overlay.MainAxisFitPolicy::Shift => {
+            assert_eq(res.rect.height(), min_double(ov_h, sy_len))
+            if ov_h > sy_len {
+              assert_eq(res.y, sy_min)
+            }
+          }
+          @overlay.MainAxisFitPolicy::ShrinkToAvailable =>
+            assert_eq(res.rect.height(), min_double(ov_h, avail_chosen))
+        }
       } else {
-        (avail_left, avail_right)
+        let avail_right = clamp_double(
+          sx_max - (anchor.max_x() + main_offset),
+          0.0,
+          sx_len,
+        )
+        let avail_left = clamp_double(
+          anchor.min_x() - main_offset - sx_min,
+          0.0,
+          sx_len,
+        )
+        let (avail_pref, avail_opp) = if is_positive_side(placement) {
+          (avail_right, avail_left)
+        } else {
+          (avail_left, avail_right)
+        }
+        let want_flip = flip.allows_main() &&
+          avail_pref < ov_w &&
+          avail_opp > avail_pref
+        assert_eq(res.flipped_main, want_flip)
+        let avail_chosen = if want_flip { avail_opp } else { avail_pref }
+        assert_eq(res.max_size, @overlay.OverlaySize::new(avail_chosen, sy_len))
+        match fit {
+          @overlay.MainAxisFitPolicy::Shift => {
+            assert_eq(res.rect.width(), min_double(ov_w, sx_len))
+            if ov_w > sx_len {
+              assert_eq(res.x, sx_min)
+            }
+          }
+          @overlay.MainAxisFitPolicy::ShrinkToAvailable =>
+            assert_eq(res.rect.width(), min_double(ov_w, avail_chosen))
+        }
+        assert_eq(res.rect.height(), min_double(ov_h, sy_len))
       }
-      let want_flip = flip.allows_main() &&
-        avail_pref < ov_w &&
-        avail_opp > avail_pref
-      assert_eq(res.flipped_main, want_flip)
-      let avail_chosen = if want_flip { avail_opp } else { avail_pref }
-      assert_eq(res.max_size, @overlay.OverlaySize::new(avail_chosen, sy_len))
-      assert_eq(res.rect.width(), min_double(ov_w, avail_chosen))
-      assert_eq(res.rect.height(), min_double(ov_h, sy_len))
-    }
 
-    // 4. Exact zero-epsilon arrow overlap projection invariant (+ inner padding check when disjoint)
-    assert_arrow_invariant(anchor, res)
-    if !res.arrow_in_overlap {
-      let out_cross = if res.resolved_placement.is_vertical_main() {
-        res.rect.width()
-      } else {
-        res.rect.height()
+      // 4. Exact zero-epsilon arrow overlap projection invariant (+ inner padding check when disjoint)
+      assert_arrow_invariant(anchor, res)
+      if !res.arrow_in_overlap {
+        let out_cross = if res.resolved_placement.is_vertical_main() {
+          res.rect.width()
+        } else {
+          res.rect.height()
+        }
+        let half = out_cross * 0.5
+        let inner_lo = min_double(arrow_padding, half)
+        let inner_hi = max_double(out_cross - arrow_padding, half)
+        assert_true(res.arrow_offset >= inner_lo)
+        assert_true(res.arrow_offset <= inner_hi)
       }
-      let half = out_cross * 0.5
-      let inner_lo = min_double(arrow_padding, half)
-      let inner_hi = max_double(out_cross - arrow_padding, half)
-      assert_true(res.arrow_offset >= inner_lo)
-      assert_true(res.arrow_offset <= inner_hi)
-    }
 
-    // 4b. Clamped flags must reflect size shrinkage whenever requested size exceeds max_size
-    if ov_w > res.max_size.width() {
-      assert_true(res.clamped_x)
-    }
-    if ov_h > res.max_size.height() {
-      assert_true(res.clamped_y)
-    }
+      // 4b. Clamped flags must reflect clamping/shifting whenever requested size exceeds max_size
+      if ov_w > res.max_size.width() {
+        assert_true(res.clamped_x)
+      }
+      if ov_h > res.max_size.height() {
+        assert_true(res.clamped_y)
+      }
 
-    // 5. Translation invariance into negative monitor space (when non-excessive exact padding)
-    if pad.left() + pad.right() <= vp_w && pad.top() + pad.bottom() <= vp_h {
-      let shifted_vp = @overlay.OverlayRect::new(
-        vp_x + shift_x,
-        vp_y + shift_y,
-        vp_w,
-        vp_h,
-      )
-      let shifted_anchor = @overlay.OverlayRect::new(
-        an_x + shift_x,
-        an_y + shift_y,
-        an_w,
-        an_h,
-      )
-      let res_shifted = @overlay.compute_overlay_layout(
-        shifted_anchor,
-        overlay_size,
-        shifted_vp,
-        placement~,
-        main_offset~,
-        cross_offset~,
-        viewport_padding=pad,
-        flip~,
-        arrow_padding~,
-      )
-      assert_eq(res_shifted.resolved_placement, res.resolved_placement)
-      assert_eq(res_shifted.flipped_main, res.flipped_main)
-      assert_eq(res_shifted.flipped_cross, res.flipped_cross)
-      assert_eq(res_shifted.clamped_x, res.clamped_x)
-      assert_eq(res_shifted.clamped_y, res.clamped_y)
-      assert_eq(res_shifted.max_size, res.max_size)
-      assert_eq(res_shifted.rect.size(), res.rect.size())
-      assert_eq(res_shifted.x, res.x + shift_x)
-      assert_eq(res_shifted.y, res.y + shift_y)
-      assert_eq(res_shifted.arrow_offset, res.arrow_offset)
-      assert_eq(res_shifted.arrow_in_overlap, res.arrow_in_overlap)
+      // 5. Translation invariance into negative monitor space (when non-excessive exact padding)
+      if pad.left() + pad.right() <= vp_w && pad.top() + pad.bottom() <= vp_h {
+        let shifted_vp = @overlay.OverlayRect::new(
+          vp_x + shift_x,
+          vp_y + shift_y,
+          vp_w,
+          vp_h,
+        )
+        let shifted_anchor = @overlay.OverlayRect::new(
+          an_x + shift_x,
+          an_y + shift_y,
+          an_w,
+          an_h,
+        )
+        let res_shifted = @overlay.compute_overlay_layout(
+          shifted_anchor,
+          overlay_size,
+          shifted_vp,
+          placement~,
+          main_offset~,
+          cross_offset~,
+          viewport_padding=pad,
+          flip~,
+          arrow_padding~,
+          main_axis_fit=fit,
+        )
+        assert_eq(res_shifted.resolved_placement, res.resolved_placement)
+        assert_eq(res_shifted.flipped_main, res.flipped_main)
+        assert_eq(res_shifted.flipped_cross, res.flipped_cross)
+        assert_eq(res_shifted.clamped_x, res.clamped_x)
+        assert_eq(res_shifted.clamped_y, res.clamped_y)
+        assert_eq(res_shifted.max_size, res.max_size)
+        assert_eq(res_shifted.rect.size(), res.rect.size())
+        assert_eq(res_shifted.x, res.x + shift_x)
+        assert_eq(res_shifted.y, res.y + shift_y)
+        assert_eq(res_shifted.arrow_offset, res.arrow_offset)
+        assert_eq(res_shifted.arrow_in_overlap, res.arrow_in_overlap)
+      }
     }
 
     exact_count += 1
@@ -2077,43 +2464,64 @@ test "REQ-05: deterministic fixed-seed randomized geometric fuzz invariants (3,0
     let placement = placements[rng.next_int(12)]
     let flip = policies[rng.next_int(4)]
 
-    let res = @overlay.compute_overlay_layout(
-      anchor,
-      overlay_size,
-      vp,
-      placement~,
-      main_offset~,
-      cross_offset~,
-      viewport_padding=pad,
-      flip~,
-      arrow_padding~,
-    )
-    assert_result_clean(res)
-    assert_placement_and_policy_invariants(placement, flip, res)
-    assert_eq(res.rect.width(), min_double(ov_w, res.max_size.width()))
-    assert_eq(res.rect.height(), min_double(ov_h, res.max_size.height()))
-
-    let (sx_min, sx_max, _) = expected_safe_bounds_1d(
+    let (sx_min, sx_max, sx_len) = expected_safe_bounds_1d(
       vp.min_x(),
       vp.max_x(),
       vp.width(),
       pad.left(),
       pad.right(),
     )
-    let (sy_min, sy_max, _) = expected_safe_bounds_1d(
+    let (sy_min, sy_max, sy_len) = expected_safe_bounds_1d(
       vp.min_y(),
       vp.max_y(),
       vp.height(),
       pad.top(),
       pad.bottom(),
     )
-    assert_true(res.rect.min_x() >= sx_min)
-    assert_true(res.rect.min_y() >= sy_min)
-    assert_true(res.rect.max_x() <= sx_max + 1.0e-9)
-    assert_true(res.rect.max_y() <= sy_max + 1.0e-9)
+    for
+      fit in [
+        @overlay.MainAxisFitPolicy::Shift,
+        @overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      ] {
+      let res = @overlay.compute_overlay_layout(
+        anchor,
+        overlay_size,
+        vp,
+        placement~,
+        main_offset~,
+        cross_offset~,
+        viewport_padding=pad,
+        flip~,
+        arrow_padding~,
+        main_axis_fit=fit,
+      )
+      assert_result_clean(res, fit~)
+      assert_placement_and_policy_invariants(placement, flip, res)
+      match fit {
+        @overlay.MainAxisFitPolicy::Shift => {
+          assert_eq(res.rect.width(), min_double(ov_w, sx_len))
+          assert_eq(res.rect.height(), min_double(ov_h, sy_len))
+          if ov_w > sx_len {
+            assert_eq(res.x, sx_min)
+          }
+          if ov_h > sy_len {
+            assert_eq(res.y, sy_min)
+          }
+        }
+        @overlay.MainAxisFitPolicy::ShrinkToAvailable => {
+          assert_eq(res.rect.width(), min_double(ov_w, res.max_size.width()))
+          assert_eq(res.rect.height(), min_double(ov_h, res.max_size.height()))
+        }
+      }
 
-    // Arrow overlap projection invariant remains STRICT (zero epsilon!) even on non-dyadic decimals
-    assert_arrow_invariant(anchor, res)
+      assert_true(res.rect.min_x() >= sx_min)
+      assert_true(res.rect.min_y() >= sy_min)
+      assert_true(res.rect.max_x() <= sx_max + 1.0e-9)
+      assert_true(res.rect.max_y() <= sy_max + 1.0e-9)
+
+      // Arrow overlap projection invariant remains STRICT (zero epsilon!) even on non-dyadic decimals
+      assert_arrow_invariant(anchor, res)
+    }
 
     frac_count += 1
   }
@@ -2255,38 +2663,448 @@ test "REQ-05: exhaustive adversarial extreme floats across all constructors, acc
       let (mo, co, ap) = adv_offsets[adv_count % adv_offsets.length()]
       let policy = policies[adv_count % policies.length()]
       for placement in @overlay.OverlayPlacement::all() {
-        let res = @overlay.compute_overlay_layout(
-          anchor,
-          sz,
-          vp,
-          placement~,
-          main_offset=mo,
-          cross_offset=co,
-          viewport_padding=pad,
-          flip=policy,
-          arrow_padding=ap,
-        )
-        assert_result_clean(res)
-        assert_placement_and_policy_invariants(placement, policy, res)
-        assert_arrow_invariant(anchor, res)
-        adv_count += 1
+        for
+          fit in [
+            @overlay.MainAxisFitPolicy::Shift,
+            @overlay.MainAxisFitPolicy::ShrinkToAvailable,
+          ] {
+          let res = @overlay.compute_overlay_layout(
+            anchor,
+            sz,
+            vp,
+            placement~,
+            main_offset=mo,
+            cross_offset=co,
+            viewport_padding=pad,
+            flip=policy,
+            arrow_padding=ap,
+            main_axis_fit=fit,
+          )
+          assert_result_clean(res, fit~)
+          assert_placement_and_policy_invariants(placement, policy, res)
+          assert_arrow_invariant(anchor, res)
+          adv_count += 1
+        }
       }
     }
   }
-  assert_eq(adv_count, 360)
+  assert_eq(adv_count, 720)
 
-  // Also test compute_overlay_layout_for_point with NaN / ±Inf / -0.0 / ±max_dbl
+  // Also test compute_overlay_layout_for_point with NaN / ±Inf / -0.0 / ±max_dbl under both policies
   for v in [nan, pos_inf, neg_inf, -0.0, sub_neg, max_dbl, -max_dbl] {
-    let r_pt = @overlay.compute_overlay_layout_for_point(
-      v,
-      v,
-      @overlay.OverlaySize::new(max_dbl, nan),
-      @overlay.OverlayRect::new(-1.0e308, -1.0e308, max_dbl, max_dbl),
-      main_offset=v,
-      cross_offset=v,
-      viewport_padding=@overlay.OverlayEdges::all(v),
-      arrow_padding=v,
-    )
-    assert_result_clean(r_pt)
+    for
+      fit in [
+        @overlay.MainAxisFitPolicy::Shift,
+        @overlay.MainAxisFitPolicy::ShrinkToAvailable,
+      ] {
+      let r_pt = @overlay.compute_overlay_layout_for_point(
+        v,
+        v,
+        @overlay.OverlaySize::new(max_dbl, nan),
+        @overlay.OverlayRect::new(-1.0e308, -1.0e308, max_dbl, max_dbl),
+        main_offset=v,
+        cross_offset=v,
+        viewport_padding=@overlay.OverlayEdges::all(v),
+        arrow_padding=v,
+        main_axis_fit=fit,
+      )
+      assert_result_clean(r_pt, fit~)
+    }
   }
+}
+
+///|
+test "REQ-4: default Shift preserves full size when flush at all 4 viewport edges vs ShrinkToAvailable clipping" {
+  let vp = @overlay.OverlayRect::new(0.0, 0.0, 800.0, 600.0)
+  let pad = @overlay.OverlayEdges::new(
+    top=20.0,
+    right=16.0,
+    bottom=24.0,
+    left=12.0,
+  )
+  // Safe bounds: X in [12, 784] (len 772), Y in [20, 576] (len 556)
+  let overlay = @overlay.OverlaySize::new(200.0, 150.0)
+
+  // 1. Flush bottom edge: avail_bottom == 0.0
+  let bottom_flush = @overlay.OverlayRect::new(300.0, 536.0, 80.0, 40.0)
+  let r_bot_default = @overlay.compute_overlay_layout(
+    bottom_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+  )
+  let r_bot_shift = @overlay.compute_overlay_layout(
+    bottom_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::Shift,
+  )
+  assert_eq(r_bot_default, r_bot_shift)
+  assert_result_clean(r_bot_default)
+  assert_eq(r_bot_default.max_size, @overlay.OverlaySize::new(772.0, 0.0))
+  assert_eq(
+    r_bot_default.rect,
+    @overlay.OverlayRect::new(300.0, 426.0, 200.0, 150.0),
+  )
+  assert_true(r_bot_default.clamped_y)
+  assert_false(r_bot_default.clamped_x)
+  assert_arrow_invariant(bottom_flush, r_bot_default)
+
+  let r_bot_shrink = @overlay.compute_overlay_layout(
+    bottom_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    r_bot_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(r_bot_shrink.max_size, @overlay.OverlaySize::new(772.0, 0.0))
+  assert_eq(
+    r_bot_shrink.rect,
+    @overlay.OverlayRect::new(300.0, 576.0, 200.0, 0.0),
+  )
+  assert_true(r_bot_shrink.clamped_y)
+
+  // 2. Flush top edge: avail_top == 0.0
+  let top_flush = @overlay.OverlayRect::new(300.0, 20.0, 80.0, 40.0)
+  let r_top_shift = @overlay.compute_overlay_layout(
+    top_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::TopCenter,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+  )
+  assert_result_clean(r_top_shift)
+  assert_eq(r_top_shift.max_size, @overlay.OverlaySize::new(772.0, 0.0))
+  assert_eq(
+    r_top_shift.rect,
+    @overlay.OverlayRect::new(240.0, 20.0, 200.0, 150.0),
+  )
+  assert_true(r_top_shift.clamped_y)
+
+  let r_top_shrink = @overlay.compute_overlay_layout(
+    top_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::TopCenter,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    r_top_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(
+    r_top_shrink.rect,
+    @overlay.OverlayRect::new(240.0, 20.0, 200.0, 0.0),
+  )
+
+  // 3. Flush right edge: avail_right == 0.0
+  let right_flush = @overlay.OverlayRect::new(724.0, 250.0, 60.0, 40.0)
+  let r_right_shift = @overlay.compute_overlay_layout(
+    right_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::RightStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+  )
+  assert_result_clean(r_right_shift)
+  assert_eq(r_right_shift.max_size, @overlay.OverlaySize::new(0.0, 556.0))
+  assert_eq(
+    r_right_shift.rect,
+    @overlay.OverlayRect::new(584.0, 250.0, 200.0, 150.0),
+  )
+  assert_true(r_right_shift.clamped_x)
+
+  let r_right_shrink = @overlay.compute_overlay_layout(
+    right_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::RightStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    r_right_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(
+    r_right_shrink.rect,
+    @overlay.OverlayRect::new(784.0, 250.0, 0.0, 150.0),
+  )
+
+  // 4. Flush left edge: avail_left == 0.0
+  let left_flush = @overlay.OverlayRect::new(12.0, 250.0, 60.0, 40.0)
+  let r_left_shift = @overlay.compute_overlay_layout(
+    left_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::LeftEnd,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+  )
+  assert_result_clean(r_left_shift)
+  assert_eq(r_left_shift.max_size, @overlay.OverlaySize::new(0.0, 556.0))
+  assert_eq(
+    r_left_shift.rect,
+    @overlay.OverlayRect::new(12.0, 140.0, 200.0, 150.0),
+  )
+  assert_true(r_left_shift.clamped_x)
+
+  let r_left_shrink = @overlay.compute_overlay_layout(
+    left_flush,
+    overlay,
+    vp,
+    placement=@overlay.OverlayPlacement::LeftEnd,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    r_left_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(
+    r_left_shrink.rect,
+    @overlay.OverlayRect::new(12.0, 140.0, 0.0, 150.0),
+  )
+
+  // 5. Oversized overlay (req > safe_main.len) clamps to safe_main.len and aligns to safe_main.min
+  let oversized = @overlay.OverlaySize::new(1200.0, 900.0)
+  let mid = @overlay.OverlayRect::new(300.0, 250.0, 80.0, 40.0)
+  let r_over_v = @overlay.compute_overlay_layout(
+    mid,
+    oversized,
+    vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+  )
+  assert_result_clean(r_over_v)
+  assert_eq(r_over_v.rect, @overlay.OverlayRect::new(12.0, 20.0, 772.0, 556.0))
+  // bottom avail = 576 - 290 = 286, top avail = 250 - 20 = 230 -> stays BottomStart, max_size.h = 286
+  assert_eq(r_over_v.resolved_placement, @overlay.OverlayPlacement::BottomStart)
+  assert_eq(r_over_v.max_size, @overlay.OverlaySize::new(772.0, 286.0))
+  assert_true(r_over_v.clamped_x)
+  assert_true(r_over_v.clamped_y)
+
+  let r_over_h = @overlay.compute_overlay_layout(
+    mid,
+    oversized,
+    vp,
+    placement=@overlay.OverlayPlacement::LeftStart,
+    viewport_padding=pad,
+  )
+  assert_result_clean(r_over_h)
+  assert_eq(r_over_h.rect, @overlay.OverlayRect::new(12.0, 20.0, 772.0, 556.0))
+  // left avail = 300 - 12 = 288, right avail = 784 - 380 = 404 -> flips to RightStart, max_size.w = 404
+  assert_eq(r_over_h.resolved_placement, @overlay.OverlayPlacement::RightStart)
+  assert_true(r_over_h.flipped_main)
+  assert_eq(r_over_h.max_size, @overlay.OverlaySize::new(404.0, 556.0))
+  assert_true(r_over_h.clamped_x)
+  assert_true(r_over_h.clamped_y)
+
+  // 6. compute_overlay_layout_for_point parity for both Shift (default) and ShrinkToAvailable on negative monitor
+  let neg_vp = @overlay.OverlayRect::new(-1920.0, -1080.0, 1920.0, 1080.0)
+  // Point flush at bottom-right safe edge of negative monitor: (-16, -24)
+  let r_pt_shift = @overlay.compute_overlay_layout_for_point(
+    -16.0,
+    -24.0,
+    overlay,
+    neg_vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+  )
+  let r_pt_shift_explicit = @overlay.compute_overlay_layout_for_point(
+    -16.0,
+    -24.0,
+    overlay,
+    neg_vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::Shift,
+  )
+  assert_eq(r_pt_shift, r_pt_shift_explicit)
+  assert_result_clean(r_pt_shift)
+  assert_eq(r_pt_shift.max_size, @overlay.OverlaySize::new(1892.0, 0.0))
+  assert_eq(
+    r_pt_shift.rect,
+    @overlay.OverlayRect::new(-216.0, -174.0, 200.0, 150.0),
+  )
+  assert_true(r_pt_shift.clamped_x)
+  assert_true(r_pt_shift.clamped_y)
+
+  let r_pt_shrink = @overlay.compute_overlay_layout_for_point(
+    -16.0,
+    -24.0,
+    overlay,
+    neg_vp,
+    placement=@overlay.OverlayPlacement::BottomStart,
+    viewport_padding=pad,
+    flip=@overlay.FlipAxisPolicy::None,
+    main_axis_fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_result_clean(
+    r_pt_shrink,
+    fit=@overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(r_pt_shrink.max_size, @overlay.OverlaySize::new(1892.0, 0.0))
+  assert_eq(
+    r_pt_shrink.rect,
+    @overlay.OverlayRect::new(-216.0, -24.0, 200.0, 0.0),
+  )
+}
+
+///|
+test "REQ-4: exhaustive 12 placements x 4 FlipAxisPolicy x 2 MainAxisFitPolicy matrix across positive & negative multi-monitor viewports" {
+  let pad = @overlay.OverlayEdges::new(
+    top=24.0,
+    right=16.0,
+    bottom=32.0,
+    left=20.0,
+  )
+  let pos_vp = @overlay.OverlayRect::new(0.0, 0.0, 800.0, 600.0)
+  // Safe pos_vp: X in [20, 784] (len 764), Y in [24, 568] (len 544)
+  let shift_x = -2560.0
+  let shift_y = -1440.0
+  let neg_vp = @overlay.OverlayRect::new(shift_x, shift_y, 800.0, 600.0)
+  let flip_policies : Array[@overlay.FlipAxisPolicy] = [
+    @overlay.FlipAxisPolicy::None,
+    @overlay.FlipAxisPolicy::MainOnly,
+    @overlay.FlipAxisPolicy::CrossOnly,
+    @overlay.FlipAxisPolicy::Both,
+  ]
+  let fit_policies : Array[@overlay.MainAxisFitPolicy] = [
+    @overlay.MainAxisFitPolicy::Shift,
+    @overlay.MainAxisFitPolicy::ShrinkToAvailable,
+  ]
+  let anchors : Array[(Double, Double, Double, Double)] = [
+    (20.0, 24.0, 40.0, 30.0), // flush top-left
+    (744.0, 538.0, 40.0, 30.0), // flush bottom-right
+    (360.0, 280.0, 80.0, 40.0), // center
+    (744.0, 24.0, 40.0, 30.0), // flush top-right
+    (20.0, 538.0, 40.0, 30.0), // flush bottom-left
+  ]
+  let sizes : Array[@overlay.OverlaySize] = [
+    @overlay.OverlaySize::new(220.0, 160.0), // fits safe viewport, overflows flush edges
+    @overlay.OverlaySize::new(900.0, 700.0), // exceeds safe viewport on both axes
+  ]
+
+  let mut total = 0
+  for a in anchors {
+    let (ax, ay, aw, ah) = a
+    let pos_anchor = @overlay.OverlayRect::new(ax, ay, aw, ah)
+    let neg_anchor = @overlay.OverlayRect::new(
+      ax + shift_x,
+      ay + shift_y,
+      aw,
+      ah,
+    )
+    for sz in sizes {
+      for placement in @overlay.OverlayPlacement::all() {
+        for flip in flip_policies {
+          let mut prev_max : @overlay.OverlaySize? = None
+          let mut prev_resolved : @overlay.OverlayPlacement? = None
+          for fit in fit_policies {
+            let r_pos = @overlay.compute_overlay_layout(
+              pos_anchor,
+              sz,
+              pos_vp,
+              placement~,
+              main_offset=6.0,
+              viewport_padding=pad,
+              flip~,
+              arrow_padding=12.0,
+              main_axis_fit=fit,
+            )
+            assert_result_clean(r_pos, fit~)
+            assert_placement_and_policy_invariants(placement, flip, r_pos)
+            assert_arrow_invariant(pos_anchor, r_pos)
+            assert_true(r_pos.rect.min_x() >= 20.0)
+            assert_true(r_pos.rect.max_x() <= 784.0)
+            assert_true(r_pos.rect.min_y() >= 24.0)
+            assert_true(r_pos.rect.max_y() <= 568.0)
+
+            // max_size and resolved_placement must be invariant across Shift vs ShrinkToAvailable
+            match prev_max {
+              Some(m) => assert_eq(r_pos.max_size, m)
+              None => prev_max = Some(r_pos.max_size)
+            }
+            match prev_resolved {
+              Some(p) => assert_eq(r_pos.resolved_placement, p)
+              None => prev_resolved = Some(r_pos.resolved_placement)
+            }
+
+            match fit {
+              @overlay.MainAxisFitPolicy::Shift => {
+                assert_eq(r_pos.rect.width(), min_double(sz.width(), 764.0))
+                assert_eq(r_pos.rect.height(), min_double(sz.height(), 544.0))
+                if sz.width() > 764.0 {
+                  assert_eq(r_pos.x, 20.0)
+                }
+                if sz.height() > 544.0 {
+                  assert_eq(r_pos.y, 24.0)
+                }
+              }
+              @overlay.MainAxisFitPolicy::ShrinkToAvailable => {
+                assert_eq(
+                  r_pos.rect.width(),
+                  min_double(sz.width(), r_pos.max_size.width()),
+                )
+                assert_eq(
+                  r_pos.rect.height(),
+                  min_double(sz.height(), r_pos.max_size.height()),
+                )
+              }
+            }
+
+            // Exact translation invariance on negative multi-monitor viewport
+            let r_neg = @overlay.compute_overlay_layout(
+              neg_anchor,
+              sz,
+              neg_vp,
+              placement~,
+              main_offset=6.0,
+              viewport_padding=pad,
+              flip~,
+              arrow_padding=12.0,
+              main_axis_fit=fit,
+            )
+            assert_result_clean(r_neg, fit~)
+            assert_eq(r_neg.resolved_placement, r_pos.resolved_placement)
+            assert_eq(r_neg.flipped_main, r_pos.flipped_main)
+            assert_eq(r_neg.flipped_cross, r_pos.flipped_cross)
+            assert_eq(r_neg.clamped_x, r_pos.clamped_x)
+            assert_eq(r_neg.clamped_y, r_pos.clamped_y)
+            assert_eq(r_neg.max_size, r_pos.max_size)
+            assert_eq(r_neg.rect.size(), r_pos.rect.size())
+            assert_eq(r_neg.x, r_pos.x + shift_x)
+            assert_eq(r_neg.y, r_pos.y + shift_y)
+            assert_eq(r_neg.arrow_offset, r_pos.arrow_offset)
+            assert_eq(r_neg.arrow_in_overlap, r_pos.arrow_in_overlap)
+            assert_arrow_invariant(neg_anchor, r_neg)
+
+            total += 2
+          }
+        }
+      }
+    }
+  }
+  // 5 anchors * 2 sizes * 12 placements * 4 flips * 2 fits * 2 monitors = 1920
+  assert_eq(total, 1920)
 }

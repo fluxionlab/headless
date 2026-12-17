@@ -1470,3 +1470,254 @@ test "FenwickHeights + SpanMaxTree + compute_anchor_scroll_adjustment end-to-end
     0.0,
   )
 }
+
+///|
+test "REQ-2: FenwickHeights catastrophic cancellation and +Infinity overflow recovery" {
+  // 1. Catastrophic cancellation: 1.0e18 -> 10.0 via set_size.
+  let tree = @fenwick.FenwickHeights::from_sizes([
+    10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0,
+  ])
+  assert_true(tree.set_size(0, 1.0e18))
+  assert_true(tree.set_size(0, 10.0))
+  assert_matches_naive(tree, [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0])
+  assert_eq(tree.total_size(), 80.0)
+  assert_eq(tree.index_at_offset(25.0), 2)
+  assert_eq(tree.index_at_offset(55.0), 5)
+
+  // 2. Catastrophic cancellation: 1.0e18 -> 0.0 via set_size.
+  assert_true(tree.set_size(0, 1.0e18))
+  assert_true(tree.set_size(0, 0.0))
+  assert_matches_naive(tree, [0.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0])
+  assert_eq(tree.total_size(), 70.0)
+  assert_eq(tree.index_at_offset(15.0), 2)
+
+  // 3. Catastrophic cancellation via swap (both directions).
+  let swap_tree = @fenwick.FenwickHeights::from_sizes([
+    1.0e18, 10.0, 20.0, 30.0,
+  ])
+  assert_true(swap_tree.swap(0, 3))
+  assert_eq(swap_tree.offset_of(1), 30.0)
+  assert_eq(swap_tree.offset_of(2), 40.0)
+  assert_eq(swap_tree.offset_of(3), 60.0)
+  assert_eq(swap_tree.index_at_offset(35.0), 1)
+  assert_eq(swap_tree.index_at_offset(50.0), 2)
+  assert_true(swap_tree.swap(0, 3))
+  assert_true(swap_tree.set_size(0, 5.0))
+  assert_matches_naive(swap_tree, [5.0, 10.0, 20.0, 30.0])
+
+  // 4. Finite huge accumulation overflowing to +Infinity then recovering:
+  //    4a. Partial drop (1e308 -> 5e307, ratio 2 < 1e12) must un-poison +Infinity.
+  let inf_tree = @fenwick.FenwickHeights::from_sizes([10.0, 20.0, 30.0, 40.0])
+  assert_true(inf_tree.set_size(0, 1.0e308))
+  assert_true(inf_tree.set_size(1, 1.0e308))
+  assert_true(inf_tree.total_size().is_inf())
+  assert_true(inf_tree.set_size(0, 5.0e307))
+  assert_false(inf_tree.total_size().is_inf())
+  assert_false(inf_tree.total_size().is_nan())
+  assert_eq(inf_tree.offset_of(2), 1.5e308)
+  assert_true(inf_tree.set_size(0, 10.0))
+  assert_true(inf_tree.set_size(1, 20.0))
+  assert_matches_naive(inf_tree, [10.0, 20.0, 30.0, 40.0])
+  assert_eq(inf_tree.index_at_offset(55.0), 2)
+
+  //    4b. +Infinity recovery via swap with 5.0e307 (ratio 2 < 1e12).
+  let inf_swap = @fenwick.FenwickHeights::from_sizes([
+    1.0e308, 1.0e308, 5.0e307, 10.0,
+  ])
+  assert_true(inf_swap.offset_of(2).is_inf())
+  assert_true(inf_swap.swap(1, 2))
+  assert_false(inf_swap.offset_of(2).is_inf())
+  assert_eq(inf_swap.offset_of(2), 1.5e308)
+  assert_true(inf_swap.set_size(0, 10.0))
+  assert_true(inf_swap.set_size(1, 20.0))
+  assert_true(inf_swap.set_size(2, 30.0))
+  assert_matches_naive(inf_swap, [10.0, 20.0, 30.0, 10.0])
+
+  // 5. Multi-element 1e16 scale drop and stepped 1e18 -> 1e9 -> 10.0 drop recover exact prefix sums.
+  let multi_tree = @fenwick.FenwickHeights::from_sizes([
+    6.0e15, 6.0e15, 10.0, 20.0,
+  ])
+  assert_true(multi_tree.set_size(0, 10.0))
+  assert_true(multi_tree.set_size(1, 10.0))
+  assert_matches_naive(multi_tree, [10.0, 10.0, 10.0, 20.0])
+
+  let stepped = @fenwick.FenwickHeights::from_sizes([10.0, 10.0, 10.0, 10.0])
+  assert_true(stepped.set_size(0, 1.0e18))
+  assert_true(stepped.set_size(0, 1.0e9))
+  assert_eq(stepped.offset_of(2), 1_000_000_010.0)
+  assert_eq(stepped.total_size(), 1_000_000_030.0)
+  assert_true(stepped.set_size(0, 10.0))
+  assert_matches_naive(stepped, [10.0, 10.0, 10.0, 10.0])
+}
+
+///|
+fn naive_query_max(
+  spans : Array[Double],
+  start : Int32,
+  end : Int32,
+) -> Double {
+  let n = spans.length()
+  if n == 0 {
+    return 0.0
+  }
+  let l = if start < 0 { 0 } else if start > n { n } else { start }
+  let r = if end < 0 { 0 } else if end > n { n } else { end }
+  let mut best = 0.0
+  for i = l; i < r; i = i + 1 {
+    if spans[i] > best {
+      best = spans[i]
+    }
+  }
+  best
+}
+
+///|
+test "REQ-1: SpanMaxTree::query_max boundaries, clamping, exhaustive small sizes, and randomized differential" {
+  let int_min : Int32 = -2_147_483_648
+  let int_max : Int32 = 2_147_483_647
+
+  // 1. Empty tree returns +0.0 for all ranges including Int32 extremes.
+  let empty = @fenwick.SpanMaxTree::new(0, 100.0)
+  let empty_ranges : Array[(Int32, Int32)] = [
+    (0, 0),
+    (0, 1),
+    (-5, 5),
+    (5, -5),
+    (int_min, int_max),
+    (int_max, int_min),
+  ]
+  for i = 0; i < empty_ranges.length(); i = i + 1 {
+    let (s, e) = empty_ranges[i]
+    let got = empty.query_max(s, e)
+    assert_non_neg_finite_no_neg_zero(got)
+    assert_eq(got, 0.0)
+  }
+
+  // 2. Single-element tree.
+  let single = @fenwick.SpanMaxTree::from_spans([75.5])
+  assert_eq(single.query_max(0, 1), 75.5)
+  assert_eq(single.query_max(-10, 10), 75.5)
+  assert_eq(single.query_max(int_min, int_max), 75.5)
+  assert_eq(single.query_max(0, 0), 0.0)
+  assert_eq(single.query_max(1, 1), 0.0)
+  assert_eq(single.query_max(1, 0), 0.0)
+  assert_eq(single.query_max(-5, 0), 0.0)
+  assert_eq(single.query_max(1, 5), 0.0)
+  assert_eq(single.query_max(int_max, int_min), 0.0)
+
+  // 3. Exhaustive all (start, end) pairs for n = 1..17 (spans power-of-two & non-power-of-two capacities).
+  let rng_small : Ref[UInt32] = { val: 0x1234_5678U, }
+  for n = 1; n <= 17; n = n + 1 {
+    let spans : Array[Double] = Array(capacity=n)
+    for i = 0; i < n; i = i + 1 {
+      let v = if i % 4 == 0 {
+        0.0
+      } else {
+        (bb_rand_int(rng_small, 1_000) + 1).to_double() * 0.25
+      }
+      spans.push(v)
+    }
+    let tree = @fenwick.SpanMaxTree::from_spans(spans)
+    assert_eq(tree.query_max(0, n), tree.max_span())
+    assert_eq(tree.query_max(int_min, int_max), tree.max_span())
+    assert_eq(tree.query_max(int_max, int_min), 0.0)
+    for s = -2; s <= n + 2; s = s + 1 {
+      for e = -2; e <= n + 2; e = e + 1 {
+        assert_eq(tree.query_max(s, e), naive_query_max(spans, s, e))
+      }
+    }
+  }
+
+  // 4. Randomized differential test interleaving mutations + random range queries.
+  let rng : Ref[UInt32] = { val: 0xA1B2_C3D4U, }
+  let naive : Array[Double] = [12.0, 0.0, 250.5, 90.0, 250.5, 18.25, 400.0]
+  let tree = @fenwick.SpanMaxTree::from_spans(naive)
+  for step = 0; step < 250; step = step + 1 {
+    let op = bb_rand_int(rng, 5)
+    let n = naive.length()
+    if op == 0 && n > 0 {
+      let idx = bb_rand_int(rng, n)
+      let v = if step % 7 == 0 {
+        0.0
+      } else {
+        (bb_rand_int(rng, 2_000) + 1).to_double() * 0.5
+      }
+      ignore(tree.set_span(idx, v))
+      naive[idx] = v
+    } else if op == 1 && n > 0 {
+      let a = bb_rand_int(rng, n)
+      let b = bb_rand_int(rng, n)
+      assert_true(tree.swap(a, b))
+      let tmp = naive[a]
+      naive[a] = naive[b]
+      naive[b] = tmp
+    } else if op == 2 {
+      let start = if n == 0 { 0 } else { bb_rand_int(rng, n + 1) }
+      let max_del = n - start
+      let del = if max_del == 0 { 0 } else { bb_rand_int(rng, max_del + 1) }
+      let ins_len = if n > 40 { 0 } else { bb_rand_int(rng, 6) }
+      let ins : Array[Double] = Array(capacity=ins_len)
+      for i = 0; i < ins_len; i = i + 1 {
+        ins.push(bb_rand_int(rng, 1_000).to_double() * 0.25)
+      }
+      assert_true(tree.splice(start, del, ins))
+      let next : Array[Double] = Array(capacity=n - del + ins_len)
+      for i = 0; i < start; i = i + 1 {
+        next.push(naive[i])
+      }
+      for i = 0; i < ins_len; i = i + 1 {
+        next.push(ins[i])
+      }
+      for i = start + del; i < n; i = i + 1 {
+        next.push(naive[i])
+      }
+      naive.clear()
+      for i = 0; i < next.length(); i = i + 1 {
+        naive.push(next[i])
+      }
+    } else if op == 3 && n >= 2 {
+      let lim = bb_rand_int(rng, n) + 1
+      let max_s = n - lim + 1
+      let s = bb_rand_int(rng, max_s)
+      let ns = bb_rand_int(rng, max_s)
+      let info = @delta.ReorderInfo::from_reposition(s, ns, lim)
+      assert_true(tree.apply_reorder(info))
+      info.apply_to_array(naive)
+    } else if op == 4 && step % 50 == 0 {
+      let m = bb_rand_int(rng, 12)
+      let fresh : Array[Double] = Array(capacity=m)
+      for i = 0; i < m; i = i + 1 {
+        fresh.push(bb_rand_int(rng, 500).to_double() * 0.5)
+      }
+      tree.replace_all(fresh)
+      naive.clear()
+      for i = 0; i < m; i = i + 1 {
+        naive.push(fresh[i])
+      }
+    }
+
+    let cur_n = naive.length()
+    assert_eq(tree.query_max(0, cur_n), tree.max_span())
+    for q = 0; q < 20; q = q + 1 {
+      let s = bb_rand_int(rng, cur_n + 6) - 3
+      let e = bb_rand_int(rng, cur_n + 6) - 3
+      assert_eq(tree.query_max(s, e), naive_query_max(naive, s, e))
+    }
+  }
+
+  // 5. 100k tree targeted sub-range queries around known peaks.
+  let big_n : Int32 = 100_000
+  let big = @fenwick.SpanMaxTree::new(big_n, 80.0)
+  assert_true(big.set_span(7, 9_500.0))
+  assert_true(big.set_span(32_768, 7_200.5))
+  assert_true(big.set_span(65_535, 6_100.25))
+  assert_true(big.set_span(99_999, 4_123.75))
+  assert_eq(big.query_max(0, 7), 80.0)
+  assert_eq(big.query_max(0, 8), 9_500.0)
+  assert_eq(big.query_max(8, 32_768), 80.0)
+  assert_eq(big.query_max(8, 32_769), 7_200.5)
+  assert_eq(big.query_max(32_769, 65_536), 6_100.25)
+  assert_eq(big.query_max(65_536, 99_999), 80.0)
+  assert_eq(big.query_max(65_536, 100_000), 4_123.75)
+  assert_eq(big.query_max(int_min, int_max), 9_500.0)
+}

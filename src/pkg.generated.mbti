@@ -14,9 +14,9 @@ pub fn clamp_offset(String, Int32) -> Int32
 
 pub fn compute_anchor_scroll_adjustment(current_scroll_offset~ : Double, anchor_old_offset~ : Double, anchor_new_offset~ : Double, max_scroll~ : Double, preserve_at_top? : Bool) -> Double
 
-pub fn compute_overlay_layout(@overlay.OverlayRect, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double) -> @overlay.OverlayLayoutResult
+pub fn compute_overlay_layout(@overlay.OverlayRect, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double, main_axis_fit? : @overlay.MainAxisFitPolicy) -> @overlay.OverlayLayoutResult
 
-pub fn compute_overlay_layout_for_point(Double, Double, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double) -> @overlay.OverlayLayoutResult
+pub fn compute_overlay_layout_for_point(Double, Double, @overlay.OverlaySize, @overlay.OverlayRect, placement? : @overlay.OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : @overlay.OverlayEdges, flip? : @overlay.FlipAxisPolicy, arrow_padding? : Double, main_axis_fit? : @overlay.MainAxisFitPolicy) -> @overlay.OverlayLayoutResult
 
 pub fn grapheme_count(String) -> Int32
 

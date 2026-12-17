@@ -1,4 +1,23 @@
 ///|
+#derive(Eq)
+priv enum GcbClass {
+  CR
+  LF
+  Control
+  Extend
+  ZWJ
+  RegionalIndicator
+  Prepend
+  SpacingMark
+  L
+  V
+  T
+  LV
+  LVT
+  Other
+}
+
+///|
 /// UAX #29 `Grapheme_Cluster_Break = Control` (excluding CR `0x000D`,
 /// LF `0x000A`, ZWNJ `0x200C`, and ZWJ `0x200D`). Lone surrogates are also
 /// treated as Control so they never merge across combining marks.
@@ -69,6 +88,19 @@ fn is_gcb_extend(cp : Int32) -> Bool {
   (cp >= 0x0951 && cp <= 0x0957) ||
   cp == 0x0962 ||
   cp == 0x0963 ||
+  cp == 0x09BE || // Bengali vowel sign AA (Other_Grapheme_Extend)
+  cp == 0x09D7 || // Bengali AU length mark (Other_Grapheme_Extend)
+  cp == 0x0B3E || // Oriya vowel sign AA (Other_Grapheme_Extend)
+  cp == 0x0B57 || // Oriya AU length mark (Other_Grapheme_Extend)
+  cp == 0x0BBE || // Tamil vowel sign AA (Other_Grapheme_Extend)
+  cp == 0x0BD7 || // Tamil AU length mark (Other_Grapheme_Extend)
+  cp == 0x0CC2 || // Kannada vowel sign UU (Other_Grapheme_Extend)
+  cp == 0x0CD5 || // Kannada length mark (Other_Grapheme_Extend)
+  cp == 0x0CD6 || // Kannada AI length mark (Other_Grapheme_Extend)
+  cp == 0x0D3E || // Malayalam vowel sign AA (Other_Grapheme_Extend)
+  cp == 0x0D57 || // Malayalam AU length mark (Other_Grapheme_Extend)
+  cp == 0x0DCF || // Sinhala vowel sign Aela-pilla (Other_Grapheme_Extend)
+  cp == 0x0DDF || // Sinhala vowel sign Gayanukitta (Other_Grapheme_Extend)
   cp == 0x0E31 ||
   (cp >= 0x0E34 && cp <= 0x0E3A) || // Thai combining marks
   (cp >= 0x0E47 && cp <= 0x0E4E) ||
@@ -86,6 +118,130 @@ fn is_gcb_extend(cp : Int32) -> Bool {
   (cp >= 0x1F3FB && cp <= 0x1F3FF) || // Emoji Fitzpatrick skin-tone modifiers
   (cp >= 0xE0020 && cp <= 0xE007F) || // Tag characters
   (cp >= 0xE0100 && cp <= 0xE01EF) // Variation Selectors Supplement
+}
+
+///|
+/// UAX #29 `Grapheme_Cluster_Break = SpacingMark` (`GB9a`: `× SpacingMark`),
+/// covering Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu,
+/// Kannada, Malayalam, Sinhala, Thai/Lao, Tibetan, Myanmar, and Khmer spacing
+/// marks. Strictly disjoint from `is_gcb_extend`, `is_gcb_control`,
+/// `is_gcb_prepend`, and `is_extended_pictographic`.
+fn is_gcb_spacing_mark(cp : Int32) -> Bool {
+  // Devanagari
+  cp == 0x0903 ||
+  cp == 0x093B ||
+  (cp >= 0x093E && cp <= 0x0940) ||
+  (cp >= 0x0949 && cp <= 0x094C) ||
+  cp == 0x094E ||
+  cp == 0x094F ||
+  // Bengali
+  cp == 0x0982 ||
+  cp == 0x0983 ||
+  cp == 0x09BF ||
+  cp == 0x09C0 ||
+  cp == 0x09C7 ||
+  cp == 0x09C8 ||
+  cp == 0x09CB ||
+  cp == 0x09CC ||
+  // Gurmukhi
+  cp == 0x0A03 ||
+  (cp >= 0x0A3E && cp <= 0x0A40) ||
+  // Gujarati
+  cp == 0x0A83 ||
+  (cp >= 0x0ABE && cp <= 0x0AC0) ||
+  cp == 0x0AC9 ||
+  cp == 0x0ACB ||
+  cp == 0x0ACC ||
+  // Oriya
+  cp == 0x0B02 ||
+  cp == 0x0B03 ||
+  cp == 0x0B40 ||
+  cp == 0x0B47 ||
+  cp == 0x0B48 ||
+  cp == 0x0B4B ||
+  cp == 0x0B4C ||
+  // Tamil
+  cp == 0x0BBF ||
+  cp == 0x0BC1 ||
+  cp == 0x0BC2 ||
+  (cp >= 0x0BC6 && cp <= 0x0BC8) ||
+  (cp >= 0x0BCA && cp <= 0x0BCC) ||
+  // Telugu
+  (cp >= 0x0C01 && cp <= 0x0C03) ||
+  (cp >= 0x0C41 && cp <= 0x0C44) ||
+  // Kannada
+  cp == 0x0C82 ||
+  cp == 0x0C83 ||
+  cp == 0x0CBE ||
+  cp == 0x0CC0 ||
+  cp == 0x0CC1 ||
+  cp == 0x0CC3 ||
+  cp == 0x0CC4 ||
+  cp == 0x0CC7 ||
+  cp == 0x0CC8 ||
+  cp == 0x0CCA ||
+  cp == 0x0CCB ||
+  cp == 0x0CF3 ||
+  // Malayalam
+  cp == 0x0D02 ||
+  cp == 0x0D03 ||
+  cp == 0x0D3F ||
+  cp == 0x0D40 ||
+  (cp >= 0x0D46 && cp <= 0x0D48) ||
+  (cp >= 0x0D4A && cp <= 0x0D4C) ||
+  // Sinhala
+  cp == 0x0D82 ||
+  cp == 0x0D83 ||
+  cp == 0x0DD0 ||
+  cp == 0x0DD1 ||
+  (cp >= 0x0DD8 && cp <= 0x0DDE) ||
+  cp == 0x0DF2 ||
+  cp == 0x0DF3 ||
+  // Thai & Lao
+  cp == 0x0E33 ||
+  cp == 0x0EB3 ||
+  // Tibetan
+  cp == 0x0F3E ||
+  cp == 0x0F3F ||
+  cp == 0x0F7F ||
+  // Myanmar
+  cp == 0x1031 ||
+  cp == 0x103B ||
+  cp == 0x103C ||
+  cp == 0x1056 ||
+  cp == 0x1057 ||
+  cp == 0x1084 ||
+  // Khmer
+  cp == 0x17B6 ||
+  (cp >= 0x17BE && cp <= 0x17C5) ||
+  cp == 0x17C7 ||
+  cp == 0x17C8
+}
+
+///|
+/// UAX #29 `Grapheme_Cluster_Break = Prepend` (`GB9b`: `Prepend ×`), covering
+/// Arabic number signs, Syriac abbreviation mark, Malayalam dot reph, Kaithi,
+/// Sharada, Dives Akuru, Zanabazar Square, Soyombo, Masaram Gondi, and Kawi
+/// prepend characters. Strictly disjoint from `is_gcb_control`, `is_gcb_extend`,
+/// `is_gcb_spacing_mark`, and `is_extended_pictographic`.
+fn is_gcb_prepend(cp : Int32) -> Bool {
+  (cp >= 0x0600 && cp <= 0x0605) ||
+  cp == 0x06DD ||
+  cp == 0x070F ||
+  cp == 0x0890 ||
+  cp == 0x0891 ||
+  cp == 0x08E2 ||
+  cp == 0x0D4E ||
+  cp == 0x110BD ||
+  cp == 0x110CD ||
+  cp == 0x111C2 ||
+  cp == 0x111C3 ||
+  cp == 0x1193F ||
+  cp == 0x11941 ||
+  cp == 0x11A3A ||
+  (cp >= 0x11A84 && cp <= 0x11A89) ||
+  cp == 0x11D46 ||
+  cp == 0x11F02
 }
 
 ///|
@@ -207,8 +363,54 @@ fn is_hangul_lvt(cp : Int32) -> Bool {
 }
 
 ///|
+/// Single authoritative UAX #29 `Grapheme_Cluster_Break` classifier shared by
+/// both `is_grapheme_boundary` and `scan_next_cluster_from_boundary`.
+fn classify_gcb(cp : Int32) -> GcbClass {
+  if cp == 0x000D {
+    return GcbClass::CR
+  }
+  if cp == 0x000A {
+    return GcbClass::LF
+  }
+  if is_gcb_zwj(cp) {
+    return GcbClass::ZWJ
+  }
+  if is_gcb_regional_indicator(cp) {
+    return GcbClass::RegionalIndicator
+  }
+  if is_gcb_extend(cp) {
+    return GcbClass::Extend
+  }
+  if is_gcb_control(cp) {
+    return GcbClass::Control
+  }
+  if is_gcb_spacing_mark(cp) {
+    return GcbClass::SpacingMark
+  }
+  if is_gcb_prepend(cp) {
+    return GcbClass::Prepend
+  }
+  if is_hangul_l(cp) {
+    return GcbClass::L
+  }
+  if is_hangul_v(cp) {
+    return GcbClass::V
+  }
+  if is_hangul_t(cp) {
+    return GcbClass::T
+  }
+  if is_hangul_lv(cp) {
+    return GcbClass::LV
+  }
+  if is_hangul_lvt(cp) {
+    return GcbClass::LVT
+  }
+  GcbClass::Other
+}
+
+///|
 /// Single authoritative grapheme-cluster boundary predicate at UTF-16
-/// code-unit index `offset`, implementing a practical UAX #29 rule subset:
+/// code-unit index `offset`, implementing a practical UAX #29 rule set:
 ///
 /// Covered rules:
 /// - UTF-16 surrogate-pair integrity (never splits a valid surrogate pair)
@@ -219,19 +421,20 @@ fn is_hangul_lvt(cp : Int32) -> Bool {
 /// - `GB6` / `GB7` / `GB8`: Hangul syllable composition (`L`, `V`, `T`, `LV`, `LVT`)
 /// - `GB9`: `× (Extend | ZWJ)` covering combining diacritical marks, variation
 ///   selectors (`VS1–VS16` and supplement), emoji Fitzpatrick skin-tone
-///   modifiers, keycap `U+20E3`, ZWNJ/ZWJ, Japanese voiced marks, and emoji tag
-///   sequences
+///   modifiers, keycap `U+20E3`, ZWNJ/ZWJ, Japanese voiced marks, Indic
+///   `Other_Grapheme_Extend`, and emoji tag sequences
+/// - `GB9a`: `× SpacingMark` (Devanagari, Bengali, Tamil, and other Indic/SEA spacing marks)
+/// - `GB9b`: `Prepend ×` (Arabic, Syriac, Malayalam, Kaithi, and Brahmic prepend marks)
 /// - `GB11`: Emoji ZWJ sequences (`Extended_Pictographic Extend* ZWJ × Extended_Pictographic`)
 /// - `GB12` / `GB13`: Regional Indicator flag pairs (`U+1F1E6..=U+1F1FF`)
 /// - `GB999`: `Any ÷ Any`
 ///
 /// Explicitly NOT included (zero-table lightweight subset):
-/// - Brahmic `SpacingMark` / `Prepend` tables (`GB9a` / `GB9b`)
 /// - Indic conjunct cluster (`InCB`) tables (`GB9c`)
 ///
-/// All grapheme snapping and stepping functions in this package derive from
-/// this predicate, guaranteeing strict round-trip symmetry across all covered
-/// grapheme boundaries.
+/// All grapheme snapping, stepping, and linear forward scanning functions in
+/// this package agree 100% with this predicate, guaranteeing strict round-trip
+/// symmetry across all covered grapheme boundaries.
 pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
   let len = text.length()
   if offset < 0 || offset > len {
@@ -247,43 +450,58 @@ pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
   }
   let (prev_cp, prev_start) = decode_scalar_before(text, offset)
   let curr_cp = decode_scalar_at(text, offset)
+  let prev_gcb = classify_gcb(prev_cp)
+  let curr_gcb = classify_gcb(curr_cp)
   // GB4: (Control | CR | LF) ÷
-  if prev_cp == 0x000D || prev_cp == 0x000A || is_gcb_control(prev_cp) {
+  if prev_gcb == GcbClass::CR ||
+    prev_gcb == GcbClass::LF ||
+    prev_gcb == GcbClass::Control {
     return true
   }
   // GB5: ÷ (Control | CR | LF)
-  if curr_cp == 0x000D || curr_cp == 0x000A || is_gcb_control(curr_cp) {
+  if curr_gcb == GcbClass::CR ||
+    curr_gcb == GcbClass::LF ||
+    curr_gcb == GcbClass::Control {
     return true
   }
   // GB6: L × (L | V | LV | LVT)
-  if is_hangul_l(prev_cp) &&
+  if prev_gcb == GcbClass::L &&
     (
-      is_hangul_l(curr_cp) ||
-      is_hangul_v(curr_cp) ||
-      is_hangul_lv(curr_cp) ||
-      is_hangul_lvt(curr_cp)
+      curr_gcb == GcbClass::L ||
+      curr_gcb == GcbClass::V ||
+      curr_gcb == GcbClass::LV ||
+      curr_gcb == GcbClass::LVT
     ) {
     return false
   }
   // GB7: (LV | V) × (V | T)
-  if (is_hangul_lv(prev_cp) || is_hangul_v(prev_cp)) &&
-    (is_hangul_v(curr_cp) || is_hangul_t(curr_cp)) {
+  if (prev_gcb == GcbClass::LV || prev_gcb == GcbClass::V) &&
+    (curr_gcb == GcbClass::V || curr_gcb == GcbClass::T) {
     return false
   }
   // GB8: (LVT | T) × T
-  if (is_hangul_lvt(prev_cp) || is_hangul_t(prev_cp)) && is_hangul_t(curr_cp) {
+  if (prev_gcb == GcbClass::LVT || prev_gcb == GcbClass::T) &&
+    curr_gcb == GcbClass::T {
     return false
   }
   // GB9: × (Extend | ZWJ)
-  if is_gcb_extend(curr_cp) || is_gcb_zwj(curr_cp) {
+  if curr_gcb == GcbClass::Extend || curr_gcb == GcbClass::ZWJ {
+    return false
+  }
+  // GB9a: × SpacingMark
+  if curr_gcb == GcbClass::SpacingMark {
+    return false
+  }
+  // GB9b: Prepend ×
+  if prev_gcb == GcbClass::Prepend {
     return false
   }
   // GB11: \p{Extended_Pictographic} Extend* ZWJ × \p{Extended_Pictographic}
-  if is_gcb_zwj(prev_cp) && is_extended_pictographic(curr_cp) {
+  if prev_gcb == GcbClass::ZWJ && is_extended_pictographic(curr_cp) {
     let mut scan = prev_start
     while scan > 0 {
       let (cp, start) = decode_scalar_before(text, scan)
-      if is_gcb_extend(cp) {
+      if classify_gcb(cp) == GcbClass::Extend {
         scan = start
       } else {
         return !is_extended_pictographic(cp)
@@ -292,12 +510,13 @@ pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
     return true
   }
   // GB12 / GB13: pair Regional Indicators from the start of the contiguous RI run.
-  if is_gcb_regional_indicator(prev_cp) && is_gcb_regional_indicator(curr_cp) {
+  if prev_gcb == GcbClass::RegionalIndicator &&
+    curr_gcb == GcbClass::RegionalIndicator {
     let mut ri_count : Int32 = 1
     let mut scan = prev_start
     while scan > 0 {
       let (cp, start) = decode_scalar_before(text, scan)
-      if is_gcb_regional_indicator(cp) {
+      if classify_gcb(cp) == GcbClass::RegionalIndicator {
         ri_count = ri_count + 1
         scan = start
       } else {
@@ -311,10 +530,127 @@ pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
 }
 
 ///|
+/// Forward single-pass UAX #29 cluster scanner starting at a known grapheme
+/// boundary `start` (`0 <= start < text.length()`), returning
+/// `(next_boundary, decoded_code_point_steps)`.
+///
+/// Runs in strict `O(cluster_len)` time without ever scanning backward across
+/// preceding Regional Indicator runs, while maintaining 100% rule parity with
+/// `is_grapheme_boundary`.
+fn scan_next_cluster_with_steps(
+  text : String,
+  start : Int32,
+) -> (Int32, Int32) {
+  let len = text.length()
+  if start >= len {
+    return (len, 0)
+  }
+  let (cp0, next0) = decode_code_point_at(text, start)
+  let mut steps : Int32 = 1
+  let mut pos = next0
+  let mut prev_gcb = classify_gcb(cp0)
+  let mut in_ext_pict = is_extended_pictographic(cp0)
+  let mut after_ext_pict_zwj = false
+  let mut ri_odd = prev_gcb == GcbClass::RegionalIndicator
+  while pos < len {
+    let (cp, next_p) = decode_code_point_at(text, pos)
+    steps = steps + 1
+    let curr_gcb = classify_gcb(cp)
+    let curr_ext_pict = is_extended_pictographic(cp)
+    let join = if prev_gcb == GcbClass::CR && curr_gcb == GcbClass::LF {
+      true
+    } else if prev_gcb == GcbClass::Control ||
+      prev_gcb == GcbClass::CR ||
+      prev_gcb == GcbClass::LF {
+      false
+    } else if curr_gcb == GcbClass::Control ||
+      curr_gcb == GcbClass::CR ||
+      curr_gcb == GcbClass::LF {
+      false
+    } else if prev_gcb == GcbClass::L &&
+      (
+        curr_gcb == GcbClass::L ||
+        curr_gcb == GcbClass::V ||
+        curr_gcb == GcbClass::LV ||
+        curr_gcb == GcbClass::LVT
+      ) {
+      true
+    } else if (prev_gcb == GcbClass::LV || prev_gcb == GcbClass::V) &&
+      (curr_gcb == GcbClass::V || curr_gcb == GcbClass::T) {
+      true
+    } else if (prev_gcb == GcbClass::LVT || prev_gcb == GcbClass::T) &&
+      curr_gcb == GcbClass::T {
+      true
+    } else if curr_gcb == GcbClass::Extend || curr_gcb == GcbClass::ZWJ {
+      true
+    } else if curr_gcb == GcbClass::SpacingMark {
+      true
+    } else if prev_gcb == GcbClass::Prepend {
+      true
+    } else if after_ext_pict_zwj && curr_ext_pict {
+      true
+    } else if ri_odd && curr_gcb == GcbClass::RegionalIndicator {
+      true
+    } else {
+      false
+    }
+    if !join {
+      return (pos, steps)
+    }
+    pos = next_p
+    if curr_gcb == GcbClass::Extend {
+      after_ext_pict_zwj = false
+    } else if curr_gcb == GcbClass::ZWJ {
+      after_ext_pict_zwj = in_ext_pict
+      in_ext_pict = false
+    } else if curr_ext_pict {
+      in_ext_pict = true
+      after_ext_pict_zwj = false
+    } else {
+      in_ext_pict = false
+      after_ext_pict_zwj = false
+    }
+    if curr_gcb == GcbClass::RegionalIndicator {
+      ri_odd = !ri_odd
+    } else {
+      ri_odd = false
+    }
+    prev_gcb = curr_gcb
+  }
+  (pos, steps)
+}
+
+///|
+/// Scans one UAX #29 Extended Grapheme Cluster forward starting at a known
+/// cluster boundary `start` (`0 <= start < text.length()`).
+fn scan_next_cluster_from_boundary(text : String, start : Int32) -> Int32 {
+  let (next, _) = scan_next_cluster_with_steps(text, start)
+  next
+}
+
+///|
+/// Counts grapheme clusters in `text` via `scan_next_cluster_with_steps`,
+/// returning `(cluster_count, total_decoded_code_point_steps)` for linear
+/// complexity verification.
+fn grapheme_count_with_steps(text : String) -> (Int32, Int32) {
+  let len = text.length()
+  let mut pos : Int32 = 0
+  let mut count : Int32 = 0
+  let mut steps : Int32 = 0
+  while pos < len {
+    let (next, cluster_steps) = scan_next_cluster_with_steps(text, pos)
+    pos = next
+    count = count + 1
+    steps = steps + cluster_steps
+  }
+  (count, steps)
+}
+
+///|
 /// Clamps `offset` into `[0, text.length()]` and snaps downward to the nearest
-/// grapheme boundary defined by `is_grapheme_boundary` (practical UAX #29
-/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
-/// on a boundary).
+/// grapheme boundary defined by `is_grapheme_boundary` (UAX #29 including
+/// `GB9a`/`GB9b`, excluding `GB9c`; returns `offset` itself if already on a
+/// boundary).
 pub fn snap_grapheme_down(text : String, offset : Int32) -> Int32 {
   let mut p = clamp_offset(text, offset)
   while p > 0 && !is_grapheme_boundary(text, p) {
@@ -325,9 +661,9 @@ pub fn snap_grapheme_down(text : String, offset : Int32) -> Int32 {
 
 ///|
 /// Clamps `offset` into `[0, text.length()]` and snaps upward to the nearest
-/// grapheme boundary defined by `is_grapheme_boundary` (practical UAX #29
-/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
-/// on a boundary).
+/// grapheme boundary defined by `is_grapheme_boundary` (UAX #29 including
+/// `GB9a`/`GB9b`, excluding `GB9c`; returns `offset` itself if already on a
+/// boundary).
 pub fn snap_grapheme_up(text : String, offset : Int32) -> Int32 {
   let len = text.length()
   let mut p = clamp_offset(text, offset)
@@ -339,7 +675,7 @@ pub fn snap_grapheme_up(text : String, offset : Int32) -> Int32 {
 
 ///|
 /// Returns the largest grapheme boundary (per `is_grapheme_boundary`,
-/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly less than
+/// UAX #29 including `GB9a`/`GB9b`, excluding `GB9c`) strictly less than
 /// `clamp_offset(text, offset)`, or `0` at the beginning of `text`.
 pub fn prev_grapheme_offset(text : String, offset : Int32) -> Int32 {
   let off = clamp_offset(text, offset)
@@ -351,7 +687,7 @@ pub fn prev_grapheme_offset(text : String, offset : Int32) -> Int32 {
 
 ///|
 /// Returns the smallest grapheme boundary (per `is_grapheme_boundary`,
-/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly greater
+/// UAX #29 including `GB9a`/`GB9b`, excluding `GB9c`) strictly greater
 /// than `clamp_offset(text, offset)`, or `text.length()` at the end of `text`.
 pub fn next_grapheme_offset(text : String, offset : Int32) -> Int32 {
   let len = text.length()
@@ -363,16 +699,10 @@ pub fn next_grapheme_offset(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
-/// Counts the number of grapheme clusters in `text` as segmented by
-/// `is_grapheme_boundary` (practical UAX #29 subset excluding
-/// `GB9a`/`GB9b`/`GB9c`).
+/// Counts the number of grapheme clusters in `text` in strict linear `O(N)`
+/// time using the forward UAX #29 cluster scanner (100% consistent with
+/// `is_grapheme_boundary`, including `GB9a`/`GB9b`, excluding `GB9c`).
 pub fn grapheme_count(text : String) -> Int32 {
-  let len = text.length()
-  let mut pos : Int32 = 0
-  let mut count : Int32 = 0
-  while pos < len {
-    pos = next_grapheme_offset(text, pos)
-    count = count + 1
-  }
+  let (count, _) = grapheme_count_with_steps(text)
   count
 }

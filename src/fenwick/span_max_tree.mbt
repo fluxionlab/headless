@@ -136,6 +136,56 @@ pub fn SpanMaxTree::max_span(self : SpanMaxTree) -> Double {
 }
 
 ///|
+/// Returns the maximum span in the half-open range `[start, end)` in
+/// `O(log N)` time.
+///
+/// The range is automatically clamped to `[0, length())`. Returns `0.0` (with
+/// `last_op_steps = 0`) if the tree is empty or if `start >= end` after
+/// clamping.
+pub fn SpanMaxTree::query_max(
+  self : SpanMaxTree,
+  start : Int32,
+  end : Int32,
+) -> Double {
+  let n = self.n
+  if n == 0 {
+    self.last_op_steps = 0
+    return 0.0
+  }
+  let mut l = if start < 0 { 0 } else if start > n { n } else { start }
+  let mut r = if end < 0 { 0 } else if end > n { n } else { end }
+  if l >= r {
+    self.last_op_steps = 0
+    return 0.0
+  }
+  l = l + self.leaf_cap
+  r = r + self.leaf_cap
+  let mut best = 0.0
+  let mut steps : Int32 = 0
+  while l < r {
+    if (l & 1) == 1 {
+      let v = self.tree[l]
+      if v > best {
+        best = v
+      }
+      l = l + 1
+    }
+    if (r & 1) == 1 {
+      r = r - 1
+      let v = self.tree[r]
+      if v > best {
+        best = v
+      }
+    }
+    l = l >> 1
+    r = r >> 1
+    steps += 1
+  }
+  self.last_op_steps = steps
+  best
+}
+
+///|
 /// Updates the span of item `index` in `O(log N)` time.
 /// Returns `true` iff `index` is in bounds and the sanitized span changed.
 pub fn SpanMaxTree::set_span(

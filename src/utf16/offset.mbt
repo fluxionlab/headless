@@ -101,10 +101,37 @@ pub fn next_code_point_offset(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
-/// Safely extracts a UTF-16 range `[start, end)` from `text` without ever
-/// splitting a surrogate pair or `\r\n`. Out-of-bounds offsets are clamped;
+/// Safely extracts a UTF-16 range `[start, end)` from `text` aligned to
+/// Extended Grapheme Cluster boundaries, never splitting combining diacritical
+/// marks, Regional Indicator flag pairs, emoji skin-tone modifiers, ZWJ emoji
+/// sequences, surrogate pairs, or `\r\n`. Out-of-bounds offsets are clamped;
 /// `start` snaps downward and `end` snaps upward.
 pub fn slice_utf16(text : String, start : Int32, end : Int32) -> String {
+  let a = clamp_offset(text, start)
+  let b = clamp_offset(text, end)
+  if a >= b {
+    return ""
+  }
+  let s = snap_grapheme_down(text, a)
+  let e = snap_grapheme_up(text, b)
+  if s >= e {
+    ""
+  } else {
+    text.unsafe_substring(start=s, end=e)
+  }
+}
+
+///|
+/// Safely extracts a UTF-16 range `[start, end)` from `text` aligned only to
+/// Unicode code-point / `\r\n` boundaries (never splitting a surrogate pair or
+/// `\r\n`, without expanding to surrounding Extended Grapheme Clusters).
+/// Out-of-bounds offsets are clamped; `start` snaps downward and `end` snaps
+/// upward.
+pub fn slice_utf16_codepoints(
+  text : String,
+  start : Int32,
+  end : Int32,
+) -> String {
   let a = clamp_offset(text, start)
   let b = clamp_offset(text, end)
   if a >= b {
@@ -117,6 +144,79 @@ pub fn slice_utf16(text : String, start : Int32, end : Int32) -> String {
   } else {
     text.unsafe_substring(start=s, end=e)
   }
+}
+
+///|
+/// Replaces the UTF-16 range `[start, end)` in `text` with `replacement` while
+/// keeping all Extended Grapheme Clusters, surrogate pairs, and `\r\n` intact.
+///
+/// Out-of-bounds offsets are clamped to `[0, text.length()]`. When `start >= end`
+/// (after clamping), `replacement` is inserted at `snap_grapheme_down(text, start)`;
+/// otherwise `[snap_grapheme_down(text, start), snap_grapheme_up(text, end))` is
+/// replaced.
+pub fn replace_utf16_range(
+  text : String,
+  start : Int32,
+  end : Int32,
+  replacement : String,
+) -> String {
+  let len = text.length()
+  let a = clamp_offset(text, start)
+  let b = clamp_offset(text, end)
+  let (s, e) = if a >= b {
+    let p = snap_grapheme_down(text, a)
+    (p, p)
+  } else {
+    (snap_grapheme_down(text, a), snap_grapheme_up(text, b))
+  }
+  let prefix = if s > 0 { text.unsafe_substring(start=0, end=s) } else { "" }
+  let suffix = if e < len {
+    text.unsafe_substring(start=e, end=len)
+  } else {
+    ""
+  }
+  prefix + replacement + suffix
+}
+
+///|
+/// Removes all hard newline code units (`\r\n`, `\n`, and lone `\r`) while
+/// preserving all other UTF-16 code units, surrogate pairs, and grapheme
+/// sequences verbatim. Returns `text` directly without allocation when no
+/// hard newline is present.
+pub fn sanitize_single_line(text : String) -> String {
+  let len = text.length()
+  let mut has_newline = false
+  let mut i : Int32 = 0
+  while i < len {
+    let cu = text.code_unit_at(i).to_int()
+    if cu == 0x000A || cu == 0x000D {
+      has_newline = true
+      break
+    }
+    i = i + 1
+  }
+  if !has_newline {
+    return text
+  }
+  let buf = StringBuilder()
+  let mut seg_start : Int32 = 0
+  let mut idx : Int32 = 0
+  while idx < len {
+    let cu = text.code_unit_at(idx).to_int()
+    if cu == 0x000A || cu == 0x000D {
+      if idx > seg_start {
+        buf.write_string(text.unsafe_substring(start=seg_start, end=idx))
+      }
+      idx = idx + 1
+      seg_start = idx
+    } else {
+      idx = idx + 1
+    }
+  }
+  if seg_start < len {
+    buf.write_string(text.unsafe_substring(start=seg_start, end=len))
+  }
+  buf.to_string()
 }
 
 ///|
@@ -170,6 +270,23 @@ fn decode_scalar_at(text : String, offset : Int32) -> Int32 {
     }
   }
   cu
+}
+
+///|
+/// Decodes the Unicode scalar value (or lone surrogate code unit) starting at
+/// valid UTF-16 index `offset` (`0 <= offset < text.length()`), returning
+/// `(code_point, next_offset)`.
+fn decode_code_point_at(text : String, offset : Int32) -> (Int32, Int32) {
+  let len = text.length()
+  let cu = text.code_unit_at(offset).to_int()
+  if is_high_surrogate(cu) && offset + 1 < len {
+    let lo = text.code_unit_at(offset + 1).to_int()
+    if is_low_surrogate(lo) {
+      let cp = 0x10000 + ((cu - 0xD800) << 10) + (lo - 0xDC00)
+      return (cp, offset + 2)
+    }
+  }
+  (cu, offset + 1)
 }
 
 ///|

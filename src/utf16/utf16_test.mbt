@@ -167,6 +167,20 @@ fn verify_all_invariants(text : String) -> Unit raise {
       assert_true(cu != 0x000A && cu != 0x000D)
       scan = scan + 1
     }
+
+    // cluster_column_on_line / offset_at_cluster_column round-trip
+    let gd = @utf16.snap_grapheme_down(text, i)
+    let g_ls = @utf16.line_start_offset(text, gd)
+    let g_le = @utf16.line_end_offset(text, gd)
+    let col = @utf16.cluster_column_on_line(text, i)
+    assert_true(col >= 0)
+    assert_eq(@utf16.offset_at_cluster_column(text, g_ls, g_le, col), gd)
+
+    // word_range_at returns cluster-aligned range within [0, len]
+    let (ws, we) = @utf16.word_range_at(text, i)
+    assert_true(0 <= ws && ws <= we && we <= len)
+    assert_true(@utf16.is_grapheme_boundary(text, ws))
+    assert_true(@utf16.is_grapheme_boundary(text, we))
     i = i + 1
   }
 }
@@ -514,7 +528,8 @@ test "deterministic seeded random Unicode stress test for all boundary invariant
     "a", "Z", "9", "_", ".", "!", " ", "\t", "\u{3000}", "\n", "\r", "\r\n", "\u{0301}",
     "\u{0327}", "\u{FE0F}", "\u{20E3}", "\u{200D}", "\u{200C}", "\u{200B}", "🏽",
     "🏿", "😀", "👩", "👨", "💻", "❤", "🔥", "🏳", "🌈", "🇺", "🇸", "🇨",
-    "🇳", "汉", "あ", "한", "𠀀", "，", hi, lo,
+    "🇳", "汉", "あ", "한", "𠀀", "，", "क", "\u{093E}", "க", "\u{0BBF}", "ক",
+    "\u{09BF}", "\u{09BE}", "\u{0600}", "\u{070F}", "\u{110BD}", hi, lo,
   ]
   let atom_count : UInt = atoms.length().reinterpret_as_uint()
   let mut state : UInt = 0x9E3779B9U
@@ -538,4 +553,296 @@ test "deterministic seeded random Unicode stress test for all boundary invariant
     verify_all_invariants(buf.to_string())
     case_idx = case_idx + 1
   }
+}
+
+///|
+test "REQ-5: slice_utf16 preserves extended grapheme clusters and slice_utf16_codepoints retains code-point alignment" {
+  // Combining mark: e + U+0301 (UTF-16 len 2, 1 EGC)
+  let e_acute = "e\u{0301}"
+  assert_eq(@utf16.slice_utf16(e_acute, 0, 1), e_acute)
+  assert_eq(@utf16.slice_utf16(e_acute, 1, 2), e_acute)
+  assert_eq(@utf16.slice_utf16(e_acute, 1, 1), "")
+  assert_eq(@utf16.slice_utf16_codepoints(e_acute, 0, 1), "e")
+  assert_eq(@utf16.slice_utf16_codepoints(e_acute, 1, 2), "\u{0301}")
+
+  // Flag Regional Indicator pair: 🇨🇳 (UTF-16 len 4, 1 EGC)
+  let cn = "🇨🇳"
+  assert_eq(@utf16.slice_utf16(cn, 0, 1), cn)
+  assert_eq(@utf16.slice_utf16(cn, 0, 2), cn)
+  assert_eq(@utf16.slice_utf16(cn, 1, 3), cn)
+  assert_eq(@utf16.slice_utf16(cn, 2, 4), cn)
+  assert_eq(@utf16.slice_utf16_codepoints(cn, 0, 1), "🇨")
+  assert_eq(@utf16.slice_utf16_codepoints(cn, 0, 2), "🇨")
+  assert_eq(@utf16.slice_utf16_codepoints(cn, 2, 4), "🇳")
+
+  // Two flags: 🇺🇸🇨🇳 (boundaries 0, 4, 8)
+  let two_flags = "🇺🇸🇨🇳"
+  assert_eq(@utf16.slice_utf16(two_flags, 0, 2), "🇺🇸")
+  assert_eq(@utf16.slice_utf16(two_flags, 2, 6), two_flags)
+  assert_eq(@utf16.slice_utf16(two_flags, 4, 5), "🇨🇳")
+  assert_eq(@utf16.slice_utf16_codepoints(two_flags, 2, 6), "🇸🇨")
+
+  // Skin-tone modifier: 👋🏽 (UTF-16 len 4, 1 EGC)
+  let wave = "👋🏽"
+  assert_eq(@utf16.slice_utf16(wave, 0, 2), wave)
+  assert_eq(@utf16.slice_utf16(wave, 2, 4), wave)
+  assert_eq(@utf16.slice_utf16_codepoints(wave, 0, 2), "👋")
+  assert_eq(@utf16.slice_utf16_codepoints(wave, 2, 4), "🏽")
+
+  // ZWJ Family Emoji: 👨‍👩‍👧‍👦 (UTF-16 len 11, 1 EGC)
+  let family = "👨‍👩‍👧‍👦"
+  assert_eq(@utf16.slice_utf16(family, 0, 2), family)
+  assert_eq(@utf16.slice_utf16(family, 2, 5), family)
+  assert_eq(@utf16.slice_utf16(family, 9, 10), family)
+  assert_eq(@utf16.slice_utf16("x" + family + "y", 3, 6), family)
+  assert_eq(@utf16.slice_utf16_codepoints(family, 0, 2), "👨")
+  assert_eq(@utf16.slice_utf16_codepoints(family, 2, 3), "\u{200D}")
+
+  // Surrogate pair & CRLF preservation in slice_utf16_codepoints
+  assert_eq(@utf16.slice_utf16_codepoints("a😀b", 0, 2), "a😀")
+  assert_eq(@utf16.slice_utf16_codepoints("a😀b", 2, 4), "😀b")
+  assert_eq(@utf16.slice_utf16_codepoints("a\r\nb", 2, 3), "\r\n")
+  assert_eq(@utf16.slice_utf16_codepoints("abc", 3, 1), "")
+  assert_eq(@utf16.slice_utf16_codepoints("abc", -5, 100), "abc")
+  assert_eq(@utf16.slice_utf16_codepoints("", -5, 5), "")
+}
+
+///|
+test "REQ-5: GB9a SpacingMark, GB9b Prepend, and interaction with GB4/GB5/GB11/GB12/GB13" {
+  // GB9a SpacingMark across Indic / SEA scripts
+  let devanagari = "क\u{093E}" // Devanagari KA + AA
+  assert_eq(@utf16.grapheme_count(devanagari), 1)
+  assert_eq(collect_grapheme_boundaries(devanagari), [0, 2])
+  assert_eq(@utf16.slice_utf16(devanagari, 0, 1), devanagari)
+  verify_all_invariants(devanagari)
+
+  let tamil = "க\u{0BBF}" // Tamil KA + vowel sign I
+  assert_eq(@utf16.grapheme_count(tamil), 1)
+  assert_eq(collect_grapheme_boundaries(tamil), [0, 2])
+  verify_all_invariants(tamil)
+
+  let bengali = "ক\u{09BF}" // Bengali KA + vowel sign I
+  assert_eq(@utf16.grapheme_count(bengali), 1)
+  assert_eq(collect_grapheme_boundaries(bengali), [0, 2])
+  verify_all_invariants(bengali)
+
+  // Additional SpacingMark & Other_Grapheme_Extend Indic vowel signs
+  let indic_mix = "क\u{0903}க\u{0BC6}க\u{0BBE}ক\u{09BE}ก\u{0E33}"
+  assert_eq(@utf16.grapheme_count(indic_mix), 5)
+  verify_all_invariants(indic_mix)
+
+  // GB9b Prepend (Arabic, Syriac, Malayalam, Kaithi, Sharada)
+  assert_eq(@utf16.grapheme_count("\u{0600}a"), 1)
+  assert_eq(@utf16.grapheme_count("\u{0600}123"), 3)
+  assert_eq(@utf16.grapheme_count("\u{06DD}1"), 1)
+  assert_eq(@utf16.grapheme_count("\u{070F}a"), 1)
+  assert_eq(@utf16.grapheme_count("\u{0890}5"), 1)
+  assert_eq(@utf16.grapheme_count("\u{08E2}x"), 1)
+  assert_eq(@utf16.grapheme_count("\u{110BD}1"), 1)
+  assert_eq(@utf16.grapheme_count("\u{110CD}a"), 1)
+  assert_eq(@utf16.grapheme_count("\u{0600}\u{070F}a"), 1)
+  assert_eq(collect_grapheme_boundaries("a\u{0600}"), [0, 1, 2])
+  verify_all_invariants("\u{0600}123\u{070F}a\u{110BD}1")
+
+  // GB4 / GB5 priority strictly beats GB9a / GB9b (including lone surrogates)
+  let hi = "😀".unsafe_substring(start=0, end=1)
+  assert_eq(collect_grapheme_boundaries("\u{200B}\u{093E}"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries("\r\u{093E}"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries("\n\u{093E}"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries(hi + "\u{093E}"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries("\u{0600}\u{200B}"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries("\u{0600}\r\n"), [0, 1, 3])
+  assert_eq(collect_grapheme_boundaries("\u{0600}\n"), [0, 1, 2])
+  assert_eq(collect_grapheme_boundaries("\u{0600}" + hi), [0, 1, 2])
+  verify_all_invariants("\u{0600}\r\n\u{093E}\u{0600}\u{200B}\u{093E}" + hi + "\u{093E}")
+
+  // Critical interactions: Prepend + RI + RI, Prepend + ExtPict + ZWJ + ExtPict, ExtPict + SpacingMark + ZWJ + ExtPict
+  let prepend_flag = "\u{0600}🇺🇸"
+  assert_eq(@utf16.grapheme_count(prepend_flag), 1)
+  assert_eq(collect_grapheme_boundaries(prepend_flag), [0, 5])
+  verify_all_invariants(prepend_flag)
+
+  let prepend_3ri = "\u{0600}🇺🇸🇺"
+  assert_eq(@utf16.grapheme_count(prepend_3ri), 2)
+  assert_eq(collect_grapheme_boundaries(prepend_3ri), [0, 5, 7])
+  verify_all_invariants(prepend_3ri)
+
+  let flag_prepend_flag = "🇺🇸\u{0600}🇨🇳"
+  assert_eq(@utf16.grapheme_count(flag_prepend_flag), 2)
+  assert_eq(collect_grapheme_boundaries(flag_prepend_flag), [0, 4, 9])
+  verify_all_invariants(flag_prepend_flag)
+
+  let prepend_zwj = "\u{0600}👨‍👩‍👧‍👦"
+  assert_eq(@utf16.grapheme_count(prepend_zwj), 1)
+  assert_eq(collect_grapheme_boundaries(prepend_zwj), [0, 12])
+  verify_all_invariants(prepend_zwj)
+
+  // SpacingMark is NOT Extend, so GB11 must NOT bridge across SpacingMark
+  let ep_sm_zwj_ep = "😀\u{093E}\u{200D}😀"
+  assert_eq(@utf16.grapheme_count(ep_sm_zwj_ep), 2)
+  assert_eq(collect_grapheme_boundaries(ep_sm_zwj_ep), [0, 4, 6])
+  verify_all_invariants(ep_sm_zwj_ep)
+
+  let ep_tamil_sm_zwj_ep = "👩\u{0BBF}\u{200D}💻"
+  assert_eq(@utf16.grapheme_count(ep_tamil_sm_zwj_ep), 2)
+  assert_eq(collect_grapheme_boundaries(ep_tamil_sm_zwj_ep), [0, 4, 6])
+  verify_all_invariants(ep_tamil_sm_zwj_ep)
+}
+
+///|
+test "REQ-5: 2,000 continuous Regional Indicator flags linear count and column operations" {
+  let buf = StringBuilder()
+  let mut i : Int32 = 0
+  while i < 2000 {
+    buf.write_string("🇺🇸")
+    i = i + 1
+  }
+  let flags = buf.to_string()
+  assert_eq(@utf16.utf16_len(flags), 8000)
+  assert_eq(@utf16.grapheme_count(flags), 2000)
+  assert_eq(@utf16.cluster_column_on_line(flags, 8000), 2000)
+  assert_eq(@utf16.cluster_column_on_line(flags, 4000), 1000)
+  assert_eq(@utf16.offset_at_cluster_column(flags, 0, 8000, 1500), 6000)
+  assert_eq(@utf16.next_word_offset(flags, 0), 8000)
+  // Odd RI trailing sequence
+  assert_eq(@utf16.grapheme_count(flags + "🇺"), 2001)
+}
+
+///|
+test "REQ-5: replace_utf16_range and sanitize_single_line" {
+  // replace_utf16_range: empty, insert, reversed, cluster interior, clamping
+  assert_eq(@utf16.replace_utf16_range("", 0, 0, "hi"), "hi")
+  assert_eq(@utf16.replace_utf16_range("", -5, 10, "hi"), "hi")
+  assert_eq(@utf16.replace_utf16_range("abc", 1, 2, "XY"), "aXYc")
+  assert_eq(@utf16.replace_utf16_range("abc", 1, 1, "XY"), "aXYbc")
+  assert_eq(@utf16.replace_utf16_range("abc", 2, 1, "X"), "abXc")
+  assert_eq(@utf16.replace_utf16_range("abc", -10, 100, "z"), "z")
+  assert_eq(@utf16.replace_utf16_range("abc", 1, 3, ""), "a")
+
+  // Never splits ZWJ family emoji, flags, skin-tone, combining marks, or CRLF
+  let fam_str = "a👨‍👩‍👧‍👦b"
+  assert_eq(@utf16.replace_utf16_range(fam_str, 3, 5, "X"), "aXb")
+  assert_eq(@utf16.replace_utf16_range(fam_str, 5, 5, "X"), "aX👨‍👩‍👧‍👦b")
+  assert_eq(@utf16.replace_utf16_range("a🇺🇸b", 1, 3, "🇨🇳"), "a🇨🇳b")
+  assert_eq(@utf16.replace_utf16_range("a👋🏽b", 2, 3, "!"), "a!b")
+  assert_eq(@utf16.replace_utf16_range("cafe\u{0301}!", 4, 5, "s"), "cafs!")
+  assert_eq(@utf16.replace_utf16_range("a\r\nb", 2, 2, "X"), "aX\r\nb")
+  assert_eq(@utf16.replace_utf16_range("a\r\nb", 2, 3, ""), "ab")
+
+  // sanitize_single_line: fast path & stripping \n / \r / \r\n verbatim
+  assert_eq(@utf16.sanitize_single_line(""), "")
+  assert_eq(
+    @utf16.sanitize_single_line("hello 世界 👨‍👩‍👧‍👦 🇺🇸"),
+    "hello 世界 👨‍👩‍👧‍👦 🇺🇸",
+  )
+  assert_eq(@utf16.sanitize_single_line("a\nb\r\nc\rd"), "abcd")
+  assert_eq(@utf16.sanitize_single_line("\r\n\n\r\r\n"), "")
+  assert_eq(
+    @utf16.sanitize_single_line("line1😀\r\nline2👨‍👩‍👧‍👦\nline3\r世界"),
+    "line1😀line2👨‍👩‍👧‍👦line3世界",
+  )
+}
+
+///|
+test "REQ-5: cluster_column_on_line and offset_at_cluster_column round-trip" {
+  // Line 0: "a👨‍👩‍👧‍👦e\u{0301}" (clusters: [0,1], [1,12], [12,14] -> 3 cols), "\r\n" at [14,16]
+  // Line 1: "🇺🇸क\u{093E}\u{0600}b" (clusters: [16,20], [20,22], [22,24] -> 3 cols), "\n" at [24,25]
+  // Line 2: "" (empty line at [25,25]), "\r" at [25,26]
+  // Line 3: "世界" (clusters: [26,27], [27,28] -> 2 cols)
+  let text = "a👨‍👩‍👧‍👦e\u{0301}\r\n🇺🇸क\u{093E}\u{0600}b\n\r世界"
+  assert_eq(@utf16.cluster_column_on_line("", 0), 0)
+  assert_eq(@utf16.offset_at_cluster_column("", 0, 0, 3), 0)
+
+  // Line 0
+  assert_eq(@utf16.cluster_column_on_line(text, 0), 0)
+  assert_eq(@utf16.cluster_column_on_line(text, 1), 1)
+  assert_eq(@utf16.cluster_column_on_line(text, 5), 1) // interior of family snaps down to 1
+  assert_eq(@utf16.cluster_column_on_line(text, 12), 2)
+  assert_eq(@utf16.cluster_column_on_line(text, 13), 2) // interior of e+0301 snaps down to 12
+  assert_eq(@utf16.cluster_column_on_line(text, 14), 3)
+  assert_eq(@utf16.cluster_column_on_line(text, 15), 3) // interior of \r\n snaps down to 14
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, -3), 0)
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, 0), 0)
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, 1), 1)
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, 2), 12)
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, 3), 14)
+  assert_eq(@utf16.offset_at_cluster_column(text, 0, 14, 99), 14)
+
+  // Line 1
+  assert_eq(@utf16.cluster_column_on_line(text, 16), 0)
+  assert_eq(@utf16.cluster_column_on_line(text, 18), 0) // interior of 🇺🇸
+  assert_eq(@utf16.cluster_column_on_line(text, 20), 1)
+  assert_eq(@utf16.cluster_column_on_line(text, 22), 2)
+  assert_eq(@utf16.cluster_column_on_line(text, 24), 3)
+  assert_eq(@utf16.offset_at_cluster_column(text, 16, 24, 0), 16)
+  assert_eq(@utf16.offset_at_cluster_column(text, 16, 24, 1), 20)
+  assert_eq(@utf16.offset_at_cluster_column(text, 16, 24, 2), 22)
+  assert_eq(@utf16.offset_at_cluster_column(text, 16, 24, 3), 24)
+  assert_eq(@utf16.offset_at_cluster_column(text, 16, 24, 50), 24)
+
+  // Line 2 (empty) and Line 3 (after lone \r)
+  assert_eq(@utf16.cluster_column_on_line(text, 25), 0)
+  assert_eq(@utf16.cluster_column_on_line(text, 26), 0)
+  assert_eq(@utf16.cluster_column_on_line(text, 27), 1)
+  assert_eq(@utf16.cluster_column_on_line(text, 28), 2)
+  assert_eq(@utf16.offset_at_cluster_column(text, 26, 28, 1), 27)
+  assert_eq(@utf16.offset_at_cluster_column(text, 26, 28, 2), 28)
+  // Reversed / out-of-bounds clamping
+  assert_eq(@utf16.offset_at_cluster_column(text, 20, 16, 2), 20)
+  assert_eq(@utf16.offset_at_cluster_column(text, -5, 1000, 1000), 28)
+}
+
+///|
+test "REQ-5: word_range_at covers ASCII, CJK, punctuation, whitespace, Emoji, combining marks, and line/EOF edges" {
+  // Aligns with prism word_range_at semantics
+  let text = "hello, 世界! foo_123  cafe\u{0301}\nsecond line\r\n\nlast"
+  // "hello" [0, 5)
+  assert_eq(@utf16.word_range_at(text, 0), (0, 5))
+  assert_eq(@utf16.word_range_at(text, 4), (0, 5))
+  assert_eq(@utf16.slice_utf16(text, 0, 5), "hello")
+  // "," [5, 6)
+  assert_eq(@utf16.word_range_at(text, 5), (5, 6))
+  // " " [6, 7)
+  assert_eq(@utf16.word_range_at(text, 6), (6, 7))
+  // "世界" [7, 9)
+  assert_eq(@utf16.word_range_at(text, 7), (7, 9))
+  assert_eq(@utf16.word_range_at(text, 8), (7, 9))
+  // "!" [9, 10)
+  assert_eq(@utf16.word_range_at(text, 9), (9, 10))
+  // "foo_123" [11, 18)
+  assert_eq(@utf16.word_range_at(text, 14), (11, 18))
+  // "  " [18, 20)
+  assert_eq(@utf16.word_range_at(text, 18), (18, 20))
+  // "cafe\u{0301}" [20, 25), interior offset 24 between 'e' and U+0301
+  assert_eq(@utf16.word_range_at(text, 24), (20, 25))
+  // At '\n' (offset 25) immediately after "cafe\u{0301}" falls back to "cafe\u{0301}"
+  assert_eq(@utf16.word_range_at(text, 25), (20, 25))
+  // Inside "\r\n" (offset 38) after "line" [33, 37) falls back to "line"
+  assert_eq(@utf16.word_range_at(text, 37), (33, 37))
+  assert_eq(@utf16.word_range_at(text, 38), (33, 37))
+  // Empty line at offset 39 (between "\r\n" and "\n") returns (39, 39)
+  assert_eq(@utf16.word_range_at(text, 39), (39, 39))
+  // EOF falls back to "last" [40, 44)
+  let len = @utf16.utf16_len(text)
+  assert_eq(@utf16.word_range_at(text, len), (40, 44))
+  assert_eq(@utf16.word_range_at(text, len + 50), (40, 44))
+  assert_eq(@utf16.word_range_at(text, -10), (0, 5))
+
+  // Empty text, leading newline, trailing newline, lone CR
+  assert_eq(@utf16.word_range_at("", 0), (0, 0))
+  assert_eq(@utf16.word_range_at("", -5), (0, 0))
+  assert_eq(@utf16.word_range_at("\nhello", 0), (0, 0))
+  assert_eq(@utf16.word_range_at("abc\n", 4), (4, 4))
+  assert_eq(@utf16.word_range_at("abc\r\n", 5), (5, 5))
+  assert_eq(@utf16.word_range_at("abc\rdef", 3), (0, 3))
+  assert_eq(@utf16.word_range_at("abc\r\rdef", 4), (4, 4))
+
+  // ZWJ Emoji, flags, and non-BMP CJK
+  let rich = "a 👨‍👩‍👧‍👦 🇺🇸🇨🇳 𠀀한あ"
+  assert_eq(@utf16.word_range_at(rich, 5), (2, 13))
+  assert_eq(@utf16.slice_utf16(rich, 2, 13), "👨‍👩‍👧‍👦")
+  assert_eq(@utf16.word_range_at(rich, 16), (14, 22))
+  assert_eq(@utf16.slice_utf16(rich, 14, 22), "🇺🇸🇨🇳")
+  assert_eq(@utf16.word_range_at(rich, 24), (23, 27))
+  assert_eq(@utf16.slice_utf16(rich, 23, 27), "𠀀한あ")
 }

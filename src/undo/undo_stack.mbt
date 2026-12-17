@@ -27,6 +27,7 @@ pub struct UndoStack[Entry] {
   priv mut redo : Array[UndoSlot[Entry]?]
   priv mut can_coalesce : Bool
   priv mut replaying : Bool
+  priv mut coalescing : Bool
   priv mut disposed : Bool
   priv mut evicted_entries : Int32
   priv mut coalesced_entries : Int32
@@ -97,6 +98,7 @@ pub fn[Entry] UndoStack::try_new(
     redo: [],
     can_coalesce: false,
     replaying: false,
+    coalescing: false,
     disposed: false,
     evicted_entries: 0,
     coalesced_entries: 0,
@@ -118,6 +120,25 @@ fn[Entry] UndoStack::is_active(self : UndoStack[Entry]) -> Bool {
     Some(s) => s.is_alive()
     None => false
   }
+}
+
+///|
+fn[Entry] UndoStack::is_callback_locked(self : UndoStack[Entry]) -> Bool {
+  self.replaying || self.coalescing
+}
+
+///|
+fn[Entry] UndoStack::invoke_coalesce(
+  self : UndoStack[Entry],
+  merge : (Entry, Entry) -> Entry?,
+  prev : Entry,
+  next : Entry,
+) -> Entry? {
+  self.coalescing = true
+  defer {
+    self.coalescing = false
+  }
+  merge(prev, next)
 }
 
 ///|
@@ -228,7 +249,7 @@ fn[Entry] UndoStack::push_undo_slot(
     return Some(slot.entry)
   }
   self.undo.push(Some(slot))
-  if self.undo_len() > self.max_entries {
+  if self.undo.length() - self.undo_head > self.max_entries {
     let evicted = match self.undo[self.undo_head] {
       Some(old_slot) => {
         self.undo[self.undo_head] = None
@@ -344,9 +365,11 @@ pub fn[Entry] UndoStack::dispose(self : UndoStack[Entry]) -> Unit {
 ///|
 /// Records a new entry onto the undo stack.
 ///
-/// Returns `false` if the stack is disposed, currently replaying (`undo`/`redo`),
-/// or configured with `max_entries <= 0` (which still clears `redo` and breaks
-/// coalescing). Any existing `redo` branch is truncated immediately.
+/// Returns `false` if the stack is disposed/disposing, currently inside a
+/// replay (`undo`/`redo`) or `coalesce` callback, or configured with
+/// `max_entries <= 0` (which still clears `redo` and breaks coalescing).
+/// Any existing `redo` branch is truncated once `coalesce` (if invoked)
+/// finishes and the stack remains active.
 ///
 /// When coalescing conditions are met (`can_coalesce`, matching `coalesce_key`,
 /// valid time window, and a `coalesce` function returning `Some(merged)`), the
@@ -358,18 +381,19 @@ pub fn[Entry] UndoStack::push(
   coalesce_key? : String,
   coalesce? : (Entry, Entry) -> Entry?,
 ) -> Bool {
-  if !self.is_active() || self.replaying {
+  if !self.is_active() || self.is_callback_locked() {
     return false
   }
-  let released = self.drain_redo_entries()
   if self.max_entries <= 0 {
+    let released = self.drain_redo_entries()
     self.can_coalesce = false
     self.notify_released(released)
     return false
   }
   let norm_ts = normalize_timestamp(timestamp_ms)
-  let mut coalesced = false
-  if self.can_coalesce && self.undo_len() > 0 {
+  let mut merged_entry : Entry? = None
+  let mut merge_top_idx : Int32 = -1
+  if self.can_coalesce && self.undo.length() - self.undo_head > 0 {
     let top_idx = self.undo.length() - 1
     match self.undo[top_idx] {
       Some(top) =>
@@ -379,26 +403,10 @@ pub fn[Entry] UndoStack::push(
             None => self.coalesce
           }
           match merge_fn {
-            Some(merge) =>
-              match merge(top.entry, entry) {
-                Some(merged) => {
-                  if !self.is_active() {
-                    self.notify_released(released)
-                    return false
-                  }
-                  if top_idx >= self.undo_head && top_idx < self.undo.length() {
-                    self.undo[top_idx] = Some({
-                      entry: merged,
-                      timestamp_ms: norm_ts,
-                      coalesce_key,
-                    })
-                    self.coalesced_entries = self.coalesced_entries + 1
-                    self.can_coalesce = true
-                    coalesced = true
-                  }
-                }
-                None => ()
-              }
+            Some(merge) => {
+              merged_entry = self.invoke_coalesce(merge, top.entry, entry)
+              merge_top_idx = top_idx
+            }
             None => ()
           }
         }
@@ -406,8 +414,23 @@ pub fn[Entry] UndoStack::push(
     }
   }
   if !self.is_active() {
-    self.notify_released(released)
     return false
+  }
+  let released = self.drain_redo_entries()
+  let mut coalesced = false
+  match merged_entry {
+    Some(merged) =>
+      if merge_top_idx >= self.undo_head && merge_top_idx < self.undo.length() {
+        self.undo[merge_top_idx] = Some({
+          entry: merged,
+          timestamp_ms: norm_ts,
+          coalesce_key,
+        })
+        self.coalesced_entries = self.coalesced_entries + 1
+        self.can_coalesce = true
+        coalesced = true
+      }
+    None => ()
   }
   if !coalesced {
     let slot : UndoSlot[Entry] = {
@@ -429,15 +452,16 @@ pub fn[Entry] UndoStack::push(
 /// Pops the latest undo entry, moves it to the redo stack, and invokes `apply`
 /// under the reentrancy guard (`is_replaying() == true`).
 ///
-/// Returns `false` if the stack is disposed, already replaying, or has no undo
-/// entries. Reentrant `push`/`undo`/`redo` calls inside `apply` return `false`
-/// and `clear()` is a no-op. Even if `apply` raises an error, `is_replaying()`
-/// is deterministically reset to `false`.
+/// Returns `false` if the stack is disposed/disposing, already inside a
+/// replay or `coalesce` callback, or has no undo entries. Reentrant
+/// `push`/`undo`/`redo` calls inside `apply` return `false` and
+/// `clear()`/`break_coalescing()` are no-ops. Even if `apply` raises an error,
+/// `is_replaying()` is deterministically reset to `false`.
 pub fn[Entry] UndoStack::undo(
   self : UndoStack[Entry],
   apply : (Entry) -> Unit raise?,
 ) -> Bool raise? {
-  if !self.is_active() || self.replaying || !self.can_undo() {
+  if !self.is_active() || self.is_callback_locked() || !self.can_undo() {
     return false
   }
   self.can_coalesce = false
@@ -461,14 +485,14 @@ pub fn[Entry] UndoStack::undo(
 /// `max_entries` with immediate slot clearing before `on_release`), and invokes
 /// `apply` under the reentrancy guard (`is_replaying() == true`).
 ///
-/// Returns `false` if the stack is disposed, already replaying, or has no redo
-/// entries. Even if `apply` raises an error, `is_replaying()` is
-/// deterministically reset to `false`.
+/// Returns `false` if the stack is disposed/disposing, already inside a
+/// replay or `coalesce` callback, or has no redo entries. Even if `apply`
+/// raises an error, `is_replaying()` is deterministically reset to `false`.
 pub fn[Entry] UndoStack::redo(
   self : UndoStack[Entry],
   apply : (Entry) -> Unit raise?,
 ) -> Bool raise? {
-  if !self.is_active() || self.replaying || !self.can_redo() {
+  if !self.is_active() || self.is_callback_locked() || !self.can_redo() {
     return false
   }
   self.can_coalesce = false
@@ -496,19 +520,20 @@ pub fn[Entry] UndoStack::redo(
 
 ///|
 /// Prevents the next `push` from coalescing with the current top undo entry.
-/// Safe no-op if already disposed.
+/// Safe no-op if disposed, disposing, or currently inside a replay or
+/// `coalesce` callback.
 pub fn[Entry] UndoStack::break_coalescing(self : UndoStack[Entry]) -> Unit {
-  if self.is_active() {
+  if self.is_active() && !self.is_callback_locked() {
     self.can_coalesce = false
   }
 }
 
 ///|
 /// Empties both undo and redo stacks, clearing every slot to `None` before
-/// invoking `on_release` on each removed entry. Safe no-op if disposed or
-/// currently replaying.
+/// invoking `on_release` on each removed entry. Safe no-op if disposed,
+/// disposing, or currently inside a replay or `coalesce` callback.
 pub fn[Entry] UndoStack::clear(self : UndoStack[Entry]) -> Unit {
-  if !self.is_active() || self.replaying {
+  if !self.is_active() || self.is_callback_locked() {
     return
   }
   let released = self.drain_all_entries()
@@ -523,9 +548,10 @@ pub fn[Entry] UndoStack::is_replaying(self : UndoStack[Entry]) -> Bool {
 }
 
 ///|
-/// Returns the number of currently retained undo entries.
+/// Returns the number of currently retained undo entries, or `0` if disposed
+/// or disposing.
 pub fn[Entry] UndoStack::undo_len(self : UndoStack[Entry]) -> Int32 {
-  if self.disposed {
+  if !self.is_active() {
     0
   } else {
     self.undo.length() - self.undo_head
@@ -533,9 +559,10 @@ pub fn[Entry] UndoStack::undo_len(self : UndoStack[Entry]) -> Int32 {
 }
 
 ///|
-/// Returns the number of currently retained redo entries.
+/// Returns the number of currently retained redo entries, or `0` if disposed
+/// or disposing.
 pub fn[Entry] UndoStack::redo_len(self : UndoStack[Entry]) -> Int32 {
-  if self.disposed {
+  if !self.is_active() {
     0
   } else {
     self.redo.length()
@@ -543,22 +570,22 @@ pub fn[Entry] UndoStack::redo_len(self : UndoStack[Entry]) -> Int32 {
 }
 
 ///|
-/// Returns `true` if the stack is alive and has at least one undo entry.
+/// Returns `true` if the stack is active and has at least one undo entry.
 pub fn[Entry] UndoStack::can_undo(self : UndoStack[Entry]) -> Bool {
-  !self.disposed && self.undo_len() > 0
+  self.undo_len() > 0
 }
 
 ///|
-/// Returns `true` if the stack is alive and has at least one redo entry.
+/// Returns `true` if the stack is active and has at least one redo entry.
 pub fn[Entry] UndoStack::can_redo(self : UndoStack[Entry]) -> Bool {
-  !self.disposed && self.redo_len() > 0
+  self.redo_len() > 0
 }
 
 ///|
-/// Returns the top undo entry without modifying the stack, or `None` if empty
-/// or disposed.
+/// Returns the top undo entry without modifying the stack, or `None` if empty,
+/// disposed, or disposing.
 pub fn[Entry] UndoStack::peek_undo(self : UndoStack[Entry]) -> Entry? {
-  if self.disposed || !self.can_undo() {
+  if !self.can_undo() {
     return None
   }
   match self.undo[self.undo.length() - 1] {
@@ -568,10 +595,10 @@ pub fn[Entry] UndoStack::peek_undo(self : UndoStack[Entry]) -> Entry? {
 }
 
 ///|
-/// Returns the top redo entry without modifying the stack, or `None` if empty
-/// or disposed.
+/// Returns the top redo entry without modifying the stack, or `None` if empty,
+/// disposed, or disposing.
 pub fn[Entry] UndoStack::peek_redo(self : UndoStack[Entry]) -> Entry? {
-  if self.disposed || !self.can_redo() {
+  if !self.can_redo() {
     return None
   }
   match self.redo[self.redo.length() - 1] {
@@ -604,8 +631,16 @@ pub fn[Entry] UndoStack::is_disposed(self : UndoStack[Entry]) -> Bool {
 pub fn[Entry] UndoStack::diagnostics(
   self : UndoStack[Entry],
 ) -> UndoDiagnostics {
-  let retained_undo_entries = self.undo_len()
-  let retained_redo_entries = self.redo_len()
+  let retained_undo_entries = if self.disposed {
+    0
+  } else {
+    self.undo.length() - self.undo_head
+  }
+  let retained_redo_entries = if self.disposed {
+    0
+  } else {
+    self.redo.length()
+  }
   let stack_closures = (match self.coalesce {
       Some(_) => 1
       None => 0

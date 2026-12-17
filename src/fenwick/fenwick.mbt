@@ -73,22 +73,45 @@ fn FenwickHeights::rebuild(self : FenwickHeights) -> Unit {
 }
 
 ///|
+fn is_finite(v : Double) -> Bool {
+  !v.is_nan() && !v.is_inf()
+}
+
+///|
+fn needs_precision_rebuild(old : Double, next : Double) -> Bool {
+  (next > 0.0 && old > next * 1.0e12) ||
+  (next == 0.0 && old > 1.0e12) ||
+  (old > 1.0e15 && next < old)
+}
+
+///|
 /// Applies a point delta at 0-based `index` in `O(log N)` time.
+/// Returns `true` if any touched BIT node was non-finite or experienced
+/// catastrophic cancellation requiring a clean `rebuild()`.
 fn FenwickHeights::add_delta(
   self : FenwickHeights,
   index : Int32,
   delta : Double,
-) -> Unit {
+) -> Bool {
   let n = self.sizes.length()
   let mut i = index + 1
   let mut steps : Int32 = 0
+  let mut needs_rebuild = false
   while i <= n {
-    let next = self.bit[i] + delta
-    self.bit[i] = if next <= 0.0 { 0.0 } else { next }
+    let cur = self.bit[i]
+    let next = cur + delta
+    let clamped = if next <= 0.0 { 0.0 } else { next }
+    if !is_finite(cur) || !is_finite(next) {
+      needs_rebuild = true
+    } else if delta < 0.0 && needs_precision_rebuild(cur, clamped) {
+      needs_rebuild = true
+    }
+    self.bit[i] = clamped
     i = i + (i & -i)
     steps += 1
   }
   self.last_op_steps = steps
+  needs_rebuild
 }
 
 ///|
@@ -157,7 +180,9 @@ pub fn FenwickHeights::total_size(self : FenwickHeights) -> Double {
 }
 
 ///|
-/// Updates the size of item `index` in `O(log N)` time.
+/// Updates the size of item `index` in `O(log N)` time (falling back to a clean
+/// `O(N)` rebuild only when catastrophic floating-point cancellation or
+/// non-finite BIT overflow is detected).
 /// Returns `true` iff `index` is in bounds and the sanitized size changed.
 pub fn FenwickHeights::set_size(
   self : FenwickHeights,
@@ -175,12 +200,22 @@ pub fn FenwickHeights::set_size(
     return false
   }
   self.sizes[index] = s
-  self.add_delta(index, s - old)
+  if needs_precision_rebuild(old, s) {
+    self.rebuild()
+    self.last_op_steps = 0
+    return true
+  }
+  if self.add_delta(index, s - old) {
+    self.rebuild()
+    self.last_op_steps = 0
+  }
   true
 }
 
 ///|
-/// Swaps the sizes of items `a` and `b` in `O(log N)` time.
+/// Swaps the sizes of items `a` and `b` in `O(log N)` time (falling back to a
+/// clean `O(N)` rebuild only when catastrophic cancellation or non-finite BIT
+/// overflow is detected).
 /// Returns `true` iff both indices are valid.
 pub fn FenwickHeights::swap(
   self : FenwickHeights,
@@ -201,10 +236,20 @@ pub fn FenwickHeights::swap(
   if sa != sb {
     self.sizes[a] = sb
     self.sizes[b] = sa
-    self.add_delta(a, sb - sa)
-    let steps_a = self.last_op_steps
-    self.add_delta(b, sa - sb)
-    self.last_op_steps = steps_a + self.last_op_steps
+    if needs_precision_rebuild(sa, sb) || needs_precision_rebuild(sb, sa) {
+      self.rebuild()
+      self.last_op_steps = 0
+    } else {
+      let needs_rebuild_a = self.add_delta(a, sb - sa)
+      let steps_a = self.last_op_steps
+      let needs_rebuild_b = self.add_delta(b, sa - sb)
+      if needs_rebuild_a || needs_rebuild_b {
+        self.rebuild()
+        self.last_op_steps = 0
+      } else {
+        self.last_op_steps = steps_a + self.last_op_steps
+      }
+    }
   } else {
     self.last_op_steps = 0
   }
