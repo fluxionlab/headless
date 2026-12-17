@@ -17,13 +17,36 @@ while IFS= read -r pkg_file; do
   PKGS+=("$(dirname "$pkg_file")")
 done < <(find ./src -name "moon.pkg" | sort)
 
-echo "==> [0/6] Ensuring local workspace dependencies (.deps/delta)..."
+echo "==> [0/7] Ensuring local workspace dependencies (.deps/delta)..."
 bash scripts/ensure-deps.sh "$ROOT_DIR"
 
-echo "==> [1/6] Checking formatting (moon fmt --check ./src)..."
-moon fmt --check ./src
+echo "==> [1/7] Checking src/README.mbt.md consistency with README.mbt.md..."
+if [[ ! -f README.mbt.md || ! -r README.mbt.md ]]; then
+  echo "error: README.mbt.md is missing or unreadable." >&2
+  exit 1
+fi
+if [[ ! -L src/README.mbt.md ]]; then
+  if [[ -e src/README.mbt.md ]]; then
+    echo "error: src/README.mbt.md must be a symlink to ../README.mbt.md (found non-symlink). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md" >&2
+  else
+    echo "error: src/README.mbt.md is missing. Fix with: ln -sfn ../README.mbt.md src/README.mbt.md" >&2
+  fi
+  exit 1
+fi
+README_LINK_TARGET="$(readlink src/README.mbt.md || true)"
+if [[ "$README_LINK_TARGET" != "../README.mbt.md" ]]; then
+  echo "error: src/README.mbt.md symlink target must be '../README.mbt.md' (got '${README_LINK_TARGET}'). Fix with: ln -sfn ../README.mbt.md src/README.mbt.md" >&2
+  exit 1
+fi
+if [[ ! -f src/README.mbt.md || ! -r src/README.mbt.md ]] || ! cmp -s README.mbt.md src/README.mbt.md; then
+  echo "error: src/README.mbt.md is broken or drifted from README.mbt.md. Fix with: ln -sfn ../README.mbt.md src/README.mbt.md" >&2
+  exit 1
+fi
 
-echo "==> [2/6] Updating & verifying package interfaces (.mbti)..."
+echo "==> [2/7] Checking formatting (moon fmt --check ./src README.mbt.md)..."
+moon fmt --check ./src README.mbt.md
+
+echo "==> [3/7] Updating & verifying package interfaces (.mbti)..."
 moon info "${PKGS[@]}"
 UNTRACKED_MBTI="$(git ls-files --others --exclude-standard -- 'src/*.mbti' 'src/**/*.mbti')"
 if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_MBTI" ]]; then
@@ -35,18 +58,18 @@ if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_M
   exit 1
 fi
 
-echo "==> [3/6] Typechecking all packages & README doctests across targets..."
+echo "==> [4/7] Typechecking all packages & README doctests across targets..."
 moon check --deny-warn --target native "${PKGS[@]}" README.mbt.md
 moon check --deny-warn --target js "${PKGS[@]}" README.mbt.md
 moon check --deny-warn --target wasm-gc "${PKGS[@]}" README.mbt.md
 
-echo "==> [4/6] Running test suite on native backend..."
+echo "==> [5/7] Running test suite on native backend..."
 moon test --target native "${PKGS[@]}" README.mbt.md
 
-echo "==> [5/6] Running test suite on js backend..."
+echo "==> [6/7] Running test suite on js backend..."
 moon test --target js "${PKGS[@]}" README.mbt.md
 
-echo "==> [6/6] Running test suite on wasm-gc backend..."
+echo "==> [7/7] Running test suite on wasm-gc backend..."
 moon test --target wasm-gc "${PKGS[@]}" README.mbt.md
 
 if git -C .deps/delta rev-parse --is-inside-work-tree >/dev/null 2>&1; then

@@ -1339,3 +1339,208 @@ test "P2-3 [C-03]: @fenwick and @reconcile validate_reorder_info equivalence mat
     assert_eq(h_ok, r_ok)
   }
 }
+
+///|
+test "v2 cross-platform 100k TreeKeyProjection + FenwickSizes + SpanMaxTree::query_max + KeyedReconciler viewport zero-leak" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+
+  // 1. Build 100,000-node tree iteratively (2,000-deep chain + 98 wide roots * 1,000 = 100,000).
+  let chain_len : Int32 = 2000
+  let mut chain_node = @headless.TreeNodeInput::new(
+    key=chain_len - 1,
+    data=chain_len - 1,
+    expanded=false,
+    children=[],
+  )
+  let mut d = chain_len - 2
+  while d >= 0 {
+    chain_node = @headless.TreeNodeInput::new(key=d, data=d, expanded=false, children=[
+      chain_node,
+    ])
+    d -= 1
+  }
+
+  let roots : Array[@headless.TreeNodeInput[Int32, Int32]] = Array(capacity=99)
+  roots.push(chain_node)
+  let mut next_key : Int32 = chain_len
+  for _r = 0; _r < 98; _r = _r + 1 {
+    let root_k = next_key
+    next_key += 1
+    let root_children : Array[@headless.TreeNodeInput[Int32, Int32]] = Array(
+      capacity=108,
+    )
+    for _g = 0; _g < 99; _g = _g + 1 {
+      let group_k = next_key
+      next_key += 1
+      let leaves : Array[@headless.TreeNodeInput[Int32, Int32]] = Array(
+        capacity=9,
+      )
+      for _l = 0; _l < 9; _l = _l + 1 {
+        let lk = next_key
+        next_key += 1
+        leaves.push(
+          @headless.TreeNodeInput::new(key=lk, data=lk, expanded=false, children=[]),
+        )
+      }
+      root_children.push(
+        @headless.TreeNodeInput::new(
+          key=group_k,
+          data=group_k,
+          expanded=false,
+          children=leaves,
+        ),
+      )
+    }
+    for _l = 0; _l < 9; _l = _l + 1 {
+      let lk = next_key
+      next_key += 1
+      root_children.push(
+        @headless.TreeNodeInput::new(key=lk, data=lk, expanded=false, children=[]),
+      )
+    }
+    roots.push(
+      @headless.TreeNodeInput::new(
+        key=root_k,
+        data=root_k,
+        expanded=false,
+        children=root_children,
+      ),
+    )
+  }
+  assert_eq(next_key, 100000)
+
+  let key_tree = match
+    @headless.TreeKeyProjection::try_new(rt, owner~, roots~) {
+    Ok(kt) => kt
+    Err(_) => fail("100k TreeKeyProjection::try_new failed")
+  }
+  assert_eq(key_tree.node_count(), 100000)
+  assert_eq(key_tree.visible_count(), 99)
+  assert_eq(key_tree.diagnostics().active_scopes, 1)
+  assert_eq(key_tree.diagnostics().active_entries, 100000)
+
+  // Expand all 100,000 nodes -> ZERO per-row child OwnerScopes allocated!
+  let diag_before_expand = rt.diagnostics()
+  assert_eq(key_tree.expand_all(), Ok(()))
+  let diag_after_expand = rt.diagnostics()
+  assert_eq(diag_after_expand.active_scopes, diag_before_expand.active_scopes)
+  assert_eq(diag_after_expand.created_scopes, diag_before_expand.created_scopes)
+  assert_eq(key_tree.diagnostics().active_scopes, 1)
+  assert_eq(key_tree.visible_count(), 100000)
+  assert_eq(key_tree.target().peek_length(), 100000)
+
+  // 2. FenwickSizes viewport localization + SpanMaxTree::query_max offscreen placeholders
+  let total : Int32 = 100000
+  let sizes : @headless.FenwickSizes = @headless.FenwickSizes::new(total, 32.0)
+  let spans = @headless.SpanMaxTree::new(total, 240.0)
+
+  // Plant distinct maxima in upper offscreen, visible window, and lower offscreen regions.
+  assert_true(spans.set_span(1234, 987.5))
+  assert_true(spans.set_span(5000, 1450.25))
+  assert_true(spans.set_span(50010, 640.0))
+  assert_true(sizes.set_size(50015, 64.0))
+  assert_true(spans.set_span(88888, 2345.75))
+  assert_true(spans.set_span(99999, 1800.0))
+
+  let (vis_start, vis_end) = sizes.visible_range(1600000.0, 640.0, overscan=2)
+  assert_true(vis_start > 5000 && vis_end < 88888)
+  assert_true(vis_start <= 50010 && 50010 < vis_end)
+  assert_eq(spans.query_max(0, vis_start), 1450.25)
+  assert_eq(spans.query_max(vis_start, vis_end), 640.0)
+  assert_eq(spans.query_max(vis_end, total), 2345.75)
+  assert_eq(spans.max_span(), 2345.75)
+
+  // Offscreen upper growth updates upper placeholder max in O(log N) without affecting lower.
+  assert_true(spans.set_span(4000, 1999.5))
+  assert_eq(spans.query_max(0, vis_start), 1999.5)
+  assert_eq(spans.query_max(vis_end, total), 2345.75)
+
+  // 3. KeyedReconciler over the visible viewport slice: scroll slide, same-batch
+  //    remove+reinsert preservation, and DuplicateKey rejected-batch cursor self-healing.
+  let init_window : Array[Int32] = []
+  for i = vis_start; i < vis_end; i = i + 1 {
+    init_window.push(key_tree.visible_key_at(i).unwrap())
+  }
+  let window_source = owner.with_scope(() => @delta.rx_list(rt, init_window))
+  let mounted : Ref[Int32] = Ref(0)
+  let unmounted : Ref[Int32] = Ref(0)
+  let reconciler = match
+    @headless.KeyedReconciler::try_new(
+      rt,
+      owner~,
+      source=window_source,
+      key_of=fn(k) { k },
+      mount=fn(_ctx) { mounted.val += 1 },
+      on_unmount=fn(_k, _sid) { unmounted.val += 1 },
+    ) {
+    Ok(r) => r
+    Err(_) => fail("viewport KeyedReconciler::try_new failed")
+  }
+  assert_eq(reconciler.length(), vis_end - vis_start)
+  assert_eq(reconciler.keys(), init_window)
+
+  // Scroll down by 320px: overlapping rows keep their exact ScopeId.
+  let (vis_start2, vis_end2) = sizes.visible_range(1600320.0, 640.0, overscan=2)
+  assert_true(
+    vis_start2 > vis_start && vis_start2 < vis_end && vis_end2 > vis_end,
+  )
+  let overlap_key = key_tree.visible_key_at(vis_start2 + 1).unwrap()
+  let overlap_sid = reconciler.entry(overlap_key).unwrap().scope_id
+  let drop_front = vis_start2 - vis_start
+  let tail_enter : Array[Int32] = []
+  for i = vis_end; i < vis_end2; i = i + 1 {
+    tail_enter.push(key_tree.visible_key_at(i).unwrap())
+  }
+  @delta.batch(rt, () => {
+    ignore(window_source.splice(0, drop_front))
+    ignore(
+      window_source.splice(window_source.peek_length(), 0, inserted=tail_enter),
+    )
+  })
+  assert_eq(reconciler.length(), vis_end2 - vis_start2)
+  assert_eq(reconciler.entry(overlap_key).unwrap().scope_id, overlap_sid)
+  assert_eq(spans.query_max(0, vis_start2), 1999.5)
+  assert_eq(spans.query_max(vis_end2, total), 2345.75)
+
+  // Same-batch remove + reinsert preserves OwnerScope without spurious unmount.
+  let move_key = reconciler.key_at(5).unwrap()
+  let move_sid = reconciler.entry(move_key).unwrap().scope_id
+  let unmounts_before_move = unmounted.val
+  @delta.batch(rt, () => {
+    ignore(window_source.splice(5, 1))
+    ignore(window_source.splice(0, 0, inserted=[move_key]))
+  })
+  assert_eq(reconciler.key_at(0), Some(move_key))
+  assert_eq(reconciler.entry(move_key).unwrap().scope_id, move_sid)
+  assert_eq(unmounted.val, unmounts_before_move)
+
+  // Inject DuplicateKey -> batch rejected without tearing down mounted scopes,
+  // then fix the duplicate -> cursor auto-resyncs cleanly.
+  let len_before_dup = reconciler.length()
+  window_source.push(move_key)
+  assert_eq(reconciler.last_error(), Some(DuplicateKey(move_key)))
+  assert_false(reconciler.is_cursor_in_sync())
+  assert_eq(reconciler.length(), len_before_dup)
+  assert_eq(reconciler.entry(move_key).unwrap().scope_id, move_sid)
+
+  let heal_key = key_tree.visible_key_at(vis_end2).unwrap()
+  window_source.set(window_source.peek_length() - 1, heal_key)
+  assert_true(reconciler.is_cursor_in_sync())
+  assert_eq(reconciler.length(), len_before_dup + 1)
+  assert_true(reconciler.contains_key(heal_key))
+  assert_eq(reconciler.entry(move_key).unwrap().scope_id, move_sid)
+
+  // Collapse all 100k nodes -> zero extra OwnerScope allocations.
+  let created_before_collapse = rt.diagnostics().created_scopes
+  assert_eq(key_tree.collapse_all(), Ok(()))
+  assert_eq(rt.diagnostics().created_scopes, created_before_collapse)
+  assert_eq(key_tree.visible_count(), 99)
+
+  // 4. Dispose OwnerScope and verify 3-layer zero-leak diagnostics.
+  owner.dispose()
+  assert_true(key_tree.diagnostics().is_clean())
+  assert_true(reconciler.diagnostics().is_clean())
+  assert_eq(unmounted.val, mounted.val)
+  assert_true(rt.diagnostics().is_clean())
+}
