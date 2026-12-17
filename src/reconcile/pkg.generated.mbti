@@ -43,6 +43,7 @@ pub fn[T, K] KeyedReconciler::diagnostics(Self[T, K]) -> RetainedDiagnostics
 pub fn[T, K] KeyedReconciler::dispose(Self[T, K]) -> Unit
 pub fn[T, K : Hash + Eq] KeyedReconciler::entry(Self[T, K], K) -> MountedEntry?
 pub fn[T, K] KeyedReconciler::is_alive(Self[T, K]) -> Bool
+pub fn[T, K] KeyedReconciler::is_cursor_in_sync(Self[T, K]) -> Bool
 pub fn[T, K] KeyedReconciler::key_at(Self[T, K], Int32) -> K?
 pub fn[T, K] KeyedReconciler::keys(Self[T, K]) -> Array[K]
 pub fn[T, K] KeyedReconciler::last_error(Self[T, K]) -> ReconcileError[K]?

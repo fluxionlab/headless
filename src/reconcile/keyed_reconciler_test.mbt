@@ -787,3 +787,522 @@ test "P1-1: KeyedReconciler rejects non-allocating and allocating mutations in c
     assert_true(rt.diagnostics().is_clean())
   }
 }
+
+///|
+test "M-01.1 [P0-1]: head-insert duplicate then splice(1, 1) self-heals without killing surviving ScopeIds or spurious updates" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let source = owner.with_scope(() => {
+    @delta.rx_list(rt, [row("a", "A0"), row("b", "B0"), row("c", "C0")])
+  })
+  let updates : Array[(String, String, Int32)] = []
+  let moves : Array[(String, Int32, Int32)] = []
+  let unmounted : Array[String] = []
+  let cleanups : Array[String] = []
+  let item_atoms : Map[String, @delta.Atom[TestRow]] = Map([])
+  let index_atoms : Map[String, @delta.Atom[Int32]] = Map([])
+
+  // Deliberately omit item_eq (None) to also verify zero spurious on_update on untouched keys.
+  let rec = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner~,
+    source~,
+    key_of=fn(r) { r.id },
+    mount=fn(ctx) {
+      item_atoms.set(ctx.key, ctx.item)
+      index_atoms.set(ctx.key, ctx.index)
+      let k = ctx.key
+      ctx.scope.on_cleanup(fn() { cleanups.push(k) })
+    },
+    on_update=fn(k, v, idx) { updates.push((k, v.label, idx)) },
+    on_move=fn(k, old_idx, new_idx) { moves.push((k, old_idx, new_idx)) },
+    on_unmount=fn(k, _) { unmounted.push(k) },
+  ).unwrap()
+
+  let sid_a = rec.entry("a").unwrap().scope_id
+  let gen_a = rec.entry("a").unwrap().generation
+  let sid_b = rec.entry("b").unwrap().scope_id
+  let gen_b = rec.entry("b").unwrap().generation
+  let sid_c = rec.entry("c").unwrap().scope_id
+  let gen_c = rec.entry("c").unwrap().generation
+
+  // Head-insert duplicate "a": rejected, accepted untouched, cursor tracks [a(A_NEW), a(A0), b(B0), c(C0)]
+  assert_true(rec.is_cursor_in_sync())
+  ignore(source.splice(0, 0, inserted=[row("a", "A_NEW")]))
+  assert_eq(rec.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+  assert_eq(unmounted.length(), 0)
+  assert_eq(cleanups.length(), 0)
+
+  // Delete old "a" at index 1 -> must NOT kill innocent "b" at accepted[1], must self-heal!
+  let rejected_before = rec.stats().rejected_batches
+  ignore(source.splice(1, 1, inserted=[]))
+  assert_eq(rec.stats().rejected_batches, rejected_before)
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+  assert_eq(unmounted.length(), 0)
+  assert_eq(cleanups.length(), 0)
+  assert_eq(rec.entry("a").unwrap().scope_id, sid_a)
+  assert_eq(rec.entry("a").unwrap().generation, gen_a)
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+  assert_eq(rec.entry("b").unwrap().generation, gen_b)
+  assert_eq(rec.entry("c").unwrap().scope_id, sid_c)
+  assert_eq(rec.entry("c").unwrap().generation, gen_c)
+  assert_eq(item_atoms.get("a").unwrap().peek().label, "A_NEW")
+  assert_eq(updates, [("a", "A_NEW", 0)])
+  assert_eq(rec.stats().total_updates, 1)
+  assert_eq(moves.length(), 0)
+
+  // Head-insert duplicate "b" then delete the newly inserted slot 0 -> heals with ZERO updates even when item_eq == None
+  updates.clear()
+  ignore(source.splice(0, 0, inserted=[row("b", "B_DUP")]))
+  assert_eq(rec.last_error(), Some(DuplicateKey("b")))
+  assert_false(rec.is_cursor_in_sync())
+  let rejected_before_2 = rec.stats().rejected_batches
+  ignore(source.splice(0, 1, inserted=[]))
+  assert_eq(rec.stats().rejected_batches, rejected_before_2)
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+  assert_eq(updates.length(), 0)
+  assert_eq(rec.stats().total_updates, 1)
+  assert_eq(moves.length(), 0)
+  assert_eq(unmounted.length(), 0)
+
+  rec.dispose()
+  owner.dispose()
+  assert_true(rec.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-01.1 [P0-1]: tail-insert duplicate then pop() or set(last, fresh) self-heals without InvalidPatch" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let source = owner.with_scope(() => {
+    @delta.rx_list(rt, [row("a", "A0"), row("b", "B0")])
+  })
+  let updates : Array[(String, String, Int32)] = []
+  let moves : Array[(String, Int32, Int32)] = []
+  let unmounted : Array[String] = []
+  let rec = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner~,
+    source~,
+    key_of=fn(r) { r.id },
+    mount=fn(_) { () },
+    on_update=fn(k, v, idx) { updates.push((k, v.label, idx)) },
+    on_move=fn(k, old_idx, new_idx) { moves.push((k, old_idx, new_idx)) },
+    on_unmount=fn(k, _) { unmounted.push(k) },
+  ).unwrap()
+
+  let sid_a = rec.entry("a").unwrap().scope_id
+  let sid_b = rec.entry("b").unwrap().scope_id
+
+  // 1. Tail push duplicate -> pop() repairs without InvalidPatch and with zero spurious updates
+  assert_true(rec.is_cursor_in_sync())
+  source.push(row("a", "DUP"))
+  assert_eq(rec.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec.is_cursor_in_sync())
+  let rejected_before_pop = rec.stats().rejected_batches
+  ignore(source.pop())
+  assert_eq(rec.stats().rejected_batches, rejected_before_pop)
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b"])
+  assert_eq(rec.entry("a").unwrap().scope_id, sid_a)
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+  assert_eq(updates.length(), 0)
+  assert_eq(rec.stats().total_updates, 0)
+  assert_eq(moves.length(), 0)
+  assert_eq(unmounted.length(), 0)
+
+  // 2. Compound swap + tail push duplicate -> set(2, fresh) repairs without InvalidPatch, preserving ScopeIds & zero spurious updates
+  rt.batch(fn() {
+    source.swap(0, 1)
+    source.push(row("a", "DUP2"))
+  })
+  assert_eq(rec.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b"])
+  let rejected_before_set = rec.stats().rejected_batches
+  source.set(2, row("c", "C0"))
+  assert_eq(rec.stats().rejected_batches, rejected_before_set)
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["b", "a", "c"])
+  assert_eq(rec.entry("a").unwrap().scope_id, sid_a)
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+  assert_true(rec.contains_key("c"))
+  assert_eq(updates.length(), 0)
+  assert_eq(rec.stats().total_updates, 0)
+  assert_eq(moves, [("b", 1, 0), ("a", 0, 1)])
+  assert_eq(unmounted.length(), 0)
+
+  rec.dispose()
+  owner.dispose()
+  assert_true(rec.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-01.1 [P0-1]: multi-batch invalid -> still invalid -> valid repair preserves scopes and avoids spurious updates with item_eq == None" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let source = owner.with_scope(() => {
+    @delta.rx_list(rt, [
+      row("a", "A0"),
+      row("b", "B0"),
+      row("c", "C0"),
+      row("d", "D0"),
+    ])
+  })
+  let mounted : Array[String] = []
+  let updates : Array[(String, String, Int32)] = []
+  let moves : Array[(String, Int32, Int32)] = []
+  let unmounted : Array[String] = []
+  let cleanups : Array[String] = []
+  let item_atoms : Map[String, @delta.Atom[TestRow]] = Map([])
+  let index_atoms : Map[String, @delta.Atom[Int32]] = Map([])
+  let error_observations : Array[(Array[String], Bool)] = []
+  let rec_ref : Ref[@reconcile.KeyedReconciler[TestRow, String]?] = Ref(None)
+
+  let rec = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner~,
+    source~,
+    key_of=fn(r) { r.id },
+    mount=fn(ctx) {
+      mounted.push(ctx.key)
+      item_atoms.set(ctx.key, ctx.item)
+      index_atoms.set(ctx.key, ctx.index)
+      let k = ctx.key
+      ctx.scope.on_cleanup(fn() { cleanups.push(k) })
+    },
+    on_update=fn(k, v, idx) { updates.push((k, v.label, idx)) },
+    on_move=fn(k, old_idx, new_idx) { moves.push((k, old_idx, new_idx)) },
+    on_unmount=fn(k, _) { unmounted.push(k) },
+    on_error=fn(_) {
+      match rec_ref.val {
+        Some(r) => error_observations.push((r.keys(), r.is_cursor_in_sync()))
+        None => ()
+      }
+    },
+  ).unwrap()
+  rec_ref.val = Some(rec)
+
+  let sid_a = rec.entry("a").unwrap().scope_id
+  let gen_a = rec.entry("a").unwrap().generation
+  let sid_b = rec.entry("b").unwrap().scope_id
+  let gen_b = rec.entry("b").unwrap().generation
+  let sid_c = rec.entry("c").unwrap().scope_id
+  let gen_c = rec.entry("c").unwrap().generation
+  let scopes_before = rt.diagnostics().active_scopes
+  mounted.clear()
+
+  // Batch 1 (diverges): [a(A0), b(B0), c(C0), d(D0), a(A_DUP1)]
+  source.push(row("a", "A_DUP1"))
+  assert_eq(rec.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c", "d"])
+  assert_eq(rt.diagnostics().active_scopes, scopes_before)
+  assert_eq(error_observations, [(["a", "b", "c", "d"], false)])
+
+  // Batch 2 (still invalid): swap(1, 2), update c -> C1, push transient "tmp" and second dup "b"
+  // source becomes: [a(A0), c(C1), b(B0), d(D0), a(A_DUP1), tmp(TMP), b(B_DUP)]
+  rt.batch(fn() {
+    source.swap(1, 2)
+    source.set(1, row("c", "C1"))
+    source.push(row("tmp", "TMP"))
+    source.push(row("b", "B_DUP"))
+  })
+  assert_true(rec.last_error() is Some(DuplicateKey(_)))
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c", "d"])
+  assert_eq(rt.diagnostics().active_scopes, scopes_before)
+  assert_eq(mounted.length(), 0)
+  assert_eq(unmounted.length(), 0)
+
+  // Batch 3 (still invalid): remove "tmp" and "b(B_DUP)", still leaving duplicate "a"
+  // source becomes: [a(A0), c(C1), b(B0), d(D0), a(A_DUP1)]
+  ignore(source.splice(5, 2, inserted=[]))
+  assert_eq(rec.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c", "d"])
+  assert_eq(rt.diagnostics().active_scopes, scopes_before)
+
+  // Batch 4 (heals): delete old a(A0) at 0, replace d(D0) at new index 2 with e(E0)
+  // source becomes: [c(C1), b(B0), e(E0), a(A_DUP1)]
+  let rejected_before_heal = rec.stats().rejected_batches
+  rt.batch(fn() {
+    ignore(source.splice(0, 1, inserted=[]))
+    source.set(2, row("e", "E0"))
+  })
+  assert_eq(rec.stats().rejected_batches, rejected_before_heal)
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["c", "b", "e", "a"])
+  assert_eq(rec.entry("a").unwrap().scope_id, sid_a)
+  assert_eq(rec.entry("a").unwrap().generation, gen_a)
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+  assert_eq(rec.entry("b").unwrap().generation, gen_b)
+  assert_eq(rec.entry("c").unwrap().scope_id, sid_c)
+  assert_eq(rec.entry("c").unwrap().generation, gen_c)
+  assert_true(rec.contains_key("e"))
+  assert_false(rec.contains_key("d"))
+  assert_false(rec.contains_key("tmp"))
+  // Transient "tmp" was never mounted or unmounted; "e" mounted once; "d" unmounted once.
+  assert_eq(mounted, ["e"])
+  assert_eq(unmounted, ["d"])
+  assert_eq(cleanups, ["d"])
+  // Untouched surviving key "b" received ZERO spurious on_update despite item_eq == None!
+  assert_eq(updates, [("c", "C1", 0), ("a", "A_DUP1", 3)])
+  assert_eq(rec.stats().total_updates, 2)
+  assert_eq(item_atoms.get("c").unwrap().peek().label, "C1")
+  assert_eq(item_atoms.get("b").unwrap().peek().label, "B0")
+  assert_eq(item_atoms.get("a").unwrap().peek().label, "A_DUP1")
+  assert_eq(index_atoms.get("c").unwrap().peek(), 0)
+  assert_eq(index_atoms.get("b").unwrap().peek(), 1)
+  assert_eq(index_atoms.get("e").unwrap().peek(), 2)
+  assert_eq(index_atoms.get("a").unwrap().peek(), 3)
+  // "b" ended up back at index 1 so only "c" (2->0) and "a" (0->3) moved.
+  assert_eq(moves, [("c", 2, 0), ("a", 0, 3)])
+
+  rec_ref.val = None
+  rec.dispose()
+  owner.dispose()
+  assert_true(rec.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-01.1 [P0-1]: manual apply_patches cursor healing, InvalidPatch rollback without polluting cursor, Clear/ReplaceAll healing, QueueScheduler & DISPOSING" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let source = owner.with_scope(() => {
+    @delta.rx_list(rt, [row("a", "A0"), row("b", "B0"), row("c", "C0")])
+  })
+  let updates : Array[(String, String, Int32)] = []
+  let unmounted : Array[String] = []
+  let rec = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner~,
+    source~,
+    key_of=fn(r) { r.id },
+    mount=fn(_) { () },
+    on_update=fn(k, v, idx) { updates.push((k, v.label, idx)) },
+    on_unmount=fn(k, _) { unmounted.push(k) },
+  ).unwrap()
+
+  let sid_a = rec.entry("a").unwrap().scope_id
+  let sid_b = rec.entry("b").unwrap().scope_id
+  let sid_c = rec.entry("c").unwrap().scope_id
+
+  // 1. Normal-state InvalidPatch must NOT diverge cursor
+  assert_true(
+    rec.apply_patches([
+      @delta.ListPatch::Splice(start=0, delete_count=0, deleted=[], inserted=[
+        row("z", "Z0"),
+      ]),
+      @delta.ListPatch::SetAt(
+        index=99,
+        old_value=row("x", "x"),
+        new_value=row("oob", "OOB"),
+      ),
+    ])
+    is Err(InvalidPatch(_)),
+  )
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+
+  // 2. Manual apply_patches diverges cursor: [a(A0), b(B0), c(C0), a(A_DUP)]
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::Splice(start=3, delete_count=0, deleted=[], inserted=[
+        row("a", "A_DUP"),
+      ]),
+    ]),
+    Err(DuplicateKey("a")),
+  )
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+
+  // 3. Diverged-state multi-patch InvalidPatch (Splice + Reorder + ReplaceAll + OOB SetAt)
+  //    must roll back cursor cleanly without polluting it!
+  assert_true(
+    rec.apply_patches([
+      @delta.ListPatch::Splice(start=1, delete_count=1, deleted=[], inserted=[
+        row("x", "X0"),
+      ]),
+      @delta.ListPatch::Reorder(@delta.ReorderInfo::from_swap(0, 2, 1)),
+      @delta.ListPatch::ReplaceAll(old_items=[], new_items=[row("p", "P0")]),
+      @delta.ListPatch::SetAt(
+        index=5,
+        old_value=row("p", "P0"),
+        new_value=row("q", "Q0"),
+      ),
+    ])
+    is Err(InvalidPatch(_)),
+  )
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+
+  // Also test non-bijective Reorder while diverged
+  assert_true(
+    rec.apply_patches([
+      @delta.ListPatch::Reorder(
+        @delta.ReorderInfo::from_moves(Reorder, [(0, 1)]),
+      ),
+    ])
+    is Err(InvalidPatch(_)),
+  )
+  assert_false(rec.is_cursor_in_sync())
+
+  // 4. Prove cursor was NOT polluted: swap(0, 3) on exact 4-element cursor [a(A0), b(B0), c(C0), a(A_DUP)]
+  //    then delete index 3 (old a(A0)) -> heals to [a(A_DUP), b(B0), c(C0)]!
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::Reorder(@delta.ReorderInfo::from_swap(0, 3, 1)),
+      @delta.ListPatch::Splice(start=3, delete_count=1, deleted=[], inserted=[]),
+    ]),
+    Ok(()),
+  )
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+  assert_eq(rec.entry("a").unwrap().scope_id, sid_a)
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+  assert_eq(rec.entry("c").unwrap().scope_id, sid_c)
+  assert_eq(updates, [("a", "A_DUP", 0)])
+  assert_eq(unmounted.length(), 0)
+
+  // 5. Diverge via ReplaceAll with duplicate -> stays diverged -> heal via Splice
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::ReplaceAll(old_items=[], new_items=[
+        row("m", "M0"),
+        row("m", "M1"),
+        row("b", "B1"),
+      ]),
+    ]),
+    Err(DuplicateKey("m")),
+  )
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["a", "b", "c"])
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::Splice(start=0, delete_count=1, deleted=[], inserted=[]),
+    ]),
+    Ok(()),
+  )
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), ["m", "b"])
+  assert_eq(rec.entry("b").unwrap().scope_id, sid_b)
+
+  // 6. Diverge then heal via Clear
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::Splice(start=0, delete_count=0, deleted=[], inserted=[
+        row("m", "M_DUP"),
+      ]),
+    ]),
+    Err(DuplicateKey("m")),
+  )
+  assert_false(rec.is_cursor_in_sync())
+  assert_eq(rec.apply_patches([@delta.ListPatch::Clear(deleted=[])]), Ok(()))
+  assert_true(rec.is_cursor_in_sync())
+  assert_eq(rec.keys(), [])
+  assert_eq(rec.length(), 0)
+
+  // 7. Dispose directly while diverged -> clean zero-leak diagnostics
+  assert_eq(
+    rec.apply_patches([
+      @delta.ListPatch::ReplaceAll(old_items=[], new_items=[
+        row("x", "X0"),
+        row("x", "X1"),
+      ]),
+    ]),
+    Err(DuplicateKey("x")),
+  )
+  assert_false(rec.is_cursor_in_sync())
+  rec.dispose()
+  owner.dispose()
+  assert_true(rec.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+
+  // 8. QueueScheduler wave-1 divergence + wave-2 self-heal
+  let owner_q = rt.create_scope()
+  let src_q = owner_q.with_scope(() => {
+    @delta.rx_list(rt, [row("a", "A0"), row("b", "B0")])
+  })
+  let sched = @delta.QueueScheduler::new()
+  let q_updates : Array[String] = []
+  let rec_q = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner=owner_q,
+    source=src_q,
+    key_of=fn(r) { r.id },
+    scheduler=sched,
+    mount=fn(_) { () },
+    on_update=fn(k, _, _) { q_updates.push(k) },
+  ).unwrap()
+  let q_sid_a = rec_q.entry("a").unwrap().scope_id
+  let q_sid_b = rec_q.entry("b").unwrap().scope_id
+
+  // Wave 1: head-insert duplicate "a"
+  ignore(src_q.splice(0, 0, inserted=[row("a", "A_Q1")]))
+  sched.flush()
+  assert_eq(rec_q.last_error(), Some(DuplicateKey("a")))
+  assert_false(rec_q.is_cursor_in_sync())
+  assert_eq(rec_q.keys(), ["a", "b"])
+
+  // Wave 2: delete old "a" at index 1 -> heals cleanly on flush!
+  let q_rej_before = rec_q.stats().rejected_batches
+  ignore(src_q.splice(1, 1, inserted=[]))
+  sched.flush()
+  assert_eq(rec_q.stats().rejected_batches, q_rej_before)
+  assert_true(rec_q.is_cursor_in_sync())
+  assert_eq(rec_q.keys(), ["a", "b"])
+  assert_eq(rec_q.entry("a").unwrap().scope_id, q_sid_a)
+  assert_eq(rec_q.entry("b").unwrap().scope_id, q_sid_b)
+  assert_eq(q_updates, ["a"])
+  owner_q.dispose()
+  assert_true(rec_q.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+
+  // 9. DISPOSING parent window while diverged: healing patch rejected with 0 allocations
+  let gp = rt.create_scope()
+  let parent = rt.try_create_child_scope(owner=gp).unwrap()
+  let src_d_scope = rt.create_scope()
+  let src_d = src_d_scope.with_scope(() => {
+    @delta.rx_list(rt, [row("a", "A0"), row("b", "B0")])
+  })
+  let rec_d = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner=parent,
+    source=src_d,
+    key_of=fn(r) { r.id },
+    mount=fn(_) { () },
+  ).unwrap()
+  src_d.push(row("a", "DUP"))
+  assert_false(rec_d.is_cursor_in_sync())
+
+  let sib = rt.try_create_child_scope(owner=gp).unwrap()
+  let mut heal_in_disposing : Result[Unit, @reconcile.ReconcileError[String]]? = None
+  let mut alloc_delta : Int32 = -1
+  sib.on_cleanup(fn() {
+    let before = rt.diagnostics().created_scopes
+    heal_in_disposing = Some(
+      rec_d.apply_patches([
+        @delta.ListPatch::SetAt(
+          index=2,
+          old_value=row("a", "DUP"),
+          new_value=row("c", "C0"),
+        ),
+      ]),
+    )
+    alloc_delta = rt.diagnostics().created_scopes - before
+  })
+  gp.dispose()
+  assert_eq(heal_in_disposing, Some(Err(ParentScopeDisposed)))
+  assert_eq(alloc_delta, 0)
+  assert_true(rec_d.diagnostics().is_clean())
+  src_d_scope.dispose()
+  assert_true(rt.diagnostics().is_clean())
+}
