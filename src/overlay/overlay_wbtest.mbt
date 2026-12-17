@@ -342,3 +342,48 @@ test "wb: compute_arrow_offset covers right-side narrow overlap, exact edge poin
   assert_true(off_ext >= 0.0)
   assert_true(off_ext <= 0.5e308)
 }
+
+///|
+test "wb: REQ-4 resolve_main_axis_size and oversized non-dyadic safe_min alignment" {
+  // Fits within avail_chosen: both policies preserve req
+  assert_eq(resolve_main_axis_size(80.0, 120.0, 600.0, Shift), 80.0)
+  assert_eq(resolve_main_axis_size(80.0, 120.0, 600.0, ShrinkToAvailable), 80.0)
+
+  // Exceeds avail_chosen but fits safe_len: Shift preserves req, ShrinkToAvailable clips to avail
+  assert_eq(resolve_main_axis_size(150.0, 0.0, 600.0, Shift), 150.0)
+  assert_eq(resolve_main_axis_size(150.0, 0.0, 600.0, ShrinkToAvailable), 0.0)
+  assert_eq(resolve_main_axis_size(240.0, 60.0, 500.0, Shift), 240.0)
+  assert_eq(
+    resolve_main_axis_size(240.0, 60.0, 500.0, ShrinkToAvailable),
+    60.0,
+  )
+
+  // Exceeds safe_len: Shift clips to safe_len, ShrinkToAvailable clips to avail
+  assert_eq(resolve_main_axis_size(900.0, 180.0, 500.0, Shift), 500.0)
+  assert_eq(
+    resolve_main_axis_size(900.0, 180.0, 500.0, ShrinkToAvailable),
+    180.0,
+  )
+
+  // Zero safe_len collapses both policies to +0.0
+  assert_true(is_positive_zero(resolve_main_axis_size(120.0, 0.0, 0.0, Shift)))
+  assert_true(
+    is_positive_zero(resolve_main_axis_size(120.0, 0.0, 0.0, ShrinkToAvailable)),
+  )
+
+  // Oversized overlay on non-dyadic decimal viewport [0.1, 100.3] aligns exactly to safe_min
+  let non_dyadic_vp = OverlayRect::new(0.1, 0.1, 100.2, 100.2)
+  let r_over = compute_overlay_layout(
+    OverlayRect::new(80.0, 80.0, 10.0, 10.0),
+    OverlaySize::new(500.0, 500.0),
+    non_dyadic_vp,
+    placement=OverlayPlacement::BottomStart,
+    flip=FlipAxisPolicy::None,
+  )
+  assert_eq(r_over.x, 0.1)
+  assert_eq(r_over.y, 0.1)
+  assert_eq(r_over.rect.width(), non_dyadic_vp.width())
+  assert_eq(r_over.rect.height(), non_dyadic_vp.height())
+  assert_true(r_over.clamped_x)
+  assert_true(r_over.clamped_y)
+}

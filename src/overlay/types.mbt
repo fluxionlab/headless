@@ -131,6 +131,22 @@ pub fn FlipAxisPolicy::allows_cross(self : FlipAxisPolicy) -> Bool {
 }
 
 ///|
+/// Controls how an overlay's primary-axis size is fitted when the chosen
+/// single-side space (`avail_chosen`) is smaller than the requested size.
+///
+/// - `Shift` (default): preserves the full requested primary-axis size whenever
+///   it fits within the safe viewport (`min(req_main, safe_main.len)`) and
+///   shifts the overlay inside the safe viewport bounds while `max_size` still
+///   reports `avail_chosen`.
+/// - `ShrinkToAvailable`: shrinks the primary-axis size to fit strictly within
+///   the chosen single side (`min(req_main, avail_chosen)`).
+#derive(Eq, Hash, Debug)
+pub(all) enum MainAxisFitPolicy {
+  Shift
+  ShrinkToAvailable
+}
+
+///|
 /// Finite non-negative 2D size in logical pixels (`NaN`-free by construction).
 #derive(Eq, Debug)
 pub struct OverlaySize {

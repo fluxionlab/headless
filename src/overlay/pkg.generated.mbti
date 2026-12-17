@@ -6,9 +6,9 @@ import {
 }
 
 // Values
-pub fn compute_overlay_layout(OverlayRect, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double) -> OverlayLayoutResult
+pub fn compute_overlay_layout(OverlayRect, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double, main_axis_fit? : MainAxisFitPolicy) -> OverlayLayoutResult
 
-pub fn compute_overlay_layout_for_point(Double, Double, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double) -> OverlayLayoutResult
+pub fn compute_overlay_layout_for_point(Double, Double, OverlaySize, OverlayRect, placement? : OverlayPlacement, main_offset? : Double, cross_offset? : Double, viewport_padding? : OverlayEdges, flip? : FlipAxisPolicy, arrow_padding? : Double, main_axis_fit? : MainAxisFitPolicy) -> OverlayLayoutResult
 
 pub fn sanitize_finite(Double, fallback? : Double) -> Double
 
@@ -26,6 +26,12 @@ pub(all) enum FlipAxisPolicy {
 }
 pub fn FlipAxisPolicy::allows_cross(Self) -> Bool
 pub fn FlipAxisPolicy::allows_main(Self) -> Bool
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum MainAxisFitPolicy {
+  Shift
+  ShrinkToAvailable
+}
 
 #derive(Eq, @debug.Debug)
 pub struct OverlayEdges {
