@@ -73,7 +73,8 @@ test "workspace smoke check with @delta runtime" {
 test "facade completeness: all 5 subpackages accessible via @headless" {
   assert_eq(@headless.version(), "0.1.0")
 
-  // 1. FenwickHeights, SpanMaxTree, scroll anchor, sanitize_size, validate_reorder_info
+  // 1. FenwickHeights, FenwickSizes alias, SpanMaxTree (+ query_max), scroll anchor,
+  //    sanitize_size, validate_reorder_info
   assert_eq(@headless.sanitize_size(-5.0), 0.0)
   assert_eq(@headless.sanitize_size(0.0 / 0.0), 0.0)
   assert_eq(@headless.sanitize_size(24.5), 24.5)
@@ -84,9 +85,25 @@ test "facade completeness: all 5 subpackages accessible via @headless" {
   assert_eq(fh.index_at_offset(25.0), 1)
   assert_eq(fh.visible_range(10.0, 35.0, overscan=0), (0, 3))
 
+  let fs : @headless.FenwickSizes = @headless.FenwickSizes::from_sizes([
+    16.0, 24.0, 32.0, 40.0,
+  ])
+  let fs_as_heights : @headless.FenwickHeights = fs
+  assert_eq(fs_as_heights.length(), 4)
+  assert_eq(fs_as_heights.total_size(), 112.0)
+  assert_true(fs.set_size(1, 30.0))
+  assert_eq(fs.offset_of(2), 46.0)
+  assert_eq(fs.visible_range(10.0, 40.0, overscan=0), (0, 3))
+  let fs_uniform = @headless.FenwickSizes::new(3, 12.0)
+  assert_eq(fs_uniform.total_size(), 36.0)
+
   let smt = @headless.SpanMaxTree::new(4, 100.0)
   assert_true(smt.set_span(2, 260.0))
   assert_eq(smt.max_span(), 260.0)
+  assert_eq(smt.query_max(0, 2), 100.0)
+  assert_eq(smt.query_max(2, 4), 260.0)
+  assert_eq(smt.query_max(0, 4), 260.0)
+  assert_eq(smt.query_max(3, 3), 0.0)
 
   let adj = @headless.compute_anchor_scroll_adjustment(
     current_scroll_offset=40.0,
@@ -180,7 +197,25 @@ test "facade completeness: all 5 subpackages accessible via @headless" {
   )
   assert_true(bad_patch_err is @headless.ReconcileError::InvalidPatch(_))
 
-  // 3. All 21 UTF-16 pure functions
+  let key_tree : @headless.TreeKeyProjection[String, String] = @headless.TreeKeyProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      @headless.TreeNodeInput::new(
+        key="k-root",
+        data="KeyRoot",
+        expanded=false,
+        children=[@headless.TreeNodeInput::new(key="k-leaf", data="KeyLeaf")],
+      ),
+    ],
+  ).unwrap()
+  assert_eq(key_tree.visible_keys(), ["k-root"])
+  assert_eq(key_tree.expand_all(), Ok(()))
+  assert_eq(key_tree.visible_keys(), ["k-root", "k-leaf"])
+  assert_eq(key_tree.depth("k-leaf"), Some(1))
+  assert_true(!key_tree.diagnostics().is_clean())
+
+  // 3. All 27 UTF-16 pure functions
   let text = "a\r\n🚀世界"
   let len = @headless.utf16_len(text)
   assert_eq(len, 7)
@@ -204,6 +239,16 @@ test "facade completeness: all 5 subpackages accessible via @headless" {
   assert_eq(@headless.line_start_offset(text, 5), 3)
   assert_eq(@headless.line_end_offset(text, 0), 1)
   assert_eq(@headless.slice_utf16(text, 3, 5), "🚀")
+  assert_eq(@headless.slice_utf16_codepoints("e\u{0301}x", 0, 1), "e")
+  assert_eq(@headless.slice_utf16_codepoints(text, 3, 4), "🚀")
+  assert_eq(@headless.replace_utf16_range(text, 4, 5, "✨"), "a\r\n✨世界")
+  assert_eq(@headless.sanitize_single_line("a\r\nb\nc\rd"), "abcd")
+  let zwj_lines = "a\r\n👨‍👩‍👧‍👦世界\nend"
+  assert_eq(@headless.cluster_column_on_line(zwj_lines, 15), 2)
+  assert_eq(@headless.offset_at_cluster_column(zwj_lines, 3, 16, 1), 14)
+  assert_eq(@headless.offset_at_cluster_column(zwj_lines, 3, 16, 2), 15)
+  assert_eq(@headless.word_range_at("foo 世界!", 1), (0, 3))
+  assert_eq(@headless.word_range_at("foo 世界!", 5), (4, 6))
   assert_eq(@headless.next_word_offset("foo 世界", 0), 3)
   assert_eq(@headless.prev_word_offset("foo 世界", 6), 4)
   assert_eq(@headless.saturating_range_end(2147483640, 100, max_len=len), len)
@@ -274,13 +319,51 @@ test "facade completeness: all 5 subpackages accessible via @headless" {
       bottom=4.0,
       left=4.0,
     ),
+    main_axis_fit=@headless.MainAxisFitPolicy::Shift,
   )
   assert_true(pt_res.rect.width() == 100.0 && pt_res.rect.height() == 60.0)
+
+  let tight_vp = @headless.OverlayRect::new(0.0, 0.0, 400.0, 200.0)
+  let mid_anchor = @headless.OverlayRect::new(160.0, 90.0, 80.0, 20.0)
+  let tall_menu = @headless.OverlaySize::new(120.0, 140.0)
+  let tight_pad = @headless.OverlayEdges::all(8.0)
+  let shift_res = @headless.compute_overlay_layout(
+    mid_anchor,
+    tall_menu,
+    tight_vp,
+    placement=@headless.OverlayPlacement::BottomCenter,
+    viewport_padding=tight_pad,
+    flip=@headless.FlipAxisPolicy::Both,
+    main_axis_fit=@headless.MainAxisFitPolicy::Shift,
+  )
+  let shrink_res = @headless.compute_overlay_layout(
+    mid_anchor,
+    tall_menu,
+    tight_vp,
+    placement=@headless.OverlayPlacement::BottomCenter,
+    viewport_padding=tight_pad,
+    flip=@headless.FlipAxisPolicy::Both,
+    main_axis_fit=@headless.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(shift_res.rect.height(), 140.0)
+  assert_eq(shrink_res.rect.height(), 82.0)
+  assert_eq(shrink_res.max_size.height(), 82.0)
+  let shrink_pt = @headless.compute_overlay_layout_for_point(
+    200.0,
+    100.0,
+    tall_menu,
+    tight_vp,
+    placement=@headless.OverlayPlacement::BottomCenter,
+    viewport_padding=tight_pad,
+    main_axis_fit=@headless.MainAxisFitPolicy::ShrinkToAvailable,
+  )
+  assert_eq(shrink_pt.rect.height(), 92.0)
 
   // Clean disposal across all runtime-bound instances
   owner.dispose()
   assert_true(reconciler.diagnostics().is_clean())
   assert_true(tree.diagnostics().is_clean())
+  assert_true(key_tree.diagnostics().is_clean())
   assert_true(stack.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
@@ -1228,8 +1311,22 @@ test "P2-3 [C-03]: @fenwick and @reconcile validate_reorder_info equivalence mat
       0,
       false,
     ),
+    // Fast-path mlen == 2 valid/invalid & sparse large-span fallback
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 4), (4, 0)]), 5, true),
+    (@delta.ReorderInfo::from_moves(Reorder, [(0, 4), (4, 1)]), 5, false),
+    (
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 70000), (70000, 1), (1, 0)]),
+      70001,
+      true,
+    ),
+    (
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 70000), (70000, 1), (2, 0)]),
+      70001,
+      false,
+    ),
   ]
 
+  assert_true(cases.length() >= 45)
   for i = 0; i < cases.length(); i = i + 1 {
     let (info, len, expected_ok) = cases[i]
     let f_ok = @fenwick.validate_reorder_info(info, len) is Ok(_)
@@ -1239,5 +1336,6 @@ test "P2-3 [C-03]: @fenwick and @reconcile validate_reorder_info equivalence mat
     assert_eq(r_ok, expected_ok)
     assert_eq(h_ok, expected_ok)
     assert_eq(f_ok, r_ok)
+    assert_eq(h_ok, r_ok)
   }
 }
