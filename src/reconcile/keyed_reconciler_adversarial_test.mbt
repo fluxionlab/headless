@@ -806,7 +806,8 @@ test "M-01.2 [G6 / R-02]: 550 deterministic randomized composite batches match i
   for batch_i = 0; batch_i < 550; batch_i = batch_i + 1 {
     let mode = batch_i % 11
     if mode == 10 && model.keys.length() >= 2 {
-      // Periodically inject real duplicate into source, verify atomic rejection, then repair + resync()
+      // Periodically inject real duplicate into source, verify atomic rejection,
+      // then verify automatic cursor self-healing on tail repair (and idempotent resync()).
       let dup_key = model.keys[rng.next_int(model.keys.length())]
       let scopes_before = rt.diagnostics().active_scopes
       rt.batch(fn() {
@@ -814,22 +815,27 @@ test "M-01.2 [G6 / R-02]: 550 deterministic randomized composite batches match i
         source.push(row(dup_key, "DUP_SRC"))
       })
       assert_eq(rec.last_error(), Some(DuplicateKey(dup_key)))
+      assert_false(rec.is_cursor_in_sync())
       assert_eq(rt.diagnostics().active_scopes, scopes_before)
       verify_against_model()
       rejected_batches += 1
 
-      // Repair source tail with a fresh unique key (SetAt at old_len is rejected as InvalidPatch
-      // because rec did not grow, leaving source diverged), then recover via rec.resync().
+      // Repair source tail with a fresh unique key: cursor self-heals automatically
+      // without InvalidPatch, preserving all surviving ScopeIds.
+      let rejected_before_repair = rec.stats().rejected_batches
       let fresh = pick_unused_key(model.keys)
       source.set(source.length().peek() - 1, row(fresh, next_label()))
-      assert_true(rec.last_error() is Some(InvalidPatch(_)))
-      verify_against_model()
-      assert_true(rec.resync() is Ok(_))
+      assert_eq(rec.stats().rejected_batches, rejected_before_repair)
+      assert_true(rec.is_cursor_in_sync())
       let snap = source.peek_array()
       let (rk, ri) = naive_simulate_batch(model.keys, model.items, [
         @delta.ListPatch::ReplaceAll(old_items=[], new_items=snap),
       ]).unwrap()
       commit_model(rk, ri)
+      verify_against_model()
+      // Explicit resync() remains idempotent Ok(()) after automatic self-healing.
+      assert_true(rec.resync() is Ok(_))
+      assert_true(rec.is_cursor_in_sync())
       verify_against_model()
       resync_recoveries += 1
       continue
@@ -949,6 +955,17 @@ test "M-01.2 [G6 / R-02]: 550 deterministic randomized composite batches match i
       assert_true(rec.last_error() is Some(_))
       assert_eq(rt.diagnostics().active_scopes, scopes_before)
       verify_against_model()
+      if act_res is Err(DuplicateKey(_)) {
+        // Synthetic DuplicateKey without modifying `source` intentionally diverges
+        // cursor; re-align cursor back to unchanged `source` via resync().
+        assert_false(rec.is_cursor_in_sync())
+        assert_true(rec.resync() is Ok(_))
+        assert_true(rec.is_cursor_in_sync())
+        verify_against_model()
+      } else {
+        // Structurally invalid patches must roll back without diverging cursor.
+        assert_true(rec.is_cursor_in_sync())
+      }
       rejected_batches += 1
       continue
     }
@@ -1265,4 +1282,318 @@ test "M-01.2 [G7 / R-03]: Perceus RC closure cycle teardown and 200-round create
     }
     assert_true(rt.diagnostics().is_clean())
   }
+}
+
+///|
+test "M-01.1 [P0-1 / R-02]: randomized two-track cursor divergence, diverged InvalidPatch, and auto-heal state machine matches independent model 100%" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let rng = LcgRng::new(20261217U)
+  let init_items = [
+    row("k0", "v0"),
+    row("k1", "v0"),
+    row("k2", "v0"),
+    row("k3", "v0"),
+    row("k4", "v0"),
+  ]
+  let source = owner.with_scope(() => @delta.rx_list(rt, init_items))
+  let item_atoms : Map[String, @delta.Atom[TestRow]] = Map([])
+  let index_atoms : Map[String, @delta.Atom[Int32]] = Map([])
+  let cleanup_counts : Map[String, Int32] = Map([])
+  let batch_updates : Array[String] = []
+
+  // Deliberately omit item_eq (None) to verify exact zero-spurious on_update semantics on self-heal!
+  let rec = @reconcile.KeyedReconciler::try_new(
+    rt,
+    owner~,
+    source~,
+    key_of=fn(r) { r.id },
+    mount=fn(ctx) {
+      let k = ctx.key
+      item_atoms.set(k, ctx.item)
+      index_atoms.set(k, ctx.index)
+      ctx.scope.on_cleanup(fn() {
+        cleanup_counts.set(k, cleanup_counts.get(k).unwrap_or(0) + 1)
+      })
+    },
+    on_update=fn(k, _, _) { batch_updates.push(k) },
+  ).unwrap()
+
+  let model = NaiveRefModel::new(init_items)
+  for i = 0; i < model.keys.length(); i = i + 1 {
+    let k = model.keys[i]
+    let ent = rec.entry(k).unwrap()
+    model.scope_ids.set(k, ent.scope_id)
+    model.generations.set(k, ent.generation)
+  }
+
+  // Independent per-slot dirty tracking mirroring source slots since last accepted commit.
+  let mut slot_dirty : Array[Bool] = Array::make(init_items.length(), false)
+  let mut seq : Int32 = 1
+  let next_label = fn() -> String {
+    let s = "u\{seq}"
+    seq += 1
+    s
+  }
+  let key_pool : Array[String] = []
+  for i = 0; i < 16; i = i + 1 {
+    key_pool.push("k\{i}")
+  }
+
+  let has_dups = fn(arr : Array[TestRow]) -> Bool {
+    let seen : Map[String, Unit] = Map([])
+    for i = 0; i < arr.length(); i = i + 1 {
+      if seen.contains(arr[i].id) {
+        return true
+      }
+      seen.set(arr[i].id, ())
+    }
+    false
+  }
+
+  let verify_accepted = fn() raise {
+    assert_eq(rec.keys(), model.keys)
+    assert_eq(rec.length(), model.keys.length())
+    for i = 0; i < model.keys.length(); i = i + 1 {
+      let k = model.keys[i]
+      let ent = rec.entry(k).unwrap()
+      assert_true(ent.is_alive)
+      assert_eq(ent.index, i)
+      assert_eq(ent.scope_id, model.scope_ids.get(k).unwrap())
+      assert_eq(ent.generation, model.generations.get(k).unwrap())
+      let atom_val = item_atoms.get(k).unwrap().peek()
+      assert_eq(atom_val.id, model.items[i].id)
+      assert_eq(atom_val.label, model.items[i].label)
+      assert_eq(index_atoms.get(k).unwrap().peek(), i)
+    }
+    for k, expected_cnt in model.expected_cleanups {
+      assert_eq(cleanup_counts.get(k).unwrap_or(0), expected_cnt)
+    }
+  }
+
+  let commit_from_source = fn() raise {
+    let snap = source.peek_array()
+    assert_eq(snap.length(), slot_dirty.length())
+    let prev_keys_set : Map[String, Unit] = Map([])
+    for i = 0; i < model.keys.length(); i = i + 1 {
+      prev_keys_set.set(model.keys[i], ())
+    }
+    // Check exact expected on_update set (surviving keys whose winning slot was dirty)
+    let expected_updates : Array[String] = []
+    for i = 0; i < snap.length(); i = i + 1 {
+      if prev_keys_set.contains(snap[i].id) && slot_dirty[i] {
+        expected_updates.push(snap[i].id)
+      }
+    }
+    assert_eq(batch_updates, expected_updates)
+
+    let next_keys : Array[String] = []
+    let next_set : Map[String, Unit] = Map([])
+    for i = 0; i < snap.length(); i = i + 1 {
+      next_keys.push(snap[i].id)
+      next_set.set(snap[i].id, ())
+    }
+    for i = 0; i < model.keys.length(); i = i + 1 {
+      let old_k = model.keys[i]
+      if !next_set.contains(old_k) {
+        model.scope_ids.remove(old_k)
+        model.generations.remove(old_k)
+        model.expected_cleanups.set(
+          old_k,
+          model.expected_cleanups.get(old_k).unwrap_or(0) + 1,
+        )
+      }
+    }
+    model.keys = next_keys
+    model.items = snap
+    for i = 0; i < model.keys.length(); i = i + 1 {
+      let k = model.keys[i]
+      if !model.scope_ids.contains(k) {
+        let ent = rec.entry(k).unwrap()
+        model.scope_ids.set(k, ent.scope_id)
+        model.generations.set(k, ent.generation)
+      }
+    }
+    slot_dirty = Array::make(snap.length(), false)
+  }
+
+  let mut diverge_episodes : Int32 = 0
+  let mut heal_episodes : Int32 = 0
+  let mut diverged_invalid_patches : Int32 = 0
+
+  for step = 0; step < 240; step = step + 1 {
+    batch_updates.clear()
+    let snap_before = source.peek_array()
+    let was_diverged = has_dups(snap_before)
+    assert_eq(rec.is_cursor_in_sync(), !was_diverged)
+
+    if was_diverged && step % 5 == 0 {
+      // Inject a structurally invalid patch directly while diverged; cursor must NOT be polluted.
+      let cur_len = snap_before.length()
+      assert_true(
+        rec.apply_patches([
+          @delta.ListPatch::Splice(start=0, delete_count=0, deleted=[], inserted=[
+            row("tmp_bad", "BAD"),
+          ]),
+          @delta.ListPatch::SetAt(
+            index=cur_len + 5,
+            old_value=row("x", "x"),
+            new_value=row("y", "y"),
+          ),
+        ])
+        is Err(InvalidPatch(_)),
+      )
+      assert_false(rec.is_cursor_in_sync())
+      verify_accepted()
+      diverged_invalid_patches += 1
+      continue
+    }
+
+    if was_diverged && step % 3 == 0 {
+      // Deterministically deduplicate source (either deleting an older or newer duplicate slot,
+      // or replacing a duplicate slot with a fresh unique key) to force self-healing!
+      let seen : Map[String, Int32] = Map([])
+      let mut del_idx : Int32 = -1
+      for i = 0; i < snap_before.length(); i = i + 1 {
+        match seen.get(snap_before[i].id) {
+          Some(first_idx) => {
+            del_idx = if rng.next_int(2) == 0 { first_idx } else { i }
+            break
+          }
+          None => seen.set(snap_before[i].id, i)
+        }
+      }
+      if del_idx >= 0 {
+        if rng.next_int(2) == 0 {
+          ignore(source.splice(del_idx, 1, inserted=[]))
+          let next_dirty : Array[Bool] = []
+          for i = 0; i < slot_dirty.length(); i = i + 1 {
+            if i != del_idx {
+              next_dirty.push(slot_dirty[i])
+            }
+          }
+          slot_dirty = next_dirty
+        } else {
+          // Pick an unused key
+          let used : Map[String, Unit] = Map([])
+          for i = 0; i < snap_before.length(); i = i + 1 {
+            used.set(snap_before[i].id, ())
+          }
+          let mut fresh = "fresh_\{step}"
+          for j = 0; j < key_pool.length(); j = j + 1 {
+            if !used.contains(key_pool[j]) {
+              fresh = key_pool[j]
+              break
+            }
+          }
+          source.set(del_idx, row(fresh, next_label()))
+          slot_dirty[del_idx] = true
+        }
+      }
+    } else {
+      // Perform 1..2 random valid operations on `source` (may introduce, keep, or resolve duplicates)
+      let ops_count = 1 + rng.next_int(2)
+      rt.batch(fn() {
+        for _op = 0; _op < ops_count; _op = _op + 1 {
+          let cur_len = source.length().peek()
+          let kind = rng.next_int(5)
+          if kind == 0 || cur_len == 0 {
+            // Splice insert (50% chance duplicate existing key, 50% chance pool key)
+            let pos = rng.next_int(cur_len + 1)
+            let k = if cur_len > 0 && rng.next_int(2) == 0 {
+              source.peek_array()[rng.next_int(cur_len)].id
+            } else {
+              key_pool[rng.next_int(key_pool.length())]
+            }
+            ignore(source.splice(pos, 0, inserted=[row(k, next_label())]))
+            let next_dirty : Array[Bool] = []
+            for i = 0; i < pos; i = i + 1 {
+              next_dirty.push(slot_dirty[i])
+            }
+            next_dirty.push(true)
+            for i = pos; i < slot_dirty.length(); i = i + 1 {
+              next_dirty.push(slot_dirty[i])
+            }
+            slot_dirty = next_dirty
+          } else if kind == 1 && cur_len > 0 {
+            // Splice delete 1 slot
+            let pos = rng.next_int(cur_len)
+            ignore(source.splice(pos, 1, inserted=[]))
+            let next_dirty : Array[Bool] = []
+            for i = 0; i < slot_dirty.length(); i = i + 1 {
+              if i != pos {
+                next_dirty.push(slot_dirty[i])
+              }
+            }
+            slot_dirty = next_dirty
+          } else if kind == 2 && cur_len > 0 {
+            // SetAt
+            let pos = rng.next_int(cur_len)
+            let k = key_pool[rng.next_int(key_pool.length())]
+            source.set(pos, row(k, next_label()))
+            slot_dirty[pos] = true
+          } else if kind == 3 && cur_len >= 2 {
+            // Swap (preserves per-slot dirty flags!)
+            let a = rng.next_int(cur_len)
+            let mut b = rng.next_int(cur_len)
+            if b == a {
+              b = (a + 1) % cur_len
+            }
+            source.swap(a, b)
+            let tmp = slot_dirty[a]
+            slot_dirty[a] = slot_dirty[b]
+            slot_dirty[b] = tmp
+          } else if cur_len >= 2 {
+            // Reposition 1 item
+            let s = rng.next_int(cur_len)
+            let ns = rng.next_int(cur_len)
+            source.reposition(s, ns, limit=1)
+            let saved = slot_dirty[s]
+            let removed : Array[Bool] = []
+            for i = 0; i < slot_dirty.length(); i = i + 1 {
+              if i != s {
+                removed.push(slot_dirty[i])
+              }
+            }
+            let rebuilt : Array[Bool] = []
+            for i = 0; i < ns; i = i + 1 {
+              rebuilt.push(removed[i])
+            }
+            rebuilt.push(saved)
+            for i = ns; i < removed.length(); i = i + 1 {
+              rebuilt.push(removed[i])
+            }
+            slot_dirty = rebuilt
+          }
+        }
+      })
+    }
+
+    let snap_after = source.peek_array()
+    let now_diverged = has_dups(snap_after)
+    if now_diverged {
+      if !was_diverged {
+        diverge_episodes += 1
+      }
+      assert_false(rec.is_cursor_in_sync())
+      assert_eq(batch_updates.length(), 0)
+      verify_accepted()
+    } else {
+      if was_diverged {
+        heal_episodes += 1
+      }
+      assert_true(rec.is_cursor_in_sync())
+      commit_from_source()
+      verify_accepted()
+    }
+  }
+
+  assert_true(diverge_episodes >= 15)
+  assert_true(heal_episodes >= 15)
+  assert_true(diverged_invalid_patches >= 5)
+
+  rec.dispose()
+  owner.dispose()
+  assert_true(rec.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
 }
