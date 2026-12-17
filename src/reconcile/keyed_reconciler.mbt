@@ -48,6 +48,11 @@ pub struct KeyedReconciler[T, K] {
   priv mut keys : Array[K]
   priv mut items : Array[T]
   priv mut slot_epoch : Array[Int32]
+  priv mut cursor_in_sync : Bool
+  priv mut cursor_keys : Array[K]
+  priv mut cursor_items : Array[T]
+  priv mut cursor_epochs : Array[Int32]
+  priv mut diverge_base_epoch : Int32
   priv entries : Map[K, EntryRecord[T]]
   priv mut batch_seq : Int32
   priv mut next_gen : Int32
@@ -127,6 +132,11 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::try_new(
     keys: init_keys,
     items: init_items,
     slot_epoch: init_epochs,
+    cursor_in_sync: true,
+    cursor_keys: [],
+    cursor_items: [],
+    cursor_epochs: [],
+    diverge_base_epoch: 0,
     entries: Map([], capacity=n),
     batch_seq: 0,
     next_gen: 1,
@@ -231,6 +241,11 @@ fn[T, K] KeyedReconciler::cleanup_resources(
   self.keys.clear()
   self.items.clear()
   self.slot_epoch.clear()
+  self.cursor_keys.clear()
+  self.cursor_items.clear()
+  self.cursor_epochs.clear()
+  self.cursor_in_sync = true
+  self.diverge_base_epoch = 0
   for i = 0; i < drained.length(); i = i + 1 {
     let (k, rec) = drained[i]
     self.total_unmounts += 1
@@ -255,6 +270,16 @@ pub fn[T, K] KeyedReconciler::dispose(self : KeyedReconciler[T, K]) -> Unit {
 /// (neither disposed nor currently disposing).
 pub fn[T, K] KeyedReconciler::is_alive(self : KeyedReconciler[T, K]) -> Bool {
   self.is_parent_active()
+}
+
+///|
+/// Returns `true` iff the upstream producer cursor mirror is currently
+/// synchronized with the accepted mounted key sequence (not diverged by a
+/// rejected `DuplicateKey` batch).
+pub fn[T, K] KeyedReconciler::is_cursor_in_sync(
+  self : KeyedReconciler[T, K],
+) -> Bool {
+  self.cursor_in_sync
 }
 
 ///|
@@ -401,10 +426,15 @@ fn[T, K] KeyedReconciler::record_error(
 }
 
 ///|
-fn[T, K] KeyedReconciler::rollback(
-  self : KeyedReconciler[T, K],
+fn[T, K] rollback_arrays(
+  keys : Array[K],
+  items : Array[T],
+  epochs : Array[Int32],
   undo_ops : Array[UndoOp[T, K]],
-) -> Unit {
+) -> (Array[K], Array[T], Array[Int32]) {
+  let mut ks = keys
+  let mut its = items
+  let mut eps = epochs
   for i = undo_ops.length() - 1; i >= 0; i = i - 1 {
     match undo_ops[i] {
       UndoSplice(
@@ -414,33 +444,29 @@ fn[T, K] KeyedReconciler::rollback(
         deleted_items~,
         deleted_epochs~,
       ) => {
-        splice_array_in_place(self.keys, start, inserted_len, deleted_keys)
-        splice_array_in_place(self.items, start, inserted_len, deleted_items)
-        splice_array_in_place(
-          self.slot_epoch,
-          start,
-          inserted_len,
-          deleted_epochs,
-        )
+        splice_array_in_place(ks, start, inserted_len, deleted_keys)
+        splice_array_in_place(its, start, inserted_len, deleted_items)
+        splice_array_in_place(eps, start, inserted_len, deleted_epochs)
       }
       UndoSetAt(index~, old_key~, old_item~, old_epoch~) => {
-        self.keys[index] = old_key
-        self.items[index] = old_item
-        self.slot_epoch[index] = old_epoch
+        ks[index] = old_key
+        its[index] = old_item
+        eps[index] = old_epoch
       }
       UndoReorder(info~) => {
         let inv = invert_reorder_info(info)
-        inv.apply_to_array(self.keys)
-        inv.apply_to_array(self.items)
-        inv.apply_to_array(self.slot_epoch)
+        inv.apply_to_array(ks)
+        inv.apply_to_array(its)
+        inv.apply_to_array(eps)
       }
       UndoReplaceAll(old_keys~, old_items~, old_epochs~) => {
-        self.keys = old_keys
-        self.items = old_items
-        self.slot_epoch = old_epochs
+        ks = old_keys
+        its = old_items
+        eps = old_epochs
       }
     }
   }
+  (ks, its, eps)
 }
 
 ///|
@@ -499,18 +525,52 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
     for i = 0; i < self.slot_epoch.length(); i = i + 1 {
       self.slot_epoch[i] = 0
     }
-    self.batch_seq = 0
+    if !self.cursor_in_sync {
+      let base = self.diverge_base_epoch
+      for i = 0; i < self.cursor_epochs.length(); i = i + 1 {
+        self.cursor_epochs[i] = if self.cursor_epochs[i] > base { 1 } else { 0 }
+      }
+      self.diverge_base_epoch = 0
+      self.batch_seq = 1
+    } else {
+      self.diverge_base_epoch = 0
+      self.batch_seq = 0
+    }
   }
   self.batch_seq += 1
   let epoch = self.batch_seq
 
-  // Phase 1: Reversible dry-run on keys/items/slot_epoch + O(|Δ|) tracking.
+  // Phase 1: Reversible dry-run on working sequence (accepted when in-sync,
+  // cursor mirror when diverged) + O(|Δ|) tracking on the in-sync fast path.
+  let was_in_sync = self.cursor_in_sync
+  let mut work_keys = if was_in_sync { self.keys } else { self.cursor_keys }
+  let mut work_items = if was_in_sync { self.items } else { self.cursor_items }
+  let mut work_epochs = if was_in_sync {
+    self.slot_epoch
+  } else {
+    self.cursor_epochs
+  }
   let undo_ops : Array[UndoOp[T, K]] = Array(capacity=patch_count)
   let key_delta : Map[K, Int32] = Map([])
   let touched_keys : Array[K] = []
   let dirty_indices : Array[Int32] = []
-  let mut dirty_from : Int32 = self.keys.length()
+  let mut dirty_from : Int32 = work_keys.length()
   let mut had_full_reset = false
+
+  let rollback_work = fn() {
+    let (rk, ri, re) = rollback_arrays(
+      work_keys, work_items, work_epochs, undo_ops,
+    )
+    if was_in_sync {
+      self.keys = rk
+      self.items = ri
+      self.slot_epoch = re
+    } else {
+      self.cursor_keys = rk
+      self.cursor_items = ri
+      self.cursor_epochs = re
+    }
+  }
 
   let add_delta = fn(k : K, d : Int32) {
     match key_delta.get(k) {
@@ -523,15 +583,15 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
   }
 
   for p_idx = 0; p_idx < patch_count; p_idx = p_idx + 1 {
-    let cur_len = self.keys.length()
+    let cur_len = work_keys.length()
     match patches[p_idx] {
       Splice(start~, delete_count~, deleted=_, inserted~) => {
         if start < 0 || start > cur_len {
-          self.rollback(undo_ops)
+          rollback_work()
           return self.record_error(InvalidPatch("splice start out of range"))
         }
         if delete_count < 0 || delete_count > cur_len - start {
-          self.rollback(undo_ops)
+          rollback_work()
           return self.record_error(
             InvalidPatch("splice delete_count out of range"),
           )
@@ -545,11 +605,11 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
         let del_epochs : Array[Int32] = Array(capacity=delete_count)
         for i = 0; i < delete_count; i = i + 1 {
           let idx = start + i
-          let dk = self.keys[idx]
+          let dk = work_keys[idx]
           del_keys.push(dk)
-          del_items.push(self.items[idx])
-          del_epochs.push(self.slot_epoch[idx])
-          if !had_full_reset {
+          del_items.push(work_items[idx])
+          del_epochs.push(work_epochs[idx])
+          if was_in_sync && !had_full_reset {
             add_delta(dk, -1)
           }
         }
@@ -558,13 +618,13 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
         for i = 0; i < ins_len; i = i + 1 {
           let ik = key_of(inserted[i])
           ins_keys.push(ik)
-          if !had_full_reset {
+          if was_in_sync && !had_full_reset {
             add_delta(ik, 1)
           }
         }
-        splice_array_in_place(self.keys, start, delete_count, ins_keys)
-        splice_array_in_place(self.items, start, delete_count, inserted)
-        splice_array_in_place(self.slot_epoch, start, delete_count, ins_epochs)
+        splice_array_in_place(work_keys, start, delete_count, ins_keys)
+        splice_array_in_place(work_items, start, delete_count, inserted)
+        splice_array_in_place(work_epochs, start, delete_count, ins_epochs)
         undo_ops.push(
           UndoSplice(
             start~,
@@ -574,42 +634,44 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
             deleted_epochs=del_epochs,
           ),
         )
-        if delete_count == ins_len {
-          for i = 0; i < ins_len; i = i + 1 {
-            let slot = start + i
-            if slot < dirty_from {
-              dirty_indices.push(slot)
+        if was_in_sync {
+          if delete_count == ins_len {
+            for i = 0; i < ins_len; i = i + 1 {
+              let slot = start + i
+              if slot < dirty_from {
+                dirty_indices.push(slot)
+              }
             }
+          } else if start < dirty_from {
+            dirty_from = start
           }
-        } else if start < dirty_from {
-          dirty_from = start
         }
       }
       SetAt(index~, old_value=_, new_value~) => {
         if index < 0 || index >= cur_len {
-          self.rollback(undo_ops)
+          rollback_work()
           return self.record_error(InvalidPatch("set_at index out of range"))
         }
-        let old_k = self.keys[index]
-        let old_item = self.items[index]
-        let old_epoch = self.slot_epoch[index]
+        let old_k = work_keys[index]
+        let old_item = work_items[index]
+        let old_epoch = work_epochs[index]
         let new_k = key_of(new_value)
-        if !had_full_reset && old_k != new_k {
+        if was_in_sync && !had_full_reset && old_k != new_k {
           add_delta(old_k, -1)
           add_delta(new_k, 1)
         }
-        self.keys[index] = new_k
-        self.items[index] = new_value
-        self.slot_epoch[index] = epoch
+        work_keys[index] = new_k
+        work_items[index] = new_value
+        work_epochs[index] = epoch
         undo_ops.push(UndoSetAt(index~, old_key=old_k, old_item~, old_epoch~))
-        if index < dirty_from {
+        if was_in_sync && index < dirty_from {
           dirty_indices.push(index)
         }
       }
       Reorder(info) => {
         match validate_reorder_info(info, cur_len) {
           Err(msg) => {
-            self.rollback(undo_ops)
+            rollback_work()
             return self.record_error(InvalidPatch(msg))
           }
           Ok(_) => ()
@@ -617,15 +679,17 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
         if info.moved_count == 0 {
           continue
         }
-        info.apply_to_array(self.keys)
-        info.apply_to_array(self.items)
-        info.apply_to_array(self.slot_epoch)
+        info.apply_to_array(work_keys)
+        info.apply_to_array(work_items)
+        info.apply_to_array(work_epochs)
         undo_ops.push(UndoReorder(info~))
-        info.for_each_moved_dest(fn(dest) {
-          if dest < dirty_from {
-            dirty_indices.push(dest)
-          }
-        })
+        if was_in_sync {
+          info.for_each_moved_dest(fn(dest) {
+            if dest < dirty_from {
+              dirty_indices.push(dest)
+            }
+          })
+        }
       }
       ReplaceAll(old_items=_, new_items~) => {
         let new_len = new_items.length()
@@ -639,28 +703,28 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
         let new_epochs : Array[Int32] = Array::make(new_len, epoch)
         undo_ops.push(
           UndoReplaceAll(
-            old_keys=self.keys,
-            old_items=self.items,
-            old_epochs=self.slot_epoch,
+            old_keys=work_keys,
+            old_items=work_items,
+            old_epochs=work_epochs,
           ),
         )
-        self.keys = new_keys
-        self.items = copied_items
-        self.slot_epoch = new_epochs
+        work_keys = new_keys
+        work_items = copied_items
+        work_epochs = new_epochs
         had_full_reset = true
         dirty_from = 0
       }
       Clear(deleted=_) => {
         undo_ops.push(
           UndoReplaceAll(
-            old_keys=self.keys,
-            old_items=self.items,
-            old_epochs=self.slot_epoch,
+            old_keys=work_keys,
+            old_items=work_items,
+            old_epochs=work_epochs,
           ),
         )
-        self.keys = []
-        self.items = []
-        self.slot_epoch = []
+        work_keys = []
+        work_items = []
+        work_epochs = []
         had_full_reset = true
         dirty_from = 0
       }
@@ -668,15 +732,26 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
   }
 
   // Validate final key uniqueness and classify added / removed keys.
-  let final_len = self.keys.length()
+  let final_len = work_keys.length()
   let added_keys : Array[K] = []
   let removed_keys : Array[K] = []
-  if had_full_reset {
+  if !was_in_sync || had_full_reset {
     let final_seen : Map[K, Unit] = Map([], capacity=final_len)
     for i = 0; i < final_len; i = i + 1 {
-      let k = self.keys[i]
+      let k = work_keys[i]
       if final_seen.contains(k) {
-        self.rollback(undo_ops)
+        if was_in_sync {
+          self.cursor_keys = work_keys.copy()
+          self.cursor_items = work_items.copy()
+          self.cursor_epochs = work_epochs.copy()
+          self.diverge_base_epoch = epoch - 1
+          self.cursor_in_sync = false
+          rollback_work()
+        } else {
+          self.cursor_keys = work_keys
+          self.cursor_items = work_items
+          self.cursor_epochs = work_epochs
+        }
         return self.record_error(DuplicateKey(k))
       }
       final_seen.set(k, ())
@@ -696,11 +771,16 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
       let delta = key_delta.get(k).unwrap_or(0)
       let final_c = old_c + delta
       if final_c > 1 {
-        self.rollback(undo_ops)
+        self.cursor_keys = work_keys.copy()
+        self.cursor_items = work_items.copy()
+        self.cursor_epochs = work_epochs.copy()
+        self.diverge_base_epoch = epoch - 1
+        self.cursor_in_sync = false
+        rollback_work()
         return self.record_error(DuplicateKey(k))
       }
       if final_c < 0 {
-        self.rollback(undo_ops)
+        rollback_work()
         return self.record_error(InvalidPatch("negative net key count"))
       }
       if final_c == 1 && old_c == 0 {
@@ -713,7 +793,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
 
   // Phase 2: Atomic child OwnerScope allocation for all genuinely new keys.
   if !self.is_parent_active() {
-    self.rollback(undo_ops)
+    rollback_work()
     return self.record_error(ParentScopeDisposed)
   }
   let new_scopes : Map[K, @delta.OwnerScope] = Map(
@@ -733,13 +813,30 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
         for j = 0; j < allocated_scopes.length(); j = j + 1 {
           allocated_scopes[j].dispose()
         }
-        self.rollback(undo_ops)
+        rollback_work()
         return self.record_error(ParentScopeDisposed)
       }
     }
   }
 
   // Phase 3: Commit mounts, updates, moves, and batch-end deferred disposals.
+  let update_threshold = if was_in_sync {
+    epoch - 1
+  } else {
+    self.diverge_base_epoch
+  }
+  self.keys = work_keys
+  self.items = work_items
+  self.slot_epoch = work_epochs
+  if !was_in_sync {
+    self.cursor_keys = []
+    self.cursor_items = []
+    self.cursor_epochs = []
+    self.cursor_in_sync = true
+    self.diverge_base_epoch = 0
+    dirty_from = 0
+  }
+
   // Collect deduplicated affected slots in deterministic ascending index order.
   let low_slots : Array[Int32] = []
   if dirty_indices.length() > 0 && dirty_from > 0 {
@@ -770,7 +867,7 @@ pub fn[T, K : Hash + Eq] KeyedReconciler::apply_patches(
     } else {
       match self.entries.get(k) {
         Some(rec) => {
-          if self.slot_epoch[idx] == epoch {
+          if self.slot_epoch[idx] > update_threshold {
             updates_to_run.push((k, idx))
           }
           if rec.index != idx {

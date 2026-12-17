@@ -484,3 +484,587 @@ test "P1-3 [C-02 / R-02]: deterministic randomized interleaving of all topology 
   assert_true(proj.diagnostics().is_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "M-02.1 [C-02]: pure imperative ops trigger 0 redundant apply_expanded_patches under sync, rt.batch, and QueueScheduler" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+
+  // 1. Direct & outer rt.batch with internal expanded_set
+  let proj = TreeProjection::try_new(rt, owner~, roots=[
+    wb_tnode(1, 10, expanded=false, children=[
+      wb_tnode(2, 20, expanded=true, children=[wb_tnode(3, 30)]),
+    ]),
+    wb_tnode(4, 40, expanded=true, children=[wb_tnode(5, 50)]),
+  ]).unwrap()
+  assert_eq(proj.expanded_patch_apply_runs, 0)
+
+  assert_eq(proj.expand(1), Ok(true))
+  assert_eq(proj.collapse(1), Ok(true))
+  assert_eq(proj.toggle(4), Ok(false))
+  assert_eq(proj.set_expanded(4, true), Ok(true))
+  assert_eq(
+    proj.insert_subtree(
+      wb_tnode(6, 60, expanded=true, children=[
+        wb_tnode(7, 70, expanded=true, children=[wb_tnode(8, 80)]),
+      ]),
+    ),
+    Ok(()),
+  )
+  assert_eq(proj.remove_subtree(6), Ok(3))
+  assert_eq(
+    proj.insert_subtree_with_accessor(
+      60,
+      key_of=fn(x) { x },
+      children_of=fn(x) { if x == 60 { [61] } else { [] } },
+      is_expanded=fn(x) { x == 60 },
+    ),
+    Ok(()),
+  )
+  assert_eq(proj.remove_subtree(60), Ok(2))
+  assert_eq(proj.expanded_patch_apply_runs, 0)
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+
+  // Pre-seed internal expanded_set with a future key (pure external), then insert_subtree
+  // with expanded=true for that key: emit_add must not queue a phantom SelfAdd.
+  proj.expanded_keys().add(77)
+  let runs_after_ext = proj.expanded_patch_apply_runs
+  assert_eq(
+    proj.insert_subtree(wb_tnode(77, 770, expanded=true, children=[])),
+    Ok(()),
+  )
+  assert_eq(proj.expanded_patch_apply_runs, runs_after_ext)
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+  assert_eq(proj.remove_subtree(77), Ok(1))
+  assert_eq(proj.expanded_patch_apply_runs, runs_after_ext)
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+
+  // Outer nested rt.batch with repeated imperative mutations
+  let runs_before_batch = proj.expanded_patch_apply_runs
+  let batch_ok : Ref[Bool] = Ref(true)
+  rt.batch(fn() {
+    if proj.expand(1) != Ok(true) {
+      batch_ok.val = false
+    }
+    if proj.collapse(1) != Ok(true) {
+      batch_ok.val = false
+    }
+    if proj.expand(1) != Ok(true) {
+      batch_ok.val = false
+    }
+    if proj.toggle(4) != Ok(false) {
+      batch_ok.val = false
+    }
+    if proj.insert_subtree(
+        wb_tnode(9, 90, expanded=true, children=[wb_tnode(10, 100)]),
+      ) !=
+      Ok(()) {
+      batch_ok.val = false
+    }
+    if proj.remove_subtree(9) != Ok(2) {
+      batch_ok.val = false
+    }
+  })
+  assert_true(batch_ok.val)
+  assert_eq(proj.expanded_patch_apply_runs, runs_before_batch)
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+
+  // 2. QueueScheduler delayed flush with both internal and external expanded_set
+  let queue = @delta.QueueScheduler::new()
+  let q_proj = TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      wb_tnode(1, 10, expanded=false, children=[wb_tnode(2, 20)]),
+      wb_tnode(3, 30, expanded=true, children=[wb_tnode(4, 40)]),
+    ],
+    scheduler=queue,
+  ).unwrap()
+  assert_eq(q_proj.expand(1), Ok(true))
+  assert_eq(q_proj.collapse(3), Ok(true))
+  assert_eq(q_proj.toggle(1), Ok(false))
+  assert_eq(
+    q_proj.insert_subtree(
+      wb_tnode(5, 50, expanded=true, children=[wb_tnode(6, 60)]),
+    ),
+    Ok(()),
+  )
+  assert_eq(q_proj.remove_subtree(5), Ok(2))
+  assert_eq(
+    q_proj.insert_subtree_with_accessor(
+      15,
+      key_of=fn(x) { x },
+      children_of=fn(x) { if x == 15 { [16] } else { [] } },
+      is_expanded=fn(x) { x == 15 },
+    ),
+    Ok(()),
+  )
+  assert_eq(q_proj.remove_subtree(15), Ok(2))
+  assert_true(!q_proj.expanded_filter.self_emitted.is_empty())
+  queue.flush()
+  assert_eq(q_proj.expanded_patch_apply_runs, 0)
+  assert_true(q_proj.expanded_filter.self_emitted.is_empty())
+
+  let ext_set = owner.with_scope(() => @delta.rx_set(rt, [3]))
+  let q_ext_proj = TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      wb_tnode(1, 10, expanded=false, children=[wb_tnode(2, 20)]),
+      wb_tnode(3, 30, expanded=false, children=[wb_tnode(4, 40)]),
+    ],
+    expanded_keys=ext_set,
+    scheduler=queue,
+  ).unwrap()
+  assert_eq(q_ext_proj.expand(1), Ok(true))
+  assert_eq(q_ext_proj.collapse(3), Ok(true))
+  assert_eq(q_ext_proj.set_expanded(1, false), Ok(true))
+  assert_eq(q_ext_proj.set_expanded(3, true), Ok(true))
+  queue.flush()
+  assert_eq(q_ext_proj.expanded_patch_apply_runs, 0)
+  assert_true(q_ext_proj.expanded_filter.self_emitted.is_empty())
+
+  q_ext_proj.dispose()
+  q_proj.dispose()
+  proj.dispose()
+  owner.dispose()
+  assert_true(proj.diagnostics().is_clean())
+  assert_true(q_proj.diagnostics().is_clean())
+  assert_true(q_ext_proj.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-02.1 [C-02 / N-02]: shared SelfExpandedPatchFilter handles SelfReplace unordered sets, no-op clear/replace, and mismatch fallback" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let queue = @delta.QueueScheduler::new()
+  let set = owner.with_scope(() => @delta.rx_set(rt, [1, 2, 3]))
+  let filter : SelfExpandedPatchFilter[Int32] = SelfExpandedPatchFilter::new()
+  let delivered : Array[Array[@delta.SetPatch[Int32]]] = []
+  let state : Map[Int32, Bool] = Map([(1, true), (2, true), (3, true), (4, false), (5, false)])
+
+  let sub = owner.with_scope(fn() {
+    set.on_change(scheduler=queue, fn(patches) {
+      match filter.filter_incoming(patches, fn(k) { state.get(k) }) {
+        Some(eff) => delivered.push(eff)
+        None => ()
+      }
+    })
+  })
+
+  // Unordered set comparison helper unit checks (same order, permuted, duplicates, length mismatch).
+  assert_true(key_arrays_equal_as_set([1, 2, 3], [3, 1, 2]))
+  assert_false(key_arrays_equal_as_set([1, 2], [1, 1]))
+  assert_false(key_arrays_equal_as_set([1, 2], [1, 2, 3]))
+  assert_true(
+    self_patch_matches_incoming(
+      SelfReplace(added=[4, 5], deleted=[1, 2]),
+      @delta.SetPatch::Replace(added=[5, 4], deleted=[2, 1]),
+    ),
+  )
+  assert_false(
+    self_patch_matches_incoming(
+      SelfReplace(added=[4, 5], deleted=[1, 2]),
+      @delta.SetPatch::Replace(added=[4, 6], deleted=[2, 1]),
+    ),
+  )
+
+  // No-op replace (identical set with duplicates & different order) must queue 0 self_emitted.
+  filter.emit_batch(set, replace_with=[3, 1, 2, 1], has_active_sub=sub.is_alive())
+  assert_true(filter.self_emitted.is_empty())
+  queue.flush()
+  assert_eq(delivered.length(), 0)
+
+  // Effective replace: {1, 2, 3} -> {2, 4, 5} (deleted={1,3}, added={4,5}).
+  state.set(1, false)
+  state.set(3, false)
+  state.set(4, true)
+  state.set(5, true)
+  filter.emit_batch(set, replace_with=[5, 2, 4, 4], has_active_sub=sub.is_alive())
+  assert_eq(filter.self_emitted.length(), 1)
+  queue.flush()
+  assert_eq(delivered.length(), 0)
+  assert_true(filter.self_emitted.is_empty())
+
+  // Effective clear: {2, 4, 5} -> {}.
+  state.set(2, false)
+  state.set(4, false)
+  state.set(5, false)
+  filter.emit_batch(set, replace_with=[], has_active_sub=sub.is_alive())
+  assert_eq(filter.self_emitted.length(), 1)
+  queue.flush()
+  assert_eq(delivered.length(), 0)
+  assert_true(filter.self_emitted.is_empty())
+
+  // No-op clear on empty set must queue 0 self_emitted.
+  filter.emit_batch(set, replace_with=[], has_active_sub=sub.is_alive())
+  assert_true(filter.self_emitted.is_empty())
+
+  // Simulated stale self_emitted with same length but different key falls back to net diff and heals.
+  filter.self_emitted.push(SelfAdd(1))
+  set.add(4)
+  queue.flush()
+  assert_eq(delivered.length(), 1)
+  assert_eq(delivered[0], [@delta.SetPatch::Add(4)])
+  assert_true(filter.self_emitted.is_empty())
+
+  sub.dispose()
+  owner.dispose()
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-02.1 [C-02 / R-03 / B-01]: B-01 counterexamples, manual apply_expanded_patches isolation, and disposal with pending self_emitted" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+
+  // 1. Standard B-01 under QueueScheduler:
+  //    proj.expand(1) -> ext.delete(1) -> proj.collapse(1) -> ext.add(1) -> flush
+  let queue = @delta.QueueScheduler::new()
+  let ext_set = owner.with_scope(() => @delta.rx_set_empty(rt))
+  let proj = TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      wb_tnode(1, 10, expanded=false, children=[wb_tnode(11, 110)]),
+      wb_tnode(2, 20, expanded=false, children=[wb_tnode(21, 210)]),
+      wb_tnode(3, 30, expanded=false, children=[wb_tnode(31, 310)]),
+    ],
+    expanded_keys=ext_set,
+    scheduler=queue,
+  ).unwrap()
+
+  assert_eq(proj.expand(1), Ok(true))
+  ext_set.delete(1)
+  assert_eq(proj.collapse(1), Ok(true))
+  ext_set.add(1)
+  queue.flush()
+  assert_true(proj.is_expanded(1))
+  assert_true(ext_set.peek_has(1))
+  assert_eq(proj.visible_keys(), [1, 11, 2, 3])
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+  wb_assert_full_tree_consistency(proj, [1, 11, 2, 21, 3, 31])
+
+  // 2. Reversed B-01 under QueueScheduler (starting expanded):
+  //    proj.collapse(1) -> ext.add(1) -> proj.expand(1) -> ext.delete(1) -> flush
+  assert_eq(proj.collapse(1), Ok(true))
+  ext_set.add(1)
+  assert_eq(proj.expand(1), Ok(true))
+  ext_set.delete(1)
+  queue.flush()
+  assert_false(proj.is_expanded(1))
+  assert_false(ext_set.peek_has(1))
+  assert_eq(proj.visible_keys(), [1, 2, 3])
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+  wb_assert_full_tree_consistency(proj, [1, 11, 2, 21, 3, 31])
+
+  // 3. B-01 variant with manual apply_expanded_patches([Delete(1)]) in step 3:
+  assert_eq(proj.expand(1), Ok(true))
+  ext_set.delete(1)
+  assert_eq(proj.apply_expanded_patches([@delta.SetPatch::Delete(1)]), Ok(()))
+  ext_set.add(1)
+  queue.flush()
+  assert_true(proj.is_expanded(1))
+  assert_true(ext_set.peek_has(1))
+  assert_eq(proj.visible_keys(), [1, 11, 2, 3])
+  wb_assert_full_tree_consistency(proj, [1, 11, 2, 21, 3, 31])
+
+  // 4. B-01 under synchronous outer rt.batch (no QueueScheduler):
+  let sync_ext = owner.with_scope(() => @delta.rx_set_empty(rt))
+  let sync_proj = TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[
+      wb_tnode(1, 10, expanded=false, children=[wb_tnode(11, 110)]),
+      wb_tnode(2, 20, expanded=false, children=[wb_tnode(21, 210)]),
+    ],
+    expanded_keys=sync_ext,
+  ).unwrap()
+  rt.batch(fn() {
+    ignore(sync_proj.expand(1))
+    sync_ext.delete(1)
+    ignore(sync_proj.collapse(1))
+    sync_ext.add(1)
+  })
+  assert_true(sync_proj.is_expanded(1))
+  assert_true(sync_ext.peek_has(1))
+  assert_eq(sync_proj.visible_keys(), [1, 11, 2])
+  wb_assert_full_tree_consistency(sync_proj, [1, 11, 2, 21])
+
+  // External delete then imperative expand (already expanded) inside rt.batch -> 0 apply runs!
+  let runs_before_noop_mix = sync_proj.expanded_patch_apply_runs
+  rt.batch(fn() {
+    sync_ext.delete(1)
+    ignore(sync_proj.expand(1))
+  })
+  assert_eq(sync_proj.expanded_patch_apply_runs, runs_before_noop_mix)
+  assert_true(sync_proj.is_expanded(1))
+  assert_true(sync_ext.peek_has(1))
+
+  // External add then imperative collapse (already collapsed) inside rt.batch -> 0 apply runs!
+  rt.batch(fn() {
+    sync_ext.add(2)
+    ignore(sync_proj.collapse(2))
+  })
+  assert_eq(sync_proj.expanded_patch_apply_runs, runs_before_noop_mix)
+  assert_false(sync_proj.is_expanded(2))
+  assert_false(sync_ext.peek_has(2))
+
+  // 5. Public apply_expanded_patches while self_emitted is pending is never filtered,
+  //    and subsequent flush still filters the pending self-emitted patch with 0 extra runs.
+  let runs0 = proj.expanded_patch_apply_runs
+  assert_eq(proj.expand(2), Ok(true))
+  assert_eq(proj.expanded_filter.self_emitted.length(), 1)
+  assert_eq(
+    proj.apply_expanded_patches([
+      @delta.SetPatch::Add(3),
+      @delta.SetPatch::Delete(1),
+    ]),
+    Ok(()),
+  )
+  assert_eq(proj.expanded_patch_apply_runs, runs0 + 1)
+  assert_true(proj.is_expanded(3))
+  assert_false(proj.is_expanded(1))
+  assert_eq(proj.expanded_filter.self_emitted.length(), 1)
+  queue.flush()
+  // Flushing queued SelfAdd(2) matches expected [SelfAdd(2)] -> 0 extra apply runs!
+  assert_eq(proj.expanded_patch_apply_runs, runs0 + 1)
+  assert_true(proj.expanded_filter.self_emitted.is_empty())
+  assert_true(proj.is_expanded(2))
+  assert_true(proj.is_expanded(3))
+  assert_false(proj.is_expanded(1))
+
+  // 6. Disposal while self_emitted has pending records (both explicit dispose and parent cascade).
+  let ext_d = owner.with_scope(() => @delta.rx_set_empty(rt))
+  let q_d = @delta.QueueScheduler::new()
+  let proj_explicit = TreeProjection::try_new(
+    rt,
+    owner~,
+    roots=[wb_tnode(1, 10, children=[wb_tnode(2, 20)])],
+    expanded_keys=ext_d,
+    scheduler=q_d,
+  ).unwrap()
+  assert_eq(proj_explicit.expand(1), Ok(true))
+  assert_eq(proj_explicit.expanded_filter.self_emitted.length(), 1)
+  proj_explicit.dispose()
+  assert_true(proj_explicit.expanded_filter.self_emitted.is_empty())
+  q_d.flush()
+  assert_true(proj_explicit.diagnostics().is_clean())
+
+  let cascade_owner = rt.create_scope()
+  let proj_cascade = TreeProjection::try_new(
+    rt,
+    owner=cascade_owner,
+    roots=[wb_tnode(1, 10, children=[wb_tnode(2, 20)])],
+    expanded_keys=ext_d,
+    scheduler=q_d,
+  ).unwrap()
+  assert_eq(proj_cascade.collapse(1), Ok(true))
+  assert_eq(proj_cascade.expanded_filter.self_emitted.length(), 1)
+  cascade_owner.dispose()
+  assert_true(proj_cascade.expanded_filter.self_emitted.is_empty())
+  q_d.flush()
+  assert_true(proj_cascade.diagnostics().is_clean())
+
+  sync_proj.dispose()
+  proj.dispose()
+  owner.dispose()
+  assert_true(sync_proj.diagnostics().is_clean())
+  assert_true(proj.diagnostics().is_clean())
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "M-02.1 [C-02 / R-03]: randomized mixed imperative + external RxSet interleaving under QueueScheduler and rt.batch matches DFS oracle and expanded_set" {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let rng : Ref[UInt32] = { val: 0xC02B_0123U, }
+
+  // Mode 0: QueueScheduler delayed flush; Mode 1: outer rt.batch synchronous flush.
+  for mode = 0; mode < 2; mode = mode + 1 {
+    let queue = @delta.QueueScheduler::new()
+    let ext_set = owner.with_scope(() => @delta.rx_set(rt, [1, 4]))
+    let roots = [
+      wb_tnode(1, 10, children=[
+        wb_tnode(2, 20, children=[wb_tnode(3, 30)]),
+        wb_tnode(4, 40, children=[wb_tnode(5, 50)]),
+      ]),
+      wb_tnode(6, 60, children=[
+        wb_tnode(7, 70, children=[wb_tnode(8, 80)]),
+      ]),
+      wb_tnode(9, 90),
+    ]
+    let proj = if mode == 0 {
+      TreeProjection::try_new(
+        rt,
+        owner~,
+        roots~,
+        expanded_keys=ext_set,
+        scheduler=queue,
+      ).unwrap()
+    } else {
+      TreeProjection::try_new(rt, owner~, roots~, expanded_keys=ext_set).unwrap()
+    }
+    let known : Array[Int32] = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    let mut next_key : Int32 = 10
+
+    for wave = 0; wave < 120; wave = wave + 1 {
+      let ops_in_wave = 1 + wb_rand_int(rng, 6)
+      let run_wave = fn() {
+        for _o = 0; _o < ops_in_wave; _o = _o + 1 {
+          let live : Array[Int32] = []
+          for i = 0; i < known.length(); i = i + 1 {
+            if proj.contains_key(known[i]) {
+              live.push(known[i])
+            }
+          }
+          let kind = wb_rand_int(rng, 10)
+          if kind == 0 && !live.is_empty() {
+            let k = live[wb_rand_int(rng, live.length())]
+            ignore(proj.expand(k))
+          } else if kind == 1 && !live.is_empty() {
+            let k = live[wb_rand_int(rng, live.length())]
+            ignore(proj.collapse(k))
+          } else if kind == 2 && !live.is_empty() {
+            let k = live[wb_rand_int(rng, live.length())]
+            ignore(proj.toggle(k))
+          } else if kind == 3 && !live.is_empty() {
+            let k = live[wb_rand_int(rng, live.length())]
+            ext_set.add(k)
+          } else if kind == 4 && !live.is_empty() {
+            let k = live[wb_rand_int(rng, live.length())]
+            ext_set.delete(k)
+          } else if kind == 5 && !live.is_empty() {
+            // External replace including an unknown phantom key
+            let target_keys : Array[Int32] = []
+            let count = wb_rand_int(rng, 5)
+            for _c = 0; _c < count; _c = _c + 1 {
+              target_keys.push(live[wb_rand_int(rng, live.length())])
+            }
+            if wb_rand_int(rng, 2) == 0 {
+              target_keys.push(999999)
+            }
+            ext_set.replace(target_keys)
+          } else if kind == 6 {
+            ext_set.clear()
+          } else if kind == 7 && live.length() < 35 {
+            let k0 = next_key
+            next_key += 1
+            known.push(k0)
+            let k1 = next_key
+            next_key += 1
+            known.push(k1)
+            let node = wb_tnode(k0, k0 * 10, expanded=true, children=[
+              wb_tnode(k1, k1 * 10),
+            ])
+            if live.is_empty() || wb_rand_int(rng, 3) == 0 {
+              ignore(proj.insert_subtree(node))
+            } else {
+              let pk = live[wb_rand_int(rng, live.length())]
+              ignore(proj.insert_subtree(parent=pk, node))
+            }
+          } else if kind == 8 && live.length() > 4 {
+            let k = live[wb_rand_int(rng, live.length())]
+            ignore(proj.remove_subtree(k))
+          } else if kind == 9 {
+            // Unknown key add/delete on external set
+            if wb_rand_int(rng, 2) == 0 {
+              ext_set.add(888888)
+            } else {
+              ext_set.delete(888888)
+            }
+          }
+        }
+      }
+      if mode == 0 {
+        run_wave()
+        queue.flush()
+      } else {
+        rt.batch(run_wave)
+      }
+
+      // After flush, every live node's expanded state must match ext_set.peek_has
+      // and full visible DFS projection must match authoritative nodes.
+      assert_true(proj.expanded_filter.self_emitted.is_empty())
+      for i = 0; i < known.length(); i = i + 1 {
+        let k = known[i]
+        if proj.contains_key(k) {
+          assert_eq(proj.is_expanded(k), ext_set.peek_has(k))
+        }
+      }
+      wb_assert_full_tree_consistency(proj, known)
+    }
+
+    proj.dispose()
+    assert_true(proj.diagnostics().is_clean())
+  }
+
+  // Also run a pure-imperative randomized stress stream under QueueScheduler & rt.batch
+  // asserting strictly 0 redundant apply_expanded_patches runs across 100 waves.
+  for mode = 0; mode < 2; mode = mode + 1 {
+    let queue = @delta.QueueScheduler::new()
+    let roots = [
+      wb_tnode(1, 10, expanded=true, children=[
+        wb_tnode(2, 20, expanded=false, children=[wb_tnode(3, 30)]),
+      ]),
+      wb_tnode(4, 40, expanded=false, children=[wb_tnode(5, 50)]),
+    ]
+    let proj = if mode == 0 {
+      TreeProjection::try_new(rt, owner~, roots~, scheduler=queue).unwrap()
+    } else {
+      TreeProjection::try_new(rt, owner~, roots~).unwrap()
+    }
+    let known : Array[Int32] = [1, 2, 3, 4, 5]
+    let mut next_key : Int32 = 10
+    for _wave = 0; _wave < 100; _wave = _wave + 1 {
+      let run_pure = fn() {
+        for _o = 0; _o < 4; _o = _o + 1 {
+          let live : Array[Int32] = []
+          for i = 0; i < known.length(); i = i + 1 {
+            if proj.contains_key(known[i]) {
+              live.push(known[i])
+            }
+          }
+          let op = wb_rand_int(rng, 5)
+          if op == 0 && !live.is_empty() {
+            ignore(proj.expand(live[wb_rand_int(rng, live.length())]))
+          } else if op == 1 && !live.is_empty() {
+            ignore(proj.collapse(live[wb_rand_int(rng, live.length())]))
+          } else if op == 2 && !live.is_empty() {
+            ignore(proj.toggle(live[wb_rand_int(rng, live.length())]))
+          } else if op == 3 && live.length() < 30 {
+            let k0 = next_key
+            next_key += 1
+            known.push(k0)
+            let k1 = next_key
+            next_key += 1
+            known.push(k1)
+            let exp0 = wb_rand_int(rng, 2) == 0
+            ignore(
+              proj.insert_subtree(
+                wb_tnode(k0, k0, expanded=exp0, children=[wb_tnode(k1, k1)]),
+              ),
+            )
+          } else if op == 4 && live.length() > 3 {
+            ignore(proj.remove_subtree(live[wb_rand_int(rng, live.length())]))
+          }
+        }
+      }
+      if mode == 0 {
+        run_pure()
+        queue.flush()
+      } else {
+        rt.batch(run_pure)
+      }
+      assert_eq(proj.expanded_patch_apply_runs, 0)
+      assert_true(proj.expanded_filter.self_emitted.is_empty())
+      wb_assert_full_tree_consistency(proj, known)
+    }
+    proj.dispose()
+    assert_true(proj.diagnostics().is_clean())
+  }
+
+  owner.dispose()
+  assert_true(rt.diagnostics().is_clean())
+}
