@@ -1,0 +1,164 @@
+=== Cycle 3 Independent Verifier: origin/main Clean Clone & Final Verification ===
+Timestamp (UTC): 2026-12-17T00:19:06Z
+
+--- 1. GitHub Actions Run 49938711129 & main Push Runs ---
+{"conclusion":"success","databaseId":49938711129,"event":"pull_request","headBranch":"headless-v1-hardening","headSha":"4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84","jobs":[{"completedAt":"2026-12-17T00:16:19Z","conclusion":"success","databaseId":153920819047,"name":"check (macos-latest)","startedAt":"2026-12-17T00:15:23Z","status":"completed","steps":[{"completedAt":"2026-12-17T00:15:27Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T00:15:24Z","status":"completed"},{"completedAt":"2026-12-17T00:15:29Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T00:15:27Z","status":"completed"},{"completedAt":"2026-12-17T00:15:31Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T00:15:29Z","status":"completed"},{"completedAt":"2026-12-17T00:15:46Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T00:15:31Z","status":"completed"},{"completedAt":"2026-12-17T00:15:48Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T00:15:46Z","status":"completed"},{"completedAt":"2026-12-17T00:16:13Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T00:15:48Z","status":"completed"},{"completedAt":"2026-12-17T00:16:14Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T00:16:13Z","status":"completed"},{"completedAt":"2026-12-17T00:16:15Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T00:16:14Z","status":"completed"},{"completedAt":"2026-12-17T00:16:16Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T00:16:15Z","status":"completed"},{"completedAt":"2026-12-17T00:16:16Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T00:16:16Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819047"},{"completedAt":"2026-12-17T00:10:44Z","conclusion":"success","databaseId":153920819653,"name":"check (ubuntu-latest)","startedAt":"2026-12-17T00:10:21Z","status":"completed","steps":[{"completedAt":"2026-12-17T00:10:23Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T00:10:22Z","status":"completed"},{"completedAt":"2026-12-17T00:10:23Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T00:10:23Z","status":"completed"},{"completedAt":"2026-12-17T00:10:24Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T00:10:23Z","status":"completed"},{"completedAt":"2026-12-17T00:10:31Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T00:10:24Z","status":"completed"},{"completedAt":"2026-12-17T00:10:31Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T00:10:31Z","status":"completed"},{"completedAt":"2026-12-17T00:10:40Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T00:10:31Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T00:10:40Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T00:10:41Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T00:10:41Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T00:10:41Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819653"}],"status":"completed"}
+
+Recent main CI runs:
+queued		Merge pull request #5 from fluxionlab/headless-v1-hardening	CI	main	push	49939771994	2m21s	2026-12-17T00:16:47Z
+completed	success	queue(headless): add and dispatch Q-06 headless-v1-hardening	CI	main	push	49932454373	51s	2026-12-16T23:32:05Z
+completed	success	queue(headless): mark queue status as 已完成	CI	main	push	49740176762	39s	2026-12-16T07:03:02Z
+
+Extract @delta checkout & CI summary from job 153920819653 (ubuntu-latest):
+check (ubuntu-latest)	Run actions/checkout@v4	2026-12-17T00:10:23.9741365Z HEAD is now at 1c6d082 Merge 4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84 into b35a9227fa99c33e364830b4111e20a684422561
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.0111723Z   ref: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.2030027Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7501800Z  * branch            7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e -> FETCH_HEAD
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7596052Z [command]/usr/bin/git checkout --progress --force 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7832517Z Note: switching to '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e'.
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7848891Z HEAD is now at 7a803b7 Merge pull request #16 from fluxionlab/fix/scoped-docs-and-ci-mbti
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7908323Z 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:37.2217891Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:39.2192950Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:40.9235454Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:40.9383755Z ==> All CI gates passed.
+
+Extract @delta checkout & CI summary from job 153920819047 (macos-latest):
+check (macos-latest)	Run actions/checkout@v4	2026-12-17T00:15:29.4451110Z HEAD is now at 1c6d082 Merge 4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84 into b35a9227fa99c33e364830b4111e20a684422561
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:29.5349840Z   ref: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:30.5610490Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:31.2114050Z  * branch            7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e -> FETCH_HEAD
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:31.2950290Z [command]/opt/homebrew/bin/git checkout --progress --force 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:31.4089560Z HEAD is now at 7a803b7 Merge pull request #16 from fluxionlab/fix/scoped-docs-and-ci-mbti
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:31.4414200Z 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+check (macos-latest)	Run CI gates	2026-12-17T00:16:06.1306750Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:10.0893600Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:13.5300780Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:13.7390170Z ==> All CI gates passed.
+
+--- 2. Create Clean Clone of origin/main ---
+origin URL: git@github.com:fluxionlab/headless.git
+origin/main SHA: 92bf9904e165de30a152cf0f7c5d0130008e1fff
+Clean clone HEAD: 92bf9904e165de30a152cf0f7c5d0130008e1fff
+Clean clone status: 
+
+--- 3. Clean Clone: ensure-deps.sh && ci.sh (Cold Build) ---
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 22 tasks, now up to date
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+Finished. moon: ran 27 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 95, passed: 95, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 95, passed: 95, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 95, passed: 95, failed: 0.
+==> All CI gates passed.
+real 5.17
+user 12.97
+sys 8.24
+
+--- 4. Clean Clone: update-mbti.sh zero-drift verification ---
+mbti diff exit code: 0
+Post-mbti git status:
+
+--- 5. REQ-01 ([P2-5]): CI ref & moon.mod description ---
+28:          ref: ${{ inputs.upstream_main && 'main' || '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e' }}
+Check old ref absent:
+PASS: old ref absent
+moon.mod description:
+14:description = "Pure MoonBit host-agnostic algorithms & incremental state structures powered by @delta: fenwick (dynamic sizes & scroll anchors), reconcile (KeyedReconciler & TreeProjection), utf16 (grapheme & word boundaries), undo (scope-bound UndoStack), and overlay (12-placement viewport geometry)."
+PASS: TableModel/FormModel absent from moon.mod
+
+--- 6. REQ-07: Purity (zero extern FFI) & Subpackage Isolation ---
+PASS: zero extern FFI in src/
+=== src/fenwick/moon.pkg ===
+import {
+  "fluxionlab/delta",
+}
+=== src/reconcile/moon.pkg ===
+import {
+  "fluxionlab/delta",
+}
+=== src/utf16/moon.pkg ===
+// Zero external dependencies (pure MoonBit UTF-16 boundary & EGC algebra).
+=== src/undo/moon.pkg ===
+import {
+  "fluxionlab/delta",
+}
+=== src/overlay/moon.pkg ===
+// Zero package dependencies (pure MoonBit 12-placement overlay geometry).
+=== src/moon.pkg ===
+import {
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
+  "fluxionlab/headless/utf16",
+  "fluxionlab/headless/undo",
+  "fluxionlab/headless/overlay",
+}
+
+import {
+  "fluxionlab/delta",
+  "fluxionlab/headless/fenwick",
+  "fluxionlab/headless/reconcile",
+} for "test"
+
+--- 7. REQ-06 ([P2-2]): grapheme.mbt doc comment check ---
+229:/// - Brahmic `SpacingMark` / `Prepend` tables (`GB9a` / `GB9b`)
+230:/// - Indic conjunct cluster (`InCB`) tables (`GB9c`)
+235:pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
+316:/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+318:pub fn snap_grapheme_down(text : String, offset : Int32) -> Int32 {
+329:/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+331:pub fn snap_grapheme_up(text : String, offset : Int32) -> Int32 {
+342:/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly less than
+344:pub fn prev_grapheme_offset(text : String, offset : Int32) -> Int32 {
+354:/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly greater
+356:pub fn next_grapheme_offset(text : String, offset : Int32) -> Int32 {
+368:/// `GB9a`/`GB9b`/`GB9c`).
+369:pub fn grapheme_count(text : String) -> Int32 {
+
+--- 8. REQ-02/REQ-03/REQ-04/REQ-05 quick structural checks in clean clone ---
+ScopedAction references in src/:
+src/reconcile/keyed_reconciler.mbt:38:  priv mut liveness : @delta.ScopedAction?
+src/reconcile/keyed_reconciler.mbt:113:  let liveness = @delta.ScopedAction::empty(rt, owner=reconciler_scope)
+src/reconcile/tree_projection.mbt:231:  priv mut liveness : @delta.ScopedAction?
+src/reconcile/tree_projection.mbt:409:  let liveness = @delta.ScopedAction::empty(rt, owner=projection_scope)
+src/undo/undo_stack.mbt:36:  priv mut liveness : @delta.ScopedAction?
+src/undo/undo_stack.mbt:91:  let liveness = @delta.ScopedAction::empty(rt, owner=child_scope)
+
+index_relabel_steps references in src/reconcile/:
+src/reconcile/tree_projection.mbt:244:  priv mut index_relabel_steps : Int32
+src/reconcile/tree_projection.mbt:426:    index_relabel_steps: 0,
+src/reconcile/tree_projection.mbt:723:  let mut steps = self.index_relabel_steps
+src/reconcile/tree_projection.mbt:731:    self.index_relabel_steps = steps
+src/reconcile/tree_projection_wbtest.mbt:121:  let steps_before_queries = proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:129:  assert_eq(proj.index_relabel_steps - steps_before_queries, 0)
+src/reconcile/tree_projection_wbtest.mbt:132:  let steps_before_tail = proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:149:  assert_eq(proj.index_relabel_steps - steps_before_tail, 0)
+src/reconcile/tree_projection_wbtest.mbt:232:  let steps_before = proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:234:  let steps_in_batch = proj.index_relabel_steps - steps_before
+src/reconcile/tree_projection_wbtest.mbt:243:  let steps_after_sync = proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:247:  assert_eq(proj.index_relabel_steps - steps_after_sync, 0)
+src/reconcile/tree_projection_wbtest.mbt:253:  let steps_before_dirty_batch = proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:262:  let dirty_batch_steps = proj.index_relabel_steps - steps_before_dirty_batch
+src/reconcile/tree_projection_wbtest.mbt:477:  let acc_steps = acc_proj.index_relabel_steps
+src/reconcile/tree_projection_wbtest.mbt:479:  assert_eq(acc_proj.index_relabel_steps - acc_steps, 0)
+
+visible_range scroll_offset sanitization in src/fenwick/fenwick.mbt:
+549:pub fn FenwickHeights::visible_range(
+550-  self : FenwickHeights,
+551-  scroll_offset : Double,
+552-  viewport_size : Double,
+553-  overscan? : Int32 = 0,
+554-) -> (Int32, Int32) {
+555-  let n = self.sizes.length()
+
+Check .deps/delta clean & exact SHA:
+7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+ALL CLEAN CLONE VERIFICATION CHECKS PASSED!

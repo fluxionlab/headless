@@ -1,0 +1,71 @@
+=== GIT BASELINE ===
+b35a9227fa99c33e364830b4111e20a684422561
+headless-v1-hardening
+?? docs/headless-v1-hardening/
+origin	git@github.com:fluxionlab/headless.git (fetch)
+origin	git@github.com:fluxionlab/headless.git (push)
+=== DELTA LINK & COMMIT ===
+/Users/draco/Work/fluxionlab/delta-scoped-rc
+7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e
+=== REMOTE DELTA CHECK ===
+{"message":"Merge pull request #16 from fluxionlab/fix/scoped-docs-and-ci-mbti","sha":"7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e"}
+=== P2-5 BASELINE ===
+28:          ref: ${{ inputs.upstream_main && 'main' || 'fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03' }}
+14:description = "Platform-agnostic headless UI projections in MoonBit. O(|Δ|) Virtualizer, TreeProjection, TableModel, UndoRedo & FormModel powered by @delta patches."
+=== P1-1 BASELINE ===
+ZERO_SCOPED_SENTINELS_IN_SRC
+219:pub using @core {type ScopedAction}
+221:pub using @core {type ScopedCallback}
+223:pub using @core {type ScopedCell}
+=== P1-3 BASELINE ===
+pub fn[T, K : Hash + Eq] TreeProjection::visible_index_of(
+  self : TreeProjection[T, K],
+  key : K,
+) -> Int32? {
+  if !self.visible_entries.contains(key) {
+    return None
+  }
+  for i = 0; i < self.visible_keys.length(); i = i + 1 {
+    if self.visible_keys[i] == key {
+      return Some(i)
+    }
+  }
+  None
+}
+
+=== P2-1 BASELINE ===
+  }
+  let sy = sanitize_size(scroll_offset)
+  let ov = if overscan < 0 { 0 } else { overscan }
+  let mut total_steps : Int32 = 0
+  let total = self.total_size()
+  total_steps += self.last_op_steps
+  if total > 0.0 && sy >= total {
+    self.last_op_steps = total_steps
+    let start = if n > ov { n - ov } else { 0 }
+    return (start, n)
+  }
+  let vis_start = self.index_at_offset(sy)
+  total_steps += self.last_op_steps
+  // scroll_offset sanitization (NaN, +/-Inf, negative -> 0.0).
+  let vr0 = tree.visible_range(0.0, 10.0)
+  assert_eq(vr0, (0, 3))
+  assert_eq(tree.visible_range(nan, 10.0), vr0)
+  assert_eq(tree.visible_range(pos_inf, 10.0), vr0)
+  assert_eq(tree.visible_range(neg_inf, 10.0), vr0)
+  assert_eq(tree.visible_range(-50.0, 10.0), vr0)
+
+=== P2-3 BASELINE ===
+src/reconcile/reorder.mbt:48:    match (info.kind, info.start, info.new_start, info.limit) {
+src/reconcile/reorder.mbt:63:          if info.kind == Swap && start != new_start && limit > 1 {
+src/reconcile/reorder.mbt:225:    return @delta.ReorderInfo::from_permutation_owned(info.kind, inv)
+src/reconcile/reorder.mbt:234:  @delta.ReorderInfo::from_moves_owned(info.kind, rev)
+=== P2-2 BASELINE ===
+///|
+/// Single authoritative Extended Grapheme Cluster (UAX #29 GB1–GB13) boundary
+/// predicate at UTF-16 code-unit index `offset`.
+///
+/// All grapheme snapping and stepping functions in this package derive from
+/// this predicate, guaranteeing strict round-trip symmetry across all legal
+/// grapheme boundaries.
+pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {

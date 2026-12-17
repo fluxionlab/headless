@@ -1,0 +1,37 @@
+=== 1. Pre-merge gh pr checks & run view ===
+check (macos-latest)	pass	56s	https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819047	
+check (ubuntu-latest)	pass	23s	https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819653	
+{"conclusion":"success","databaseId":49938711129,"jobs":[{"completedAt":"2026-12-17T00:16:19Z","conclusion":"success","databaseId":153920819047,"name":"check (macos-latest)","startedAt":"2026-12-17T00:15:23Z","status":"completed","steps":[{"completedAt":"2026-12-17T00:15:27Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T00:15:24Z","status":"completed"},{"completedAt":"2026-12-17T00:15:29Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T00:15:27Z","status":"completed"},{"completedAt":"2026-12-17T00:15:31Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T00:15:29Z","status":"completed"},{"completedAt":"2026-12-17T00:15:46Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T00:15:31Z","status":"completed"},{"completedAt":"2026-12-17T00:15:48Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T00:15:46Z","status":"completed"},{"completedAt":"2026-12-17T00:16:13Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T00:15:48Z","status":"completed"},{"completedAt":"2026-12-17T00:16:14Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T00:16:13Z","status":"completed"},{"completedAt":"2026-12-17T00:16:15Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T00:16:14Z","status":"completed"},{"completedAt":"2026-12-17T00:16:16Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T00:16:15Z","status":"completed"},{"completedAt":"2026-12-17T00:16:16Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T00:16:16Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819047"},{"completedAt":"2026-12-17T00:10:44Z","conclusion":"success","databaseId":153920819653,"name":"check (ubuntu-latest)","startedAt":"2026-12-17T00:10:21Z","status":"completed","steps":[{"completedAt":"2026-12-17T00:10:23Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T00:10:22Z","status":"completed"},{"completedAt":"2026-12-17T00:10:23Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T00:10:23Z","status":"completed"},{"completedAt":"2026-12-17T00:10:24Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T00:10:23Z","status":"completed"},{"completedAt":"2026-12-17T00:10:31Z","conclusion":"success","name":"Install MoonBit toolchain","number":4,"startedAt":"2026-12-17T00:10:24Z","status":"completed"},{"completedAt":"2026-12-17T00:10:31Z","conclusion":"success","name":"Setup Node.js","number":5,"startedAt":"2026-12-17T00:10:31Z","status":"completed"},{"completedAt":"2026-12-17T00:10:40Z","conclusion":"success","name":"Run CI gates","number":6,"startedAt":"2026-12-17T00:10:31Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Setup Node.js","number":10,"startedAt":"2026-12-17T00:10:40Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Checkout fluxionlab/delta into .deps/delta","number":11,"startedAt":"2026-12-17T00:10:41Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Post Run actions/checkout@v4","number":12,"startedAt":"2026-12-17T00:10:41Z","status":"completed"},{"completedAt":"2026-12-17T00:10:41Z","conclusion":"success","name":"Complete job","number":13,"startedAt":"2026-12-17T00:10:41Z","status":"completed"}],"url":"https://github.com/fluxionlab/headless/actions/runs/49938711129/job/153920819653"}],"status":"completed","url":"https://github.com/fluxionlab/headless/actions/runs/49938711129"}
+=== 2. Merge PR (#5) via --merge (no --delete-branch) ===
+=== 3. Post-merge PR view ===
+{"baseRefName":"main","headRefOid":"4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84","mergeCommit":{"oid":"92bf9904e165de30a152cf0f7c5d0130008e1fff"},"mergedAt":"2026-12-17T00:16:44Z","number":5,"state":"MERGED","url":"https://github.com/fluxionlab/headless/pull/5"}
+=== 4. Fetch origin and verify origin/main ===
+From github.com:fluxionlab/headless
+   b35a922..92bf990  main       -> origin/main
+ORIGIN_MAIN=92bf9904e165de30a152cf0f7c5d0130008e1fff
+92bf990 Merge pull request #5 from fluxionlab/headless-v1-hardening
+4ba2a75 fix(reconcile,fenwick,utf16): cache TreeProjection visible indices, clamp visible_range(+Inf), align validate_reorder_info, and clarify UAX #29 docs
+4d2f39f fix(undo,reconcile,ci): guard DISPOSING window via ScopedAction and bump @delta to 7a803b7
+b35a922 queue(headless): add and dispatch Q-06 headless-v1-hardening
+ac2d895 queue(headless): mark queue status as 已完成
+-- Changed files between baseline b35a922 and origin/main --
+.github/workflows/ci.yml
+moon.mod
+src/fenwick/fenwick.mbt
+src/fenwick/fenwick_test.mbt
+src/headless_test.mbt
+src/moon.pkg
+src/reconcile/keyed_reconciler.mbt
+src/reconcile/keyed_reconciler_test.mbt
+src/reconcile/reorder.mbt
+src/reconcile/tree_projection.mbt
+src/reconcile/tree_projection_test.mbt
+src/reconcile/tree_projection_wbtest.mbt
+src/undo/undo_stack.mbt
+src/undo/undo_test.mbt
+src/undo/undo_wbtest.mbt
+src/utf16/grapheme.mbt
+-- Verify docs/headless-v1-hardening not in origin/main --
+OK: docs/headless-v1-hardening absent from origin/main
+-- Verify .deps/delta clean --
+7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e

@@ -1,0 +1,28 @@
+=== [RED-1] TreeProjection P1-3 whitebox tests (before fix) ===
+[fluxionlab/headless] test reconcile/tree_projection_wbtest.mbt:96 ("P1-3 [C-02]: 5000+ visible nodes continuous visible_index_of is O(1) with 0 relabel steps and tail append is 0 relabel") failed: src/reconcile/tree_projection_wbtest.mbt:129:3-129:64@fluxionlab/headless FAILED: `13007550 != 0`
+diff:
+-13007550 +0
+[fluxionlab/headless] test reconcile/tree_projection_wbtest.mbt:158 ("P1-3 [C-02]: batch apply_expanded_patches of M >= 200 disjoint + nested nodes avoids O(M*V) relabeling") failed: src/reconcile/tree_projection_wbtest.mbt:235:3-235:46@fluxionlab/headless FAILED: `false` is not true
+Total tests: 27, passed: 25, failed: 2.
+EXIT_CODE=2
+
+=== [RED-2] FenwickHeights visible_range(+Infinity) & validate_reorder_info (before fix) ===
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:206 ("FenwickHeights index_at_offset and visible_range boundary cases") failed: src/fenwick/fenwick_test.mbt:243:3-243:55@fluxionlab/headless FAILED: `(0, 3) != (6, 6)`
+diff:
+-(0, 3) +(6, 6)
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:329 ("R-02 validate_reorder_info and apply_reorder cover all 4 ReorderInfo representations") failed: src/fenwick/fenwick_test.mbt:376:3-376:75@fluxionlab/headless FAILED: `false` is not true
+[fluxionlab/headless] test fenwick/fenwick_test.mbt:499 ("FenwickHeights deterministic randomized differential test vs naive reference") failed: src/fenwick/fenwick_test.mbt:637:7-640:8@fluxionlab/headless FAILED: `(0, 6) != (3, 6)`
+diff:
+(-0 +3, 6)
+Total tests: 18, passed: 15, failed: 3.
+EXIT_CODE=2
+
+=== [RED-3] Cross-package validate_reorder_info equivalence matrix (before fix) ===
+[fluxionlab/headless] test headless_test.mbt:1107 ("P2-3 [C-03]: @fenwick and @reconcile validate_reorder_info equivalence matrix") failed: src/headless_test.mbt:1261:5-1261:33@fluxionlab/headless FAILED: `true != false`
+diff:
+-true +false
+Total tests: 6, passed: 5, failed: 1.
+EXIT_CODE=2
+
+=== [RED-4] grapheme.mbt GB9a/GB9b/GB9c doc check (before fix) ===
+NO_MATCH (exit=1)

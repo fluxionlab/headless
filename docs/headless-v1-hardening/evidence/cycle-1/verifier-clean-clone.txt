@@ -1,0 +1,47 @@
+=== Cycle 1 Verifier Independent Clean-Clone Audit ===
+Commit verified: 4d2f39ffd2b60fbc5ad7165e2229fa07596d40bc (matches origin/headless-v1-hardening)
+Base commit: b35a9227fa99c33e364830b4111e20a684422561
+
+--- 1. Config checks (REQ-01) ---
+.github/workflows/ci.yml:28:
+          ref: ${{ inputs.upstream_main && 'main' || '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e' }}
+PASS: moon.mod clean of TableModel/FormModel
+moon.mod:14:
+description = "Pure MoonBit host-agnostic algorithms & incremental state structures powered by @delta: fenwick (dynamic sizes & scroll anchors), reconcile (KeyedReconciler & TreeProjection), utf16 (grapheme & word boundaries), undo (scope-bound UndoStack), and overlay (12-placement viewport geometry)."
+
+--- 2. Purity & whitelist checks (REQ-07) ---
+PASS: zero extern " in src/
+Changed files vs base (9 files, all within M-01 whitelist):
+- .github/workflows/ci.yml
+- moon.mod
+- src/reconcile/keyed_reconciler.mbt
+- src/reconcile/keyed_reconciler_test.mbt
+- src/reconcile/tree_projection.mbt
+- src/reconcile/tree_projection_test.mbt
+- src/undo/undo_stack.mbt
+- src/undo/undo_test.mbt
+- src/undo/undo_wbtest.mbt
+
+--- 3. Authoritative OwnerScope population check (C-01) ---
+grep -rn "OwnerScope" src/ --include="*.mbti":
+- UndoStack (5 mutating methods: push, undo, redo, break_coalescing, clear)
+- KeyedReconciler (2 mutating methods: apply_patches, resync)
+- TreeProjection (9 mutating methods: set_expanded, expand, collapse, toggle, apply_expanded_patches, insert_subtree, insert_subtree_with_accessor, remove_subtree, update_data)
+Total: 3 types, 16 public mutating methods — 100% covered.
+
+--- 4. Clean-clone ensure-deps + update-mbti + ci.sh ---
+DELTA_DIR=/Users/draco/Work/fluxionlab/delta-scoped-rc bash scripts/ensure-deps.sh
+bash scripts/update-mbti.sh && git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' -> PASS (exit 0)
+bash scripts/ci.sh:
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend... Total tests: 90, passed: 90, failed: 0.
+==> [5/6] Running test suite on js backend... Total tests: 90, passed: 90, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend... Total tests: 90, passed: 90, failed: 0.
+==> All CI gates passed. (wall time: 4.917s cold build)
+
+--- 5. .deps/delta status ---
+.deps/delta dirty lines: 0
+.deps/delta HEAD: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e

@@ -1,0 +1,62 @@
+=== [1] update-mbti & .mbti zero drift ===
+MBTI_ZERO_DRIFT=OK
+
+=== [2] Per-package tests across native, js, wasm-gc ===
+--- target=native ./src/reconcile ---
+Total tests: 27, passed: 27, failed: 0.
+--- target=native ./src/fenwick ./src/utf16 ./src ---
+Total tests: 34, passed: 34, failed: 0.
+--- target=js ./src/reconcile ---
+Total tests: 27, passed: 27, failed: 0.
+--- target=js ./src/fenwick ./src/utf16 ./src ---
+Total tests: 34, passed: 34, failed: 0.
+--- target=wasm-gc ./src/reconcile ---
+Total tests: 27, passed: 27, failed: 0.
+--- target=wasm-gc ./src/fenwick ./src/utf16 ./src ---
+Total tests: 34, passed: 34, failed: 0.
+
+=== [3] grapheme.mbt UAX #29 GB9a/GB9b/GB9c documentation check ===
+229:/// - Brahmic `SpacingMark` / `Prepend` tables (`GB9a` / `GB9b`)
+230:/// - Indic conjunct cluster (`InCB`) tables (`GB9c`)
+316:/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+329:/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+342:/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly less than
+354:/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly greater
+368:/// `GB9a`/`GB9b`/`GB9c`).
+
+=== [4] Purity, subpackage independence, and .deps/delta check ===
+ZERO_EXTERN_FFI=OK
+--- src/fenwick/moon.pkg ---
+import {
+  "fluxionlab/delta",
+}
+--- src/reconcile/moon.pkg ---
+import {
+  "fluxionlab/delta",
+}
+--- .deps/delta git status ---
+DELTA_DIRTY_FILES=0
+--- changed files vs HEAD ---
+ M src/fenwick/fenwick.mbt
+ M src/fenwick/fenwick_test.mbt
+ M src/headless_test.mbt
+ M src/moon.pkg
+ M src/reconcile/keyed_reconciler_test.mbt
+ M src/reconcile/reorder.mbt
+ M src/reconcile/tree_projection.mbt
+ M src/utf16/grapheme.mbt
+?? docs/headless-v1-hardening/
+?? src/reconcile/tree_projection_wbtest.mbt
+
+=== [5] Full bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+==> [3/6] Typechecking all packages & README doctests across targets...
+==> [4/6] Running test suite on native backend...
+Total tests: 95, passed: 95, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 95, passed: 95, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 95, passed: 95, failed: 0.
+==> All CI gates passed.

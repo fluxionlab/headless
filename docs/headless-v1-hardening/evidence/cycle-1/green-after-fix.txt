@@ -1,0 +1,27 @@
+=== GREEN PHASE: Config checks after fix ===
+28:          ref: ${{ inputs.upstream_main && 'main' || '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e' }}
+PASS: moon.mod clean of TableModel/FormModel
+14:description = "Pure MoonBit host-agnostic algorithms & incremental state structures powered by @delta: fenwick (dynamic sizes & scroll anchors), reconcile (KeyedReconciler & TreeProjection), utf16 (grapheme & word boundaries), undo (scope-bound UndoStack), and overlay (12-placement viewport geometry)."
+
+=== GREEN PHASE: Purity & whitelist checks ===
+PASS: zero extern FFI in src/
+.deps/delta dirty lines: 0
+PASS: zero .mbti drift
+
+=== GREEN PHASE: bash scripts/ci.sh ===
+==> [0/6] Ensuring local workspace dependencies (.deps/delta)...
+==> [1/6] Checking formatting (moon fmt --check ./src)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/6] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/6] Typechecking all packages & README doctests across targets...
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+==> [4/6] Running test suite on native backend...
+Total tests: 90, passed: 90, failed: 0.
+==> [5/6] Running test suite on js backend...
+Total tests: 90, passed: 90, failed: 0.
+==> [6/6] Running test suite on wasm-gc backend...
+Total tests: 90, passed: 90, failed: 0.
+==> All CI gates passed.

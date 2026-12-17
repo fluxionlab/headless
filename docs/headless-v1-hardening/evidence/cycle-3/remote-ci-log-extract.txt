@@ -1,0 +1,17 @@
+=== Verify remote CI logs (delta checkout + test summary) ===
+--- ubuntu-latest (job 153920819653) ---
+check (ubuntu-latest)	Run actions/checkout@v4	2026-12-17T00:10:23.9741365Z HEAD is now at 1c6d082 Merge 4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84 into b35a9227fa99c33e364830b4111e20a684422561
+check (ubuntu-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:10:24.7848891Z HEAD is now at 7a803b7 Merge pull request #16 from fluxionlab/fix/scoped-docs-and-ci-mbti
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:37.2217891Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:39.2192950Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:40.9235454Z Total tests: 95, passed: 95, failed: 0.
+check (ubuntu-latest)	Run CI gates	2026-12-17T00:10:40.9383755Z ==> All CI gates passed.
+--- macos-latest (job 153920819047) ---
+check (macos-latest)	Run actions/checkout@v4	2026-12-17T00:15:29.4451110Z HEAD is now at 1c6d082 Merge 4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84 into b35a9227fa99c33e364830b4111e20a684422561
+check (macos-latest)	Checkout fluxionlab/delta into .deps/delta	2026-12-17T00:15:31.4089560Z HEAD is now at 7a803b7 Merge pull request #16 from fluxionlab/fix/scoped-docs-and-ci-mbti
+check (macos-latest)	Run CI gates	2026-12-17T00:16:06.1306750Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:10.0893600Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:13.5300780Z Total tests: 95, passed: 95, failed: 0.
+check (macos-latest)	Run CI gates	2026-12-17T00:16:13.7390170Z ==> All CI gates passed.
+=== Verify local worktree git status ===
+?? docs/headless-v1-hardening/

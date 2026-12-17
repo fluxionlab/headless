@@ -1,0 +1,30 @@
+=== ./src/undo (native) ===
+Total tests: 10, passed: 10, failed: 0.
+real 0.03
+user 0.03
+sys 0.06
+=== ./src/reconcile (native) ===
+Total tests: 21, passed: 21, failed: 0.
+real 0.08
+user 0.08
+sys 0.06
+=== ./src/fenwick (native) ===
+Total tests: 18, passed: 18, failed: 0.
+real 0.04
+user 0.05
+sys 0.06
+=== ./src/utf16 (native) ===
+Total tests: 10, passed: 10, failed: 0.
+real 0.03
+user 0.03
+sys 0.06
+=== ./src/overlay (native) ===
+Total tests: 22, passed: 22, failed: 0.
+real 0.03
+user 0.04
+sys 0.06
+=== ./src (native) ===
+Total tests: 5, passed: 5, failed: 0.
+real 0.05
+user 0.04
+sys 0.07

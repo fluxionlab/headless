@@ -1,0 +1,7 @@
+=== git push -u origin headless-v1-hardening ===
+Everything up-to-date
+branch 'headless-v1-hardening' set up to track 'origin/headless-v1-hardening'.
+=== gh pr create ===
+https://github.com/fluxionlab/headless/pull/5
+=== gh pr view ===
+{"baseRefName":"main","headRefOid":"4ba2a7575d50f5a5ed67feb1ada171c5e16a7a84","number":5,"state":"OPEN","title":"headless v1 hardening","url":"https://github.com/fluxionlab/headless/pull/5"}

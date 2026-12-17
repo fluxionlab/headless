@@ -1,0 +1,16 @@
+=== RED PHASE: Config checks before fix ===
+EXPECTED_RED_CI_REF (exit=1)
+description = "Platform-agnostic headless UI projections in MoonBit. O(|Δ|) Virtualizer, TreeProjection, TableModel, UndoRedo & FormModel powered by @delta patches."
+EXPECTED_RED_MOON_MOD (exit=1)
+
+=== RED PHASE: moon test --target native ./src/undo ===
+[fluxionlab/headless] test undo/undo_test.mbt:996 ("P1-1: cross-sibling DISPOSING window rejects all UndoStack mutations with zero side effects") failed: src/undo/undo_test.mbt:1083:5-1083:47@fluxionlab/headless FAILED: `true` is not false
+[fluxionlab/headless] test undo/undo_wbtest.mbt:289 ("wb P1-1: break_coalescing is a no-op during cross-sibling DISPOSING window and liveness clears on dispose") failed: src/undo/undo_wbtest.mbt:309:3-309:32@fluxionlab/headless FAILED: `true` is not false
+Total tests: 12, passed: 10, failed: 2.
+EXIT_CODE=2
+
+=== RED PHASE: moon test --target native ./src/reconcile ===
+[fluxionlab/headless] test reconcile/tree_projection_test.mbt:803 ("P1-1: TreeProjection rejects all 9 mutating methods in cross-sibling DISPOSING window with zero side effects") failed: src/reconcile/tree_projection_test.mbt:945:5-945:39@fluxionlab/headless FAILED: `true` is not false
+[fluxionlab/headless] test reconcile/keyed_reconciler_test.mbt:608 ("P1-1: KeyedReconciler rejects non-allocating and allocating mutations in cross-sibling DISPOSING window") failed: src/reconcile/keyed_reconciler_test.mbt:731:5-731:38@fluxionlab/headless FAILED: `true` is not false
+Total tests: 23, passed: 21, failed: 2.
+EXIT_CODE=2
