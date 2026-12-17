@@ -105,6 +105,53 @@ pub fn line_end_offset(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
+/// Counts the number of Extended Grapheme Clusters from the start of the
+/// logical line containing `offset` to `snap_grapheme_down(text, offset)` in
+/// strict linear `O(line_len)` time.
+pub fn cluster_column_on_line(text : String, offset : Int32) -> Int32 {
+  let target = snap_grapheme_down(text, offset)
+  let mut pos = line_start_offset(text, target)
+  let mut col : Int32 = 0
+  while pos < target {
+    pos = scan_next_cluster_from_boundary(text, pos)
+    col = col + 1
+  }
+  col
+}
+
+///|
+/// Resolves the UTF-16 Extended Grapheme Cluster boundary on
+/// `[line_start, line_end]` that is `target_col` clusters from `line_start`.
+///
+/// Both `line_start` and `line_end` are clamped and snapped downward to
+/// grapheme boundaries. Non-positive `target_col` returns the snapped
+/// `line_start`, and `target_col` exceeding the line's cluster count clamps at
+/// the snapped `line_end`.
+pub fn offset_at_cluster_column(
+  text : String,
+  line_start : Int32,
+  line_end : Int32,
+  target_col : Int32,
+) -> Int32 {
+  let start = snap_grapheme_down(text, line_start)
+  let end = snap_grapheme_down(text, line_end)
+  if target_col <= 0 || start >= end {
+    return start
+  }
+  let mut pos = start
+  let mut col : Int32 = 0
+  while col < target_col && pos < end {
+    let next = scan_next_cluster_from_boundary(text, pos)
+    if next > end {
+      break
+    }
+    pos = next
+    col = col + 1
+  }
+  pos
+}
+
+///|
 /// Advances to the next word boundary from `offset`, stepping in Extended
 /// Grapheme Clusters so combining marks, surrogate pairs, ZWJ emoji, and
 /// `\r\n` are never split.
@@ -119,17 +166,17 @@ pub fn next_word_offset(text : String, offset : Int32) -> Int32 {
     return len
   }
   if classify_grapheme_at(text, pos) == WordCharClass::Newline {
-    return next_grapheme_offset(text, pos)
+    return scan_next_cluster_from_boundary(text, pos)
   }
   while pos < len && classify_grapheme_at(text, pos) == WordCharClass::Whitespace {
-    pos = next_grapheme_offset(text, pos)
+    pos = scan_next_cluster_from_boundary(text, pos)
   }
   if pos >= len || classify_grapheme_at(text, pos) == WordCharClass::Newline {
     return pos
   }
   let cls = classify_grapheme_at(text, pos)
   while pos < len && classify_grapheme_at(text, pos) == cls {
-    pos = next_grapheme_offset(text, pos)
+    pos = scan_next_cluster_from_boundary(text, pos)
   }
   pos
 }
@@ -177,4 +224,54 @@ pub fn prev_word_offset(text : String, offset : Int32) -> Int32 {
     }
   }
   pos
+}
+
+///|
+/// Returns the Extended Grapheme Cluster-aligned UTF-16 half-open word range
+/// `(start, end)` enclosing `offset`, distinguishing ASCII word runs
+/// (`[A-Za-z0-9_]`), CJK character runs, punctuation/symbol runs (including
+/// Emoji), and horizontal whitespace runs.
+///
+/// At EOF or immediately before a hard newline (`\r\n`, `\n`, lone `\r`),
+/// falls back to the preceding non-newline run on the same line; on an empty
+/// line or empty text, returns `(pos, pos)` at the snapped offset.
+pub fn word_range_at(text : String, offset : Int32) -> (Int32, Int32) {
+  let len = text.length()
+  if len == 0 {
+    return (0, 0)
+  }
+  let mut pos = snap_grapheme_down(text, offset)
+  if pos >= len {
+    let prev = prev_grapheme_offset(text, len)
+    if classify_grapheme_at(text, prev) == WordCharClass::Newline {
+      return (len, len)
+    }
+    pos = prev
+  } else if classify_grapheme_at(text, pos) == WordCharClass::Newline {
+    if pos > 0 {
+      let prev = prev_grapheme_offset(text, pos)
+      if classify_grapheme_at(text, prev) != WordCharClass::Newline {
+        pos = prev
+      } else {
+        return (pos, pos)
+      }
+    } else {
+      return (pos, pos)
+    }
+  }
+  let cls = classify_grapheme_at(text, pos)
+  let mut start = pos
+  while start > 0 {
+    let p = prev_grapheme_offset(text, start)
+    if classify_grapheme_at(text, p) == cls {
+      start = p
+    } else {
+      break
+    }
+  }
+  let mut end = scan_next_cluster_from_boundary(text, pos)
+  while end < len && classify_grapheme_at(text, end) == cls {
+    end = scan_next_cluster_from_boundary(text, end)
+  }
+  (start, end)
 }
