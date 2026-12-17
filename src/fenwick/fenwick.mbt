@@ -250,6 +250,22 @@ pub fn FenwickHeights::splice(
 }
 
 ///|
+fn validate_block_range_checked(
+  start : Int32,
+  new_start : Int32,
+  limit : Int32,
+  length : Int32,
+) -> Result[Unit, String] {
+  if start < 0 || limit <= 0 || start >= length || limit > length - start {
+    return Err("reorder start index out of range")
+  }
+  if new_start < 0 || new_start >= length || limit > length - new_start {
+    return Err("reorder new_start index out of range")
+  }
+  Ok(())
+}
+
+///|
 /// Validates that a `@delta.ReorderInfo` only references in-bounds indices
 /// `[0, length)` and forms a valid closed bijection on moved indices across all
 /// internal representations (`PERM`, `SWAP`, `REPOSITION`, `EXPLICIT`).
@@ -260,58 +276,8 @@ pub fn validate_reorder_info(
   if length < 0 {
     return Err("negative list length")
   }
-  if info.is_permutation() {
-    let plen = info.permutation_length()
-    if plen < 0 || plen > length {
-      return Err("reorder permutation length exceeds list length")
-    }
-    if info.moved_count > 0 && length == 0 {
-      return Err("reorder on empty list")
-    }
-    match info.affected_range {
-      Some((lo, hi)) =>
-        if lo < 0 || hi < lo || hi >= length {
-          return Err("reorder affected_range out of bounds")
-        }
-      None => ()
-    }
-    return Ok(())
-  }
-  if info.is_canonical_swap() || info.is_canonical_reposition() {
-    if info.moved_count > 0 && length == 0 {
-      return Err("reorder on empty list")
-    }
-    match info.affected_range {
-      Some((lo, hi)) =>
-        if lo < 0 || hi < lo || hi >= length {
-          return Err("reorder affected_range out of bounds")
-        }
-      None => ()
-    }
-    match (info.start, info.new_start, info.limit) {
-      (Some(s), Some(ns), Some(lim)) => {
-        if lim < 0 {
-          return Err("reorder limit is negative")
-        }
-        if lim > 0 {
-          if lim > length ||
-            s < 0 ||
-            ns < 0 ||
-            s > length - lim ||
-            ns > length - lim {
-            return Err("reorder block range out of bounds")
-          }
-          if info.is_canonical_swap() {
-            let dist = if s > ns { s - ns } else { ns - s }
-            if dist < lim {
-              return Err("swap ranges overlap")
-            }
-          }
-        }
-        return Ok(())
-      }
-      _ => return Err("malformed canonical reorder metadata")
-    }
+  if info.moved_count < 0 {
+    return Err("negative moved_count")
   }
   if info.moved_count > 0 && length == 0 {
     return Err("reorder on empty list")
@@ -323,29 +289,91 @@ pub fn validate_reorder_info(
       }
     None => ()
   }
-  let moves = info.moves()
-  let seen_src : Map[Int32, Unit] = Map([], capacity=moves.length())
-  let seen_dst : Map[Int32, Unit] = Map([], capacity=moves.length())
-  for pair in moves {
-    let (old_idx, new_idx) = pair
-    if old_idx < 0 || old_idx >= length || new_idx < 0 || new_idx >= length {
-      return Err("reorder move index out of bounds")
+  if info.is_canonical_reposition() {
+    match (info.start, info.new_start, info.limit) {
+      (Some(start), Some(new_start), Some(limit)) =>
+        validate_block_range_checked(start, new_start, limit, length)
+      _ => Err("canonical reposition missing range metadata")
     }
-    if seen_src.contains(old_idx) {
-      return Err("reorder contains duplicate source index")
+  } else if info.is_canonical_swap() {
+    match (info.start, info.new_start, info.limit) {
+      (Some(start), Some(new_start), Some(limit)) => {
+        match validate_block_range_checked(start, new_start, limit, length) {
+          Err(msg) => return Err(msg)
+          Ok(_) => ()
+        }
+        let dist = if start > new_start {
+          start - new_start
+        } else {
+          new_start - start
+        }
+        if limit > 1 && dist < limit {
+          return Err("swap ranges overlap")
+        }
+        Ok(())
+      }
+      _ => Err("canonical swap missing range metadata")
     }
-    if seen_dst.contains(new_idx) {
-      return Err("reorder contains duplicate destination index")
+  } else if info.is_permutation() {
+    let plen = info.permutation_length()
+    if plen < 0 || plen > length {
+      return Err("reorder permutation length exceeds list length")
     }
-    seen_src.set(old_idx, ())
-    seen_dst.set(new_idx, ())
+    Ok(())
+  } else {
+    match (info.kind, info.start, info.new_start, info.limit) {
+      (Reposition | Swap, Some(start), Some(new_start), Some(limit)) => {
+        if limit < 0 {
+          return Err("negative reorder limit")
+        }
+        if start < 0 || new_start < 0 || start > length || new_start > length {
+          return Err("reorder range index out of range")
+        }
+        if limit > 0 {
+          if start >= length || limit > length - start {
+            return Err("reorder start range out of bounds")
+          }
+          if new_start >= length || limit > length - new_start {
+            return Err("reorder new_start range out of bounds")
+          }
+          if info.kind == Swap && start != new_start && limit > 1 {
+            let dist = if start > new_start {
+              start - new_start
+            } else {
+              new_start - start
+            }
+            if dist < limit {
+              return Err("swap ranges overlap")
+            }
+          }
+        }
+      }
+      _ => ()
+    }
+    let moves = info.moves()
+    let seen_src : Map[Int32, Unit] = Map([], capacity=moves.length())
+    let seen_dst : Map[Int32, Unit] = Map([], capacity=moves.length())
+    for pair in moves {
+      let (old_idx, new_idx) = pair
+      if old_idx < 0 || old_idx >= length || new_idx < 0 || new_idx >= length {
+        return Err("reorder move index out of bounds")
+      }
+      if seen_src.contains(old_idx) {
+        return Err("reorder contains duplicate source index")
+      }
+      if seen_dst.contains(new_idx) {
+        return Err("reorder contains duplicate destination index")
+      }
+      seen_src.set(old_idx, ())
+      seen_dst.set(new_idx, ())
+    }
+    for src, _ in seen_src {
+      if !seen_dst.contains(src) {
+        return Err("reorder move set is not a closed permutation")
+      }
+    }
+    Ok(())
   }
-  for src, _ in seen_src {
-    if !seen_dst.contains(src) {
-      return Err("reorder move set is not a closed permutation")
-    }
-  }
-  Ok(())
 }
 
 ///|
@@ -510,6 +538,14 @@ pub fn FenwickHeights::index_at_offset(
 /// Computes the half-open materialized index range `[start, end)` for a
 /// viewport `[scroll_offset, scroll_offset + viewport_size)` expanded by
 /// `overscan` items on each side, clamped to `[0, length()]`.
+///
+/// Edge cases:
+/// - `scroll_offset.is_nan()` or `scroll_offset <= 0.0` (including `-Infinity`
+///   and `-0.0`) clamps to `0.0`.
+/// - `+Infinity` clamps to the end of the table consistently with
+///   `index_at_offset(+Infinity)` and `clamp_scroll_offset(+Infinity)`:
+///   `(max(0, length() - ov), length())` for positive-total tables and
+///   `(max(0, length() - 1 - ov), length())` for all-zero tables.
 pub fn FenwickHeights::visible_range(
   self : FenwickHeights,
   scroll_offset : Double,
@@ -526,7 +562,11 @@ pub fn FenwickHeights::visible_range(
     self.last_op_steps = 0
     return (0, 0)
   }
-  let sy = sanitize_size(scroll_offset)
+  let sy = if scroll_offset.is_nan() || scroll_offset <= 0.0 {
+    0.0
+  } else {
+    scroll_offset
+  }
   let ov = if overscan < 0 { 0 } else { overscan }
   let mut total_steps : Int32 = 0
   let total = self.total_size()

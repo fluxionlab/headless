@@ -207,11 +207,30 @@ fn is_hangul_lvt(cp : Int32) -> Bool {
 }
 
 ///|
-/// Single authoritative Extended Grapheme Cluster (UAX #29 GB1–GB13) boundary
-/// predicate at UTF-16 code-unit index `offset`.
+/// Single authoritative grapheme-cluster boundary predicate at UTF-16
+/// code-unit index `offset`, implementing a practical UAX #29 rule subset:
+///
+/// Covered rules:
+/// - UTF-16 surrogate-pair integrity (never splits a valid surrogate pair)
+/// - `GB1` / `GB2`: start and end of text (`offset == 0 || offset == len`)
+/// - `GB3`: `CR × LF` (`CRLF` kept intact)
+/// - `GB4` / `GB5`: breaks around `Control`, `CR`, and `LF` (including lone
+///   surrogates treated as `Control`)
+/// - `GB6` / `GB7` / `GB8`: Hangul syllable composition (`L`, `V`, `T`, `LV`, `LVT`)
+/// - `GB9`: `× (Extend | ZWJ)` covering combining diacritical marks, variation
+///   selectors (`VS1–VS16` and supplement), emoji Fitzpatrick skin-tone
+///   modifiers, keycap `U+20E3`, ZWNJ/ZWJ, Japanese voiced marks, and emoji tag
+///   sequences
+/// - `GB11`: Emoji ZWJ sequences (`Extended_Pictographic Extend* ZWJ × Extended_Pictographic`)
+/// - `GB12` / `GB13`: Regional Indicator flag pairs (`U+1F1E6..=U+1F1FF`)
+/// - `GB999`: `Any ÷ Any`
+///
+/// Explicitly NOT included (zero-table lightweight subset):
+/// - Brahmic `SpacingMark` / `Prepend` tables (`GB9a` / `GB9b`)
+/// - Indic conjunct cluster (`InCB`) tables (`GB9c`)
 ///
 /// All grapheme snapping and stepping functions in this package derive from
-/// this predicate, guaranteeing strict round-trip symmetry across all legal
+/// this predicate, guaranteeing strict round-trip symmetry across all covered
 /// grapheme boundaries.
 pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
   let len = text.length()
@@ -293,8 +312,9 @@ pub fn is_grapheme_boundary(text : String, offset : Int32) -> Bool {
 
 ///|
 /// Clamps `offset` into `[0, text.length()]` and snaps downward to the nearest
-/// Extended Grapheme Cluster boundary (returns `offset` itself if already on
-/// a boundary).
+/// grapheme boundary defined by `is_grapheme_boundary` (practical UAX #29
+/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+/// on a boundary).
 pub fn snap_grapheme_down(text : String, offset : Int32) -> Int32 {
   let mut p = clamp_offset(text, offset)
   while p > 0 && !is_grapheme_boundary(text, p) {
@@ -305,8 +325,9 @@ pub fn snap_grapheme_down(text : String, offset : Int32) -> Int32 {
 
 ///|
 /// Clamps `offset` into `[0, text.length()]` and snaps upward to the nearest
-/// Extended Grapheme Cluster boundary (returns `offset` itself if already on
-/// a boundary).
+/// grapheme boundary defined by `is_grapheme_boundary` (practical UAX #29
+/// subset excluding `GB9a`/`GB9b`/`GB9c`; returns `offset` itself if already
+/// on a boundary).
 pub fn snap_grapheme_up(text : String, offset : Int32) -> Int32 {
   let len = text.length()
   let mut p = clamp_offset(text, offset)
@@ -317,7 +338,8 @@ pub fn snap_grapheme_up(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
-/// Returns the largest Extended Grapheme Cluster boundary strictly less than
+/// Returns the largest grapheme boundary (per `is_grapheme_boundary`,
+/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly less than
 /// `clamp_offset(text, offset)`, or `0` at the beginning of `text`.
 pub fn prev_grapheme_offset(text : String, offset : Int32) -> Int32 {
   let off = clamp_offset(text, offset)
@@ -328,7 +350,8 @@ pub fn prev_grapheme_offset(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
-/// Returns the smallest Extended Grapheme Cluster boundary strictly greater
+/// Returns the smallest grapheme boundary (per `is_grapheme_boundary`,
+/// practical UAX #29 subset excluding `GB9a`/`GB9b`/`GB9c`) strictly greater
 /// than `clamp_offset(text, offset)`, or `text.length()` at the end of `text`.
 pub fn next_grapheme_offset(text : String, offset : Int32) -> Int32 {
   let len = text.length()
@@ -340,7 +363,9 @@ pub fn next_grapheme_offset(text : String, offset : Int32) -> Int32 {
 }
 
 ///|
-/// Counts the number of Extended Grapheme Clusters in `text`.
+/// Counts the number of grapheme clusters in `text` as segmented by
+/// `is_grapheme_boundary` (practical UAX #29 subset excluding
+/// `GB9a`/`GB9b`/`GB9c`).
 pub fn grapheme_count(text : String) -> Int32 {
   let len = text.length()
   let mut pos : Int32 = 0

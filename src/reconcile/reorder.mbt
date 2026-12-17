@@ -13,6 +13,16 @@ pub fn validate_reorder_info(
   if info.moved_count < 0 {
     return Err("negative moved_count")
   }
+  if info.moved_count > 0 && len == 0 {
+    return Err("reorder on empty list")
+  }
+  match info.affected_range {
+    Some((lo, hi)) =>
+      if lo < 0 || hi < lo || hi >= len {
+        return Err("reorder affected_range out of bounds")
+      }
+    None => ()
+  }
   if info.is_canonical_reposition() {
     match (info.start, info.new_start, info.limit) {
       (Some(start), Some(new_start), Some(limit)) =>

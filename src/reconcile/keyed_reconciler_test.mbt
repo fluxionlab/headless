@@ -367,6 +367,40 @@ test "M-01.1 [G3]: duplicate key and invalid patches are atomically rejected wit
   assert_true(@reconcile.validate_reorder_info(bad_swap, 3) is Err(_))
   assert_true(@reconcile.validate_reorder_info(bad_perm, 3) is Err(_))
   assert_true(
+    @reconcile.validate_reorder_info(@delta.ReorderInfo::from_swap(99, 99, 1), 3)
+    is Err(_),
+  )
+  assert_true(
+    @reconcile.validate_reorder_info(
+      @delta.ReorderInfo::from_reposition(99, 99, 1),
+      3,
+    )
+    is Err(_),
+  )
+  assert_true(
+    @reconcile.validate_reorder_info(@delta.ReorderInfo::from_swap(2, 2, 2), 3)
+    is Err(_),
+  )
+  assert_true(
+    @reconcile.validate_reorder_info(@delta.ReorderInfo::from_swap(0, 2, -1), 3)
+    is Err(_),
+  )
+  assert_true(
+    @reconcile.validate_reorder_info(
+      @delta.ReorderInfo::from_reposition(0, 2, 0),
+      0,
+    )
+    is Err(_),
+  )
+  assert_eq(
+    @reconcile.validate_reorder_info(@delta.ReorderInfo::from_swap(0, 0, 0), 0),
+    Ok(()),
+  )
+  assert_eq(
+    @reconcile.validate_reorder_info(@delta.ReorderInfo::from_swap(2, 2, 1), 3),
+    Ok(()),
+  )
+  assert_true(
     @reconcile.validate_reorder_info(
       @delta.ReorderInfo::from_moves(Reorder, [
         (0, 9999),
