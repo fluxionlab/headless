@@ -92,6 +92,48 @@ pub(all) struct RetainedDiagnostics {
 }
 pub fn RetainedDiagnostics::is_clean(Self) -> Bool
 
+pub struct TreeKeyProjection[T, K] {
+  // private fields
+}
+pub fn[T, K : Hash + Eq] TreeKeyProjection::apply_expanded_patches(Self[T, K], Array[@patch.SetPatch[K]]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::child_count(Self[T, K], K) -> Int32
+pub fn[T, K : Hash + Eq] TreeKeyProjection::children_of(Self[T, K], K) -> Array[K]
+pub fn[T, K] TreeKeyProjection::clear_error(Self[T, K]) -> Unit
+pub fn[T, K : Hash + Eq] TreeKeyProjection::collapse(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::collapse_all(Self[T, K]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::contains_key(Self[T, K], K) -> Bool
+pub fn[T, K : Hash + Eq] TreeKeyProjection::data(Self[T, K], K) -> T?
+pub fn[T, K : Hash + Eq] TreeKeyProjection::depth(Self[T, K], K) -> Int32?
+pub fn[T, K] TreeKeyProjection::diagnostics(Self[T, K]) -> RetainedDiagnostics
+pub fn[T, K] TreeKeyProjection::dispose(Self[T, K]) -> Unit
+pub fn[T, K : Hash + Eq] TreeKeyProjection::expand(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::expand_all(Self[T, K]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeKeyProjection::expanded_keys(Self[T, K]) -> @set.RxSet[K]?
+pub fn[T, K : Hash + Eq] TreeKeyProjection::has_children(Self[T, K], K) -> Bool
+pub fn[T, K : Hash + Eq] TreeKeyProjection::insert_subtree(Self[T, K], parent? : K, index? : Int32, TreeNodeInput[T, K]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::insert_subtree_with_accessor(Self[T, K], parent? : K, index? : Int32, T, key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeKeyProjection::is_alive(Self[T, K]) -> Bool
+pub fn[T, K : Hash + Eq] TreeKeyProjection::is_expanded(Self[T, K], K) -> Bool
+pub fn[T, K : Hash + Eq] TreeKeyProjection::is_visible(Self[T, K], K) -> Bool
+pub fn[T, K] TreeKeyProjection::last_error(Self[T, K]) -> ReconcileError[K]?
+pub fn[T, K] TreeKeyProjection::node_count(Self[T, K]) -> Int32
+pub fn[T, K : Hash + Eq] TreeKeyProjection::node_snapshot(Self[T, K], K) -> TreeNodeSnapshot[T, K]?
+pub fn[T, K : Hash + Eq] TreeKeyProjection::parent_key(Self[T, K], K) -> K?
+pub fn[T, K : Hash + Eq] TreeKeyProjection::remove_subtree(Self[T, K], K) -> Result[Int32, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::replace_roots(Self[T, K], Array[TreeNodeInput[T, K]]) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeKeyProjection::scope(Self[T, K]) -> @core.OwnerScope
+pub fn[T, K : Hash + Eq] TreeKeyProjection::set_expanded(Self[T, K], K, Bool) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K] TreeKeyProjection::stats(Self[T, K]) -> TreeProjectionStats
+pub fn[T, K] TreeKeyProjection::target(Self[T, K]) -> @list.RxList[K]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::toggle(Self[T, K], K) -> Result[Bool, ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::try_new(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[TreeNodeInput[T, K]], expanded_keys? : @set.RxSet[K], target? : @list.RxList[K], scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::try_new_with_accessor(@core.Runtime, owner~ : @core.OwnerScope, roots~ : Array[T], key_of~ : (T) -> K, children_of~ : (T) -> Array[T], is_expanded? : (T) -> Bool, expanded_keys? : @set.RxSet[K], target? : @list.RxList[K], scheduler? : &@core.Scheduler, on_error? : (ReconcileError[K]) -> Unit) -> Result[Self[T, K], ReconcileError[K]]
+pub fn[T, K : Hash + Eq] TreeKeyProjection::update_data(Self[T, K], K, T) -> Result[Unit, ReconcileError[K]]
+pub fn[T, K] TreeKeyProjection::visible_count(Self[T, K]) -> Int32
+pub fn[T, K : Hash + Eq] TreeKeyProjection::visible_index_of(Self[T, K], K) -> Int32?
+pub fn[T, K] TreeKeyProjection::visible_key_at(Self[T, K], Int32) -> K?
+pub fn[T, K] TreeKeyProjection::visible_keys(Self[T, K]) -> Array[K]
+
 pub(all) struct TreeNodeInput[T, K] {
   key : K
   data : T
