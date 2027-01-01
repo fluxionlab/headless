@@ -245,6 +245,30 @@ fn invert_reorder_info(info : @delta.ReorderInfo) -> @delta.ReorderInfo {
 }
 
 ///|
+/// Truncates `arr` to `new_len` while releasing all vacated backing-buffer
+/// slots so MoonBit `Array` capacity never retains stale item/key references.
+fn[T] truncate_array_released(arr : Array[T], new_len : Int32) -> Unit {
+  let old_len = arr.length()
+  if new_len >= old_len {
+    return
+  }
+  if new_len <= 0 {
+    arr.clear()
+    arr.shrink_to_fit()
+    return
+  }
+  let keep = arr[0]
+  for i = new_len; i < old_len; i = i + 1 {
+    arr[i] = keep
+  }
+  arr.truncate(new_len)
+  let cap = arr.capacity()
+  if cap > 64 && new_len * 4 <= cap {
+    arr.shrink_to_fit()
+  }
+}
+
+///|
 /// In-place array splice with O(|inserted|) fast paths for tail append,
 /// tail truncation, and same-length replacement.
 fn[T] splice_array_in_place(
@@ -265,7 +289,7 @@ fn[T] splice_array_in_place(
     return
   }
   if start + delete_count == old_len && ins_len == 0 {
-    arr.truncate(start)
+    truncate_array_released(arr, start)
     return
   }
   if delete_count == ins_len {
@@ -283,7 +307,7 @@ fn[T] splice_array_in_place(
     for i = tail_start; i < old_len; i = i + 1 {
       arr[i - shift] = arr[i]
     }
-    arr.truncate(old_len - shift)
+    truncate_array_released(arr, old_len - shift)
   } else {
     let grow = ins_len - delete_count
     let filler = inserted[0]

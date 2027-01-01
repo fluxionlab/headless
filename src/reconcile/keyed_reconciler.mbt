@@ -239,11 +239,17 @@ fn[T, K] KeyedReconciler::cleanup_resources(
   self.entries.each(fn(k, rec) { drained.push((k, rec)) })
   self.entries.clear()
   self.keys.clear()
+  self.keys.shrink_to_fit()
   self.items.clear()
+  self.items.shrink_to_fit()
   self.slot_epoch.clear()
+  self.slot_epoch.shrink_to_fit()
   self.cursor_keys.clear()
+  self.cursor_keys.shrink_to_fit()
   self.cursor_items.clear()
+  self.cursor_items.shrink_to_fit()
   self.cursor_epochs.clear()
+  self.cursor_epochs.shrink_to_fit()
   self.cursor_in_sync = true
   self.diverge_base_epoch = 0
   for i = 0; i < drained.length(); i = i + 1 {

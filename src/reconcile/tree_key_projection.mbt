@@ -300,9 +300,11 @@ fn[T, K] TreeKeyProjection::cleanup_resources(
   }
   self.visible_indices.clear()
   self.visible_keys.clear()
+  self.visible_keys.shrink_to_fit()
   self.dirty_index_from = 0
   self.nodes.clear()
   self.root_keys.clear()
+  self.root_keys.shrink_to_fit()
 }
 
 ///|

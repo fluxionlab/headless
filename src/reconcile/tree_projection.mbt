@@ -43,7 +43,7 @@ fn[K : Eq] tree_array_remove_first(arr : Array[K], target : K) -> Bool {
   for i = found; i + 1 < n; i = i + 1 {
     arr[i] = arr[i + 1]
   }
-  ignore(arr.pop())
+  truncate_array_released(arr, n - 1)
   true
 }
 
@@ -599,9 +599,11 @@ fn[T, K] TreeProjection::cleanup_resources(self : TreeProjection[T, K]) -> Unit 
   self.visible_entries.each(fn(_k, rec) { drained_scopes.push(rec.scope) })
   self.visible_entries.clear()
   self.visible_keys.clear()
+  self.visible_keys.shrink_to_fit()
   self.dirty_index_from = 0
   self.nodes.clear()
   self.root_keys.clear()
+  self.root_keys.shrink_to_fit()
   for i = 0; i < drained_scopes.length(); i = i + 1 {
     drained_scopes[i].dispose()
   }
