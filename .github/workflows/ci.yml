@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: fluxionlab/delta
-          ref: ${{ inputs.upstream_main && 'main' || 'dec716c9eaa484440bccf9867e02e0cef50c898e' }}
+          ref: ${{ inputs.upstream_main && 'main' || '8f9c0c3b87becc9a44f4f33887925f31508796d1' }}
           path: .deps/delta
           token: ${{ secrets.FLUXIONLAB_READ_TOKEN || github.token }}
       - name: Install MoonBit toolchain
